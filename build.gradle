@@ -51,6 +51,10 @@ loom {
 			source sourceSets.smoke
 			runDir 'run/smoke'
 			programArgs '--width', '1920', '--height', '1080'
+
+			if (project.hasProperty('demo')) {
+				vmArgs '-Dbbscrowd.demo=true'
+			}
 		}
 	}
 }

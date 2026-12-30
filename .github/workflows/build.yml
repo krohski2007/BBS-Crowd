@@ -49,15 +49,18 @@ jobs:
         with:
           name: bbs-crowd
           path: build/libs/*.jar
+      # Pushing to these branches runs the addon in Minecraft: "smoke" tests it, "demo" films the readme.
+      # Pictures and videos end up in the log, as base64
       - name: Try it in the game
-        if: github.ref == 'refs/heads/smoke'
+        if: github.ref == 'refs/heads/smoke' || github.ref == 'refs/heads/demo'
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick > /dev/null
+          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick ffmpeg python3-pil > /dev/null
           mkdir -p run/smoke
-          printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:5\nsimulationDistance:5\nguiScale:2\nmaxFps:30\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > run/smoke/options.txt
-          python3 .github/scripts/smoke_model.py bbs-fs run/smoke
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runSmoke -Pshaders --no-daemon || true
-          for f in run/smoke/shots/*.png; do
-            convert "$f" -resize 1400x -quality 62 /tmp/shot.jpg
-            echo "SHOT $(basename $f .png)"; base64 -w 3000 /tmp/shot.jpg; echo "ENDSHOT"
-          done
+          printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nsimulationDistance:5\nguiScale:2\nmaxFps:30\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > run/smoke/options.txt
+          if [ "$GITHUB_REF_NAME" = smoke ]; then python3 .github/scripts/smoke_model.py bbs-fs run/smoke; fi
+          /usr/bin/python3 .github/scripts/townsfolk.py bbs-fs run/smoke
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1800 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runSmoke ${{ github.ref_name == 'demo' && '-Pdemo' || '-Pshaders' }} --no-daemon || true
+          mkdir out
+          for f in run/smoke/shots/*.png; do convert "$f" -quality 82 "out/$(basename $f .png).jpg"; done
+          for f in $(find run/smoke -name '*.mp4'); do ffmpeg -v error -i "$f" -c:v libx264 -preset slow -crf 20 "out/$(basename $f)"; done
+          for f in out/*; do echo "FILE $(basename $f)"; base64 -w 3000 "$f"; echo "ENDFILE"; done

@@ -5,6 +5,6 @@
 	"name": "BBS Crowd smoke test",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["krohski.bbscrowd.smoke.SmokeTest"]
+		"client": ["krohski.bbscrowd.smoke.Smoke"]
 	}
 }
