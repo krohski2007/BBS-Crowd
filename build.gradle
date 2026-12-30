@@ -50,10 +50,14 @@ loom {
 			configName = 'Smoke test'
 			source sourceSets.smoke
 			runDir 'run/smoke'
-			programArgs '--width', '1920', '--height', '1080'
+			programArgs '--width', project.hasProperty('bench') ? '640' : '1920', '--height', project.hasProperty('bench') ? '360' : '1080'
+
+			if (project.hasProperty('bench')) {
+				vmArgs '-Dbbscrowd.bench=true'
+			}
 
 			if (project.hasProperty('demo')) {
-				vmArgs '-Dbbscrowd.demo=true', "-Dbbscrowd.scenes=${project.findProperty('scenes') ?: ''}"
+				vmArgs '-Dbbscrowd.demo=true', "-Dbbscrowd.scenes=${project.findProperty('scenes') ?: ''}", "-Dbbscrowd.stills=${project.hasProperty('stills')}"
 			}
 		}
 	}

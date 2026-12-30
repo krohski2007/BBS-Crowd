@@ -9,7 +9,7 @@ public class Smoke implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
-        Script script = Boolean.getBoolean("bbscrowd.demo") ? new Demo() : new SmokeTest();
+        Script script = Boolean.getBoolean("bbscrowd.bench") ? new Bench() : Boolean.getBoolean("bbscrowd.demo") ? new Demo() : new SmokeTest();
 
         ClientTickEvents.END_CLIENT_TICK.register(script::tick);
     }

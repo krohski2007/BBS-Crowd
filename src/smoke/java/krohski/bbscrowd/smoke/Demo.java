@@ -8,8 +8,11 @@ import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.CrowdVariant;
+import krohski.bbscrowd.forms.FightForm;
+import krohski.bbscrowd.forms.TrafficForm;
 import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
+import krohski.bbscrowd.sim.FightInput;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.editor.TrackCategory;
@@ -18,6 +21,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -44,7 +48,7 @@ public class Demo extends Script
 
     /* The cast */
 
-    private static void point(CrowdForm form, double x, double z)
+    private static void point(Form form, double x, double z)
     {
         CrowdFormSection.addPart(form, new CrowdPointForm(), (float) x, (float) z);
     }
@@ -102,6 +106,16 @@ public class Demo extends Script
 
     /* The films */
 
+    /** From one place to another. */
+    private static Position look(double x, double y, double z, double toX, double toY, double toZ)
+    {
+        double dx = toX - x;
+        double dy = toY - y;
+        double dz = toZ - z;
+
+        return new Position((float) x, (float) y, (float) z, (float) (Math.toDegrees(Math.atan2(dx, -dz)) + 360D) % 360F, (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+    }
+
     private void start(String id, int to, Position... camera)
     {
         PathClip clip = new PathClip();
@@ -117,12 +131,12 @@ public class Demo extends Script
         this.film.camera.addClip(clip);
     }
 
-    private Replay add(CrowdForm form)
+    private Replay add(Form form)
     {
         return this.add(form, 0D, Town.GROUND, 0D);
     }
 
-    private Replay add(CrowdForm form, double x, double y, double z)
+    private Replay add(Form form, double x, double y, double z)
     {
         Replay replay = this.film.replays.addReplay();
 
@@ -315,6 +329,236 @@ public class Demo extends Script
         this.add(form);
     }
 
+    /* Fights */
+
+    private static FightForm fight(String preset, float ax, float az, float bx, float bz)
+    {
+        FightForm form = CrowdPresets.createFight(preset);
+        float[][] places = {{ax, az}, {bx, bz}};
+
+        for (int i = 0; i < 2; i++) form.parts.getAllTyped().get(i).transform.get().translate.set(places[i][0], 0F, places[i][1]);
+
+        return form;
+    }
+
+    private void createBattle()
+    {
+        FightForm form = fight("battle", -15F, 0F, 15F, 0F);
+
+        form.seed.set(4);
+        form.width.set(20F);
+        form.sides[0].count.set(36);
+        form.sides[1].count.set(36);
+        this.start("battle", 500, look(-13, -54.8, 93, 0, -58.8, 111), look(11, -55.8, 95, 0, -59, 111));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 110D);
+
+        key(replay, form.fighting, 0, false);
+        key(replay, form.fighting, 40, true);
+    }
+
+    /** From close by, to see what the blows look like. */
+    private void createMelee()
+    {
+        FightForm form = fight("battle", -8F, 0F, 8F, 0F);
+
+        form.seed.set(9);
+        form.width.set(8F);
+        form.pace.set(0.35F);
+        form.sides[0].count.set(9);
+        form.sides[1].count.set(9);
+        form.sides[0].color.set(7);
+        form.sides[1].color.set(3);
+        this.start("melee", 500, look(-3.4, -57.4, 103.4, 0, -59, 110), look(3.4, -57.6, 103.6, 0, -59, 110));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    private void createShootout()
+    {
+        FightForm form = fight("shootout", -11F, 0F, 11F, 0F);
+
+        form.seed.set(2);
+        form.covers.set(8);
+        this.start("shootout", 600, look(78.4, -56.6, 33.4, 91, -59.4, 41.5), look(81, -56.9, 30.6, 91, -59.4, 41.5));
+        this.add(form, 90D, Town.GROUND, 40D);
+    }
+
+    /** People come running to watch. */
+    private void createBrawl()
+    {
+        FightForm form = fight("brawl", -2.5F, 0F, 2.5F, 0F);
+        CrowdForm square = square(26);
+
+        form.seed.set(3);
+        form.sides[0].count.set(2);
+        form.sides[1].count.set(2);
+        form.mingle.set(true);
+        square.mingle.set(CrowdInput.MINGLE_TALK);
+        this.start("brawl", 500, look(-6, -57.2, 4.5, 0, -59, 9.5), look(-4.6, -57.5, 4.6, 0, -59, 9.5));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 9.5D);
+
+        key(replay, form.fighting, 0, false);
+        key(replay, form.fighting, 60, true);
+        this.add(square);
+    }
+
+    private void createDuel()
+    {
+        FightForm form = fight("duel", -3F, 0F, 3F, 0F);
+
+        form.seed.set(1);
+        form.outcome.set(FightInput.ENDLESS);
+        this.start("duel", 500, look(-2.4, -58, 105.6, 0, -59, 110), look(2.2, -58.1, 105.6, 0, -59, 110));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    private void createVillage()
+    {
+        CrowdForm form = CrowdPresets.create("village");
+
+        form.count.set(18);
+        form.seed.set(3);
+        this.start("village", 400, look(-4.5, -57, 4.6, 0, -59.4, 12), look(-3, -57.1, 4.4, 0, -59.4, 12));
+        this.add(form, 0D, Town.GROUND, 12D);
+    }
+
+    /* Traffic */
+
+    private static TrafficForm road(String preset, float... points)
+    {
+        TrafficForm form = CrowdPresets.createTraffic(preset);
+
+        for (var part : List.copyOf(form.parts.getAllTyped())) form.parts.removeBodyPart(part);
+        for (int i = 0; i < points.length; i += 2) point(form, points[i], points[i + 1]);
+
+        return form;
+    }
+
+    /** The street of the town, with people who cross it. */
+    private void createTraffic()
+    {
+        TrafficForm form = road("road", -46F, 0F, 46F, 0F);
+        CrowdForm people = new CrowdForm();
+
+        form.count.set(9);
+        form.speed.set(6F);
+        form.seed.set(5);
+        form.mingle.set(true);
+        people.count.set(34);
+        people.pathEnds.set(CrowdInput.END_FADE);
+        people.pathWidth.set(2.4F);
+        people.mingle.set(CrowdInput.MINGLE_DODGE);
+        people.seed.set(4);
+        point(people, -38F, -5F);
+        point(people, 38F, -5F);
+
+        for (float[] way : new float[][] {{-38F, 5F, 38F, 5F}, {1F, -6F, 1F, 9F}})
+        {
+            CrowdPointForm from = new CrowdPointForm();
+            CrowdPointForm to = new CrowdPointForm();
+            int route = way[0] == 1F ? 2 : 1;
+
+            from.route.set(route);
+            to.route.set(route);
+            CrowdFormSection.addPart(people, from, way[0], way[1]);
+            CrowdFormSection.addPart(people, to, way[2], way[3]);
+        }
+
+        this.start("traffic", 500, look(-13, -56.3, 6, 4, -59.4, -1), look(-11, -56.2, 6, 4, -59.4, -1));
+        this.add(form);
+        this.add(people);
+    }
+
+    private void createJam()
+    {
+        TrafficForm form = road("jam", -46F, 0F, 46F, 0F);
+
+        form.seed.set(3);
+        this.start("jam", 500, new Position(-14F, -55.4F, 0F, 270F, 13F), new Position(-12F, -55.2F, 0F, 270F, 13F));
+        this.add(form);
+    }
+
+    private void createBikes()
+    {
+        TrafficForm form = road("bikes", -46F, 0F, 46F, 0F);
+
+        form.count.set(34);
+        form.seed.set(8);
+        this.start("bikes", 500, look(-10, -57.4, 5.2, 4, -59.2, -1), look(-8, -57.4, 5.4, 4, -59.2, -1));
+        this.add(form);
+    }
+
+    /** Two roads with a bend, and nobody hits anybody. */
+    private void createCrossing()
+    {
+        TrafficForm form = road("road", -44F, 8F, -16F, 0F, 0F, 0F, 18F, 0F, 44F, -9F);
+
+        for (float[] at : new float[][] {{0F, -34F}, {0F, 34F}})
+        {
+            CrowdPointForm point = new CrowdPointForm();
+
+            point.route.set(1);
+            CrowdFormSection.addPart(form, point, at[0], at[1]);
+        }
+
+        form.count.set(16);
+        form.seed.set(2);
+        this.start("crossing", 600, look(-17, -47.5, 45, 1, -60, 62), look(-13, -47.5, 43, 1, -60, 62));
+        this.add(form, 0D, Town.GROUND, 62D);
+    }
+
+    private static void prepare()
+    {
+        /* Asphalt with a line in the middle */
+        command("fill -48 -61 -3 48 -61 2 minecraft:gray_concrete");
+
+        for (int x = -47; x < 48; x += 4) command("fill " + x + " -61 -1 " + (x + 1) + " -61 -1 minecraft:light_gray_concrete");
+        for (int x = -48; x <= 48; x++)
+        {
+            int z = Math.round(x < -16 ? (-16 - x) / 28F * 8F : x > 18 ? -(x - 18) / 26F * 9F : 0F) + 62;
+
+            command("fill " + x + " -61 " + (z - 4) + " " + x + " -61 " + (z + 3) + " minecraft:gray_concrete");
+        }
+
+        command("fill -4 -61 28 3 -61 97 minecraft:gray_concrete");
+
+    }
+
+    /** Somewhere to shoot at each other. */
+    private static void prepareYard()
+    {
+        command("fill 72 -61 26 108 -61 54 minecraft:andesite");
+        command("fill 72 -60 54 108 -57 54 minecraft:bricks");
+        command("fill 108 -60 26 108 -58 54 minecraft:bricks");
+        command("fill 83 -60 36 83 -58 38 minecraft:cracked_stone_bricks");
+        command("fill 96 -60 42 96 -58 44 minecraft:cracked_stone_bricks");
+        command("fill 82 -60 46 85 -60 46 minecraft:stone_bricks");
+        command("fill 97 -60 33 100 -60 33 minecraft:stone_bricks");
+
+        /* A castle to fight for */
+        command("fill -44 -60 128 44 -53 131 minecraft:stone_bricks");
+        command("fill -44 -52 128 44 -52 128 minecraft:stone_brick_wall");
+
+        for (int x = -44; x <= 44; x += 2) command("fill " + x + " -52 128 " + x + " -51 128 minecraft:stone_bricks");
+
+        for (int x : new int[] {-44, -16, 16, 44})
+        {
+            command("fill " + (x - 4) + " -60 125 " + (x + 4) + " -47 133 minecraft:stone_bricks");
+            command("fill " + (x - 5) + " -47 124 " + (x + 5) + " -46 134 minecraft:cobblestone");
+
+            for (int i = -5; i <= 5; i += 2) command("fill " + (x + i) + " -45 124 " + (x + i) + " -45 124 minecraft:cobblestone");
+
+            command("fill " + (x - 1) + " -56 124 " + (x + 1) + " -51 124 minecraft:" + (x < 0 ? "red" : "blue") + "_wool");
+        }
+
+        command("fill -4 -60 128 4 -55 131 minecraft:air");
+        command("fill -4 -60 129 4 -55 129 minecraft:dark_oak_planks");
+        command("fill -5 -61 100 5 -61 128 minecraft:dirt_path");
+
+        for (int i = 0; i < 60; i++) command("setblock " + ((i * 37) % 80 - 40) + " -61 " + (96 + (i * 23) % 30) + " minecraft:" + (i % 3 == 0 ? "coarse_dirt" : i % 3 == 1 ? "podzol" : "moss_block"));
+    }
+
     /** Presses the button that people press. */
     private void export(int from, int to)
     {
@@ -339,6 +583,10 @@ public class Demo extends Script
         });
         this.then(20, () -> panel().setCursor(from));
         this.then(40, () -> shot("check_" + name));
+
+        /* With a shader pack a whole film would take the software renderer hours */
+        if (Boolean.getBoolean("bbscrowd.stills")) return;
+
         this.then(1, () -> this.export(from, to));
         this.when(Demo::isFree, () -> System.out.println("[smoke] filmed " + name));
     }
@@ -365,7 +613,7 @@ public class Demo extends Script
 
     /* The editor */
 
-    private void edit(CrowdForm form, float distance)
+    private void edit(Form form, float distance)
     {
         this.palette = UIFormPalette.open(panel(), true, form, (picked) -> {});
         this.palette.updatable();
@@ -445,6 +693,29 @@ public class Demo extends Script
         this.then(1, () -> this.palette.removeFromParent());
     }
 
+    /** The panels of traffic and fights. */
+    private void features(String language)
+    {
+        this.then(5, () -> BBSSettings.language.set(language));
+
+        for (String preset : List.of("road", "jam", "battle", "shootout", "brawl", "village"))
+        {
+            this.then(5, () -> this.edit(CrowdPresets.createAny(preset), preset.equals("brawl") ? 12F : 26F));
+            this.then(70, () -> shot("tab_" + preset + "_" + language));
+            this.then(1, () -> this.close());
+        }
+
+        this.then(1, () ->
+        {
+            this.palette = UIFormPalette.open(panel(), false, null, (picked) -> {});
+            this.palette.updatable();
+        });
+        this.then(5, () -> this.palette.list.search.setText("bbscrowd"));
+        this.then(1, () -> this.palette.list.forms.scroll.setScroll(100000));
+        this.then(20, () -> shot("lists_" + language));
+        this.then(1, () -> this.palette.removeFromParent());
+    }
+
     @Override
     protected void plan()
     {
@@ -483,6 +754,29 @@ public class Demo extends Script
         this.scene(only, "street", this::createStreet, 220, 370);
         this.scene(only, "gather", this::createGather, 150, 320);
         this.scene(only, "panic", this::createPanic, 160, 310);
+
+        this.then(1, Demo::prepareYard);
+        this.scene(only, "battle", this::createBattle, 30, 190);
+        this.scene(only, "melee", this::createMelee, 60, 220);
+        this.scene(only, "duel", this::createDuel, 40, 180);
+        this.scene(only, "shootout", this::createShootout, 60, 240);
+        this.scene(only, "village", this::createVillage, 100, 220);
+        this.scene(only, "brawl", this::createBrawl, 90, 240);
+        this.then(1, Demo::prepare);
+        this.scene(only, "crossing", this::createCrossing, 100, 260);
+        this.scene(only, "traffic", this::createTraffic, 100, 260);
+        this.scene(only, "jam", this::createJam, 160, 280);
+        this.scene(only, "bikes", this::createBikes, 100, 220);
+
+        if (Boolean.getBoolean("bbscrowd.stills")) return;
+
+        this.features("vi_vn");
+
+        if (!only.isEmpty() && !only.contains("panels")) return;
+
+        this.features("en_us");
+
+        if (!only.isEmpty()) return;
 
         this.pictures("en_us");
         this.pictures("vi_vn");

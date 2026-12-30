@@ -1,14 +1,22 @@
 package krohski.bbscrowd.smoke;
 
+import krohski.bbscrowd.client.CrowdFilms;
 import krohski.bbscrowd.client.CrowdFormSection;
+import krohski.bbscrowd.client.CrowdPresets;
+import krohski.bbscrowd.client.ExtractTool;
+import krohski.bbscrowd.client.NpcExtractor;
+import krohski.bbscrowd.client.People;
+import krohski.bbscrowd.client.StageRenderer;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.CrowdVariant;
+import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.sim.CrowdArea;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -24,6 +32,7 @@ import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Plays through the addon in a real game and takes pictures of it. */
 public class SmokeTest extends Script
@@ -277,5 +286,192 @@ public class SmokeTest extends Script
         });
         this.then(5, () -> this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(1)));
         this.then(40, () -> shot("citizens_form"));
+        this.then(1, () -> this.palette.exit());
+        this.then(1, () -> this.palette.removeFromParent());
+        this.features();
+    }
+
+    /* What came with 0.3 */
+
+    private void look(double x, double y, double z, float yaw, float pitch)
+    {
+        ((IdleClip) this.film.camera.get(0)).position.set(new Position((float) x, (float) y, (float) z, yaw, pitch));
+    }
+
+    /** Films from 0.1 have none of what was added since then. */
+    private static CrowdForm createOld()
+    {
+        MapType data = new MapType();
+
+        data.putString("id", "bbscrowd:crowd");
+        data.putInt("crowd_count", 12);
+        data.putBool("crowd_panic", false);
+        data.putFloat("crowd_walk_speed", 2.5F);
+        data.putInt("behavior", 0);
+        data.putFloat("path_width", 4F);
+        data.putInt("path_ends", 1);
+        data.putBool("two_way", false);
+        data.putInt("talk_group", 4);
+
+        CrowdForm form = (CrowdForm) FormUtils.fromData(data);
+
+        if (form.count.get() != 12 || form.direction.get() != 1 || form.pathEnds.get() != 1 || form.talkGroup.get() != 4 || form.pathWidth.get() != 4F || !form.takenOut.get().isEmpty()) throw new IllegalStateException("The old crowd is different now");
+
+        return form;
+    }
+
+    private void extract(String name, Supplier<Form> form, int tick, int id)
+    {
+        this.then(1, () -> this.show(form.get()));
+        this.then(1, () -> panel().replayEditor.setReplay(this.replay));
+        this.then(5, () -> panel().setCursor(tick));
+        this.then(25, () -> shot("extract_" + name + "_before"));
+        this.then(1, () ->
+        {
+            StageRenderer<?, ?> renderer = CrowdFilms.find(panel().getController().editorController, this.replay);
+            People people = (People) renderer;
+            List<double[]> way = new ArrayList<>();
+            int generation = -1;
+
+            for (int i = 0; i <= 600; i++)
+            {
+                for (People.Person person : people.getPeople(renderer.getAct(i)))
+                {
+                    if (person.id() != id || i < tick && person.agent().hiddenUntil != 0) continue;
+                    if (i == tick) generation = person.agent().generation;
+
+                    way.add(new double[] {i, person.agent().generation, person.agent().x, person.agent().y, person.agent().z, person.agent().yaw});
+                }
+            }
+
+            renderer.getAct(tick);
+
+            int size = this.film.replays.getList().size();
+            long start = System.nanoTime();
+            Replay replay = NpcExtractor.extract(renderer, id, generation);
+
+            if (replay == null || this.film.replays.getList().size() != size + 1) throw new IllegalStateException("Nobody was taken out");
+
+            double off = 0D;
+            double turn = 0D;
+
+            for (double[] at : way)
+            {
+                if (at[1] != generation) continue;
+
+                int t = (int) at[0];
+
+                off = Math.max(off, Math.hypot(Math.hypot(replay.keyframes.x.interpolate(t) - at[2], replay.keyframes.y.interpolate(t) - at[3]), replay.keyframes.z.interpolate(t) - at[4]));
+                turn = Math.max(turn, Math.abs(Math.IEEEremainder(replay.keyframes.bodyYaw.interpolate(t) - at[5], 360D)));
+            }
+
+            System.out.println(String.format("[smoke] took out %s of %s in %.0f ms: %d places, %d turns, %d animations, %.3f blocks and %.1f degrees off", replay.label.get(), name, (System.nanoTime() - start) / 1000000D, replay.keyframes.x.getKeyframes().size(), replay.keyframes.bodyYaw.getKeyframes().size(), countActions(replay), off, turn));
+
+            if (off > 0.15D || turn > 8D) throw new IllegalStateException("It goes somewhere else on its own");
+            if (people.getTakenOut() == null || ((Form) this.replay.form.get()).toData().asMap().getString("taken_out").isEmpty()) throw new IllegalStateException("It's still in there");
+
+            panel().replayEditor.replaysList.replays.refreshReplayList();
+            panel().replayEditor.setReplay(replay);
+            panel().getController().createEntities();
+        });
+        this.then(5, () -> panel().setCursor(tick - 1));
+        this.then(5, () -> panel().setCursor(tick));
+        this.then(25, () -> shot("extract_" + name + "_after"));
+        this.then(1, () ->
+        {
+            List<Replay> replays = this.film.replays.getList();
+
+            this.film.replays.remove(replays.get(replays.size() - 1));
+            panel().replayEditor.replaysList.replays.refreshReplayList();
+            panel().replayEditor.setReplay(this.replay);
+            panel().getController().createEntities();
+        });
+    }
+
+    /** Villagers and the like have none. */
+    private static int countActions(Replay replay)
+    {
+        var channel = replay.properties.getOrCreate(replay.form.get(), "actions");
+
+        return channel == null ? 0 : channel.getKeyframes().size();
+    }
+
+    private static CrowdForm smaller(CrowdForm form, int count)
+    {
+        form.count.set(count);
+
+        return form;
+    }
+
+    private static FightForm smaller(FightForm form, int count)
+    {
+        for (FightForm.Side side : form.sides) side.count.set(count);
+
+        return form;
+    }
+
+    private void features()
+    {
+        this.then(1, SmokeTest::createOld);
+
+        for (String preset : CrowdPresets.ALL) this.then(1, () -> check(CrowdPresets.create(preset)));
+        for (String preset : CrowdPresets.TRAFFIC) this.then(1, () -> check(CrowdPresets.createAny(preset)));
+        for (String preset : CrowdPresets.FIGHTS) this.then(1, () -> check(CrowdPresets.createAny(preset)));
+
+        this.then(1, () -> this.look(-7, -56.5, -8, 140F, 20F));
+        this.extract("street", () -> smaller(CrowdPresets.create("street"), 14), 120, 5);
+        this.extract("village", () -> smaller(CrowdPresets.create("village"), 10), 120, 3);
+        this.extract("battle", () -> smaller(CrowdPresets.createFight("battle"), 6), 120, 2);
+
+        /* The button, and a click */
+        this.then(1, () -> this.look(-6, -57, -6, 135F, 16F));
+        this.then(1, () -> this.show(smaller(CrowdPresets.create("audience"), 9)));
+        this.then(1, () -> panel().replayEditor.setReplay(this.replay));
+        this.then(5, () -> panel().setCursor(60));
+        this.then(1, () -> ExtractTool.get(panel()).start(this.replay, null));
+        this.then(5, () ->
+        {
+            /* Go through the picture until there is someone below the mouse */
+            var area = panel().preview.getViewport();
+
+            for (int i = 0; i < 400 && ExtractTool.get(panel()).find(area.x + area.w * (i % 20) / 20, area.y + area.h * (i / 20) / 20) == null; i++) this.found = i + 1;
+
+            double scale = MinecraftClient.getInstance().getWindow().getWidth() / (double) panel().area.w;
+
+            if (this.found >= 400) throw new IllegalStateException("Nobody to click");
+
+            mouse("mousemove", "" + (int) ((area.x + area.w * (this.found % 20) / 20) * scale + MinecraftClient.getInstance().getWindow().getX()), "" + (int) ((area.y + area.h * (this.found / 20) / 20) * scale + MinecraftClient.getInstance().getWindow().getY()));
+        });
+        this.then(20, () -> shot("extract_hover"));
+        this.then(1, () -> mouse("click", "1"));
+        this.then(30, () ->
+        {
+            shot("extract_click");
+
+            if (this.film.replays.getList().size() != 2) throw new IllegalStateException("The click did nothing");
+
+            this.film.replays.remove(this.film.replays.getList().get(1));
+            panel().replayEditor.replaysList.replays.refreshReplayList();
+            panel().replayEditor.setReplay(this.replay);
+        });
+
+        /* Everything new with a shader pack or without one */
+        this.then(1, () -> this.look(-9, -55.5, -9, 135F, 20F));
+
+        for (String preset : List.of("shootout", "road", "brawl", "battle"))
+        {
+            this.then(1, () -> this.show(CrowdPresets.createAny(preset)));
+            this.then(5, () -> panel().setCursor(120));
+            this.then(20, () -> panel().togglePlayback());
+            this.then(30, () -> shot("new_" + preset));
+            this.then(1, () -> panel().togglePlayback());
+        }
+    }
+
+    private int found;
+
+    private static void check(Form form)
+    {
+        if (!form.toData().toString().equals(FormUtils.copy(form).toData().toString())) throw new IllegalStateException("Different after loading: " + form.name.get());
     }
 }
