@@ -327,6 +327,12 @@ public class SmokeTest implements ClientModInitializer
             this.palette.editor.renderer.setDistance(28F);
         });
         this.then(60, () -> shot("form1"));
+        this.then(1, () -> mouse("mousemove", "" + (885 + client.getWindow().getX()), "" + (613 + client.getWindow().getY())));
+        this.then(10, () -> mouse("click", "1"));
+        this.then(20, () -> shot("form_click"));
+        this.then(1, () -> mouse("mousemove", "1500", "700"));
+        this.then(1, () -> this.palette.editor.formsList.setIndex(0));
+        this.then(1, () -> this.palette.editor.switchEditor(this.palette.editor.form));
 
         for (int i = 1; i < 3; i++)
         {
@@ -347,7 +353,7 @@ public class SmokeTest implements ClientModInitializer
         /* Clicking a point */
         this.then(1, () -> this.show(createCrowd()));
         this.then(1, () -> panel().setCursor(239));
-        this.then(1, () -> mouse("mousemove", "809", "325"));
+        this.then(1, () -> mouse("mousemove", "" + (809 + client.getWindow().getX()), "" + (325 + client.getWindow().getY())));
         this.then(20, () ->
         {
             shot("hover");
@@ -355,7 +361,7 @@ public class SmokeTest implements ClientModInitializer
         });
         this.then(1, () -> mouse("click", "1"));
         this.then(20, () -> shot("click"));
-        this.then(1, () -> mouse("mousemove", "1700", "700"));
+        this.then(1, () -> mouse("mousemove", "1500", "700"));
 
         /* A model's own animations */
         this.then(1, () -> ((IdleClip) this.film.camera.get(0)).position.set(new Position(0F, -57.2F, -8F, 180F, 14F)));
