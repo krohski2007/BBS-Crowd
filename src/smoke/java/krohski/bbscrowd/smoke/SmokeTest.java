@@ -156,6 +156,31 @@ public class SmokeTest extends Script
             command("tp @a 0 -53 -13 0 35");
             skipTours();
         });
+        this.then(60, () ->
+        {
+            /* What goes into a film has to come out the same */
+            CrowdForm form = createCrowd();
+            Form copy = FormUtils.copy(form);
+
+            if (!form.toData().toString().equals(copy.toData().toString())) throw new IllegalStateException("The crowd is different after loading");
+            if (((CrowdForm) copy).variants.getAllTyped().get(2).getForm() == null) throw new IllegalStateException("Models got lost");
+
+            this.film = new Film();
+            this.film.setId("crowd_smoke");
+            this.replay = this.film.replays.addReplay();
+            this.replay.form.set(form);
+            this.replay.keyframes.x.insert(0F, 0D);
+            this.replay.keyframes.y.insert(0F, -60D);
+            this.replay.keyframes.z.insert(0F, 0D);
+
+            IdleClip clip = new IdleClip();
+
+            clip.duration.set(2000);
+            clip.position.set(new Position(0F, -53F, -13F, 180F, 32F));
+            this.film.camera.addClip(clip);
+
+            Films.playFilm(this.film, false);
+        });
         this.then(40, () -> shot("world1"));
         this.then(100, () -> shot("world2"));
         this.then(1, () -> command("tp @a 0 -58.8 -4 0 8"));
