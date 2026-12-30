@@ -39,6 +39,7 @@ public class CrowdGuides
             case CrowdArea.AVOID -> 0xff8833;
             case CrowdArea.GATHER -> 0xffdd33;
             case CrowdArea.DANGER -> 0xff3333;
+            case CrowdArea.FOCUS -> 0x66ddff;
             default -> 0x55dd77;
         };
     }
@@ -107,7 +108,7 @@ public class CrowdGuides
 
     public static void renderPaths(MatrixStack stack, CrowdInput input, double x, double y, double z)
     {
-        if (input.paths.isEmpty() || input.behavior != CrowdInput.WALK)
+        if (input.paths.isEmpty() || input.behavior == CrowdInput.WANDER || input.behavior == CrowdInput.STAND)
         {
             return;
         }

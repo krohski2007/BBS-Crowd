@@ -19,7 +19,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
@@ -53,13 +53,13 @@ import java.util.List;
  */
 public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITickable
 {
-    private static final String[] VILLAGERS = {"none", "farmer", "librarian", "mason", "shepherd", "fletcher"};
-
     private final CrowdTimeline timeline = new CrowdTimeline();
     private final List<CrowdBody> bodies = new ArrayList<>();
     private final FormRenderingContext npcContext = new FormRenderingContext();
     private int revision = -1;
     private int bodySeed;
+    private int skins = -1;
+    private boolean inStep;
 
     /* The film this crowd is in */
     private BaseFilmController controller;
@@ -116,10 +116,11 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
     {
         this.timeline.reset();
         this.probe = null;
+        CrowdFilms.reset(this.controller);
 
         for (CrowdBody body : this.bodies)
         {
-            body.reset();
+            if (body != null) body.reset();
         }
     }
 
@@ -162,12 +163,34 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
         return CrowdInputs.read(crowd, frame, x, y, z);
     }
 
+    public CrowdForm getForm()
+    {
+        return this.form;
+    }
+
+    public Replay getReplay()
+    {
+        return this.replay;
+    }
+
+    public IEntity getActor()
+    {
+        return this.actor;
+    }
+
+    /** This crowd, for a timeline. */
+    public CrowdTimeline.Member getMember()
+    {
+        return new CrowdTimeline.Member(this::readFilm, this.getGround());
+    }
+
     private Ground getGround()
     {
         if (this.flat == this.form.ground.get())
         {
             this.flat = !this.form.ground.get();
             this.timeline.reset();
+            CrowdFilms.reset(this.controller);
         }
 
         if (this.flat)
@@ -190,19 +213,7 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
     @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        Form form = null;
-
-        for (CrowdVariant variant : this.form.variants.getAllTyped())
-        {
-            if (variant.getForm() != null)
-            {
-                form = variant.getForm();
-
-                break;
-            }
-        }
-
-        FormUtilsClient.renderPreview(form == null ? CrowdFormRenderer.createVillager(0) : form, context, x1, y1, x2, y2);
+        CrowdPresets.renderPicture(this.form, context, x1, y1, x2, y2);
     }
 
     @Override
@@ -227,15 +238,21 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
 
         int tick = Math.max(0, this.replay.getTick(this.controller.getTick()));
         float between = transition;
-        Ground ground = this.getGround();
+        CrowdStage stage = CrowdFilms.getStage(this);
+        CrowdTimeline timeline = stage == null ? this.timeline : stage.timeline;
+        int crowd = stage == null ? 0 : stage.crowds.indexOf(this);
+        List<CrowdTimeline.Member> members = new ArrayList<>();
+
+        if (stage == null) members.add(this.getMember());
+        else for (CrowdFormRenderer renderer : stage.crowds) members.add(renderer.getMember());
 
         if (between > 0F)
         {
-            this.timeline.seek(tick + 1, this::readFilm, ground);
+            timeline.seek(tick + 1, members);
         }
-        else if (this.timeline.getTick() != tick + 1)
+        else if (timeline.getTick() != tick + 1)
         {
-            this.timeline.seek(tick, this::readFilm, ground);
+            timeline.seek(tick, members);
             between = 1F;
         }
 
@@ -247,7 +264,7 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
         context.stack.push();
         MatrixStackUtils.multiply(context.stack, place.invert());
 
-        this.renderCrowd(context, tick, between, x, y, z, true);
+        this.renderCrowd(context, timeline, crowd, tick, between, x, y, z, true);
 
         if (this.areGuidesVisible(context) && !context.isPicking())
         {
@@ -286,7 +303,7 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
         }
 
         this.clock = clock;
-        this.renderCrowd(context, Math.max(0, this.timeline.getTick() - 1), context.getTransition(), 0D, 0D, 0D, false);
+        this.renderCrowd(context, this.timeline, 0, Math.max(0, this.timeline.getTick() - 1), context.getTransition(), 0D, 0D, 0D, false);
 
         if (this.areGuidesVisible(context) && !context.isPicking())
         {
@@ -294,9 +311,12 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
         }
     }
 
-    private void renderCrowd(FormRenderingContext context, int tick, float between, double originX, double originY, double originZ, boolean film)
+    private void renderCrowd(FormRenderingContext context, CrowdTimeline timeline, int crowd, int tick, float between, double originX, double originY, double originZ, boolean film)
     {
-        List<CrowdAgent> agents = this.timeline.getAgents();
+        List<CrowdAgent> agents = timeline.getAgents(crowd);
+        boolean bubbles = film && this.form.bubbles.get() && !BBSRendering.isIrisShadowPass() && !context.isPicking();
+        List<Runnable> said = new ArrayList<>();
+        boolean smooth = this.form.fadeStyle.get() == CrowdForm.FADE_SMOOTH;
         MatrixStack stack = context.stack;
         World world = context.entity == null ? null : context.entity.getWorld();
         boolean shadowPass = BBSRendering.isIrisShadowPass();
@@ -328,6 +348,12 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
         for (int i = 0; i < agents.size(); i++)
         {
             CrowdAgent agent = agents.get(i);
+
+            float fade = Lerps.lerp(agent.prevFade, agent.fade, between);
+
+            /* The next one is just coming: the last one is still there until the tick is over */
+            if (agent.hiddenUntil != 0 && agent.prevFade <= 0F || fade <= 0.02F) continue;
+
             double x = Lerps.lerp(agent.prevX, agent.x, between);
             double y = Lerps.lerp(agent.prevY, agent.y, between);
             double z = Lerps.lerp(agent.prevZ, agent.z, between);
@@ -360,7 +386,7 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
                 continue;
             }
 
-            CrowdBody body = this.bodies.get(i);
+            CrowdBody body = this.getBody(i, agent);
             float scale = body.getScale(variation);
             int light = context.light;
 
@@ -373,10 +399,10 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
             {
                 VertexConsumerProvider consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
 
-                ModelBlockEntityRenderer.renderShadow(consumers, stack, between, x, y, z, 0F, 0F, 0F, 0.45F * scale, 1F);
+                ModelBlockEntityRenderer.renderShadow(consumers, stack, between, x, y, z, 0F, 0F, 0F, 0.45F * scale, fade * fade);
             }
 
-            body.update(agent, this.timeline.getLog(i), tick, speed, world);
+            body.update(agent, timeline.getLog(crowd, i), tick, speed, world);
             body.place(x, y, z, yaw, Lerps.lerp(agent.prevHeadYaw, agent.headYaw, between), Lerps.lerp(agent.prevHeadPitch, agent.headPitch, between));
 
             stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
@@ -387,15 +413,45 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
             this.npcContext.modelRenderer = context.modelRenderer;
             this.npcContext.modelRendererTick = context.modelRendererTick;
 
-            FormUtilsClient.render(body.form, this.npcContext);
+            if (!smooth) body.fade(fade);
+            else if (fade < 1F) this.npcContext.color(mulAlpha(context.color, fade));
+
+            if (body.form instanceof ModelForm || fade > 0.5F)
+            {
+                FormUtilsClient.render(body.form, this.npcContext);
+            }
 
             stack.pop();
+
+            String text = bubbles ? CrowdBubbles.getText(agent, tick, this.form.phrases.get()) : null;
+
+            if (text != null)
+            {
+                said.add(() ->
+                {
+                    stack.push();
+                    stack.translate(x - originX, y - originY, z - originZ);
+                    CrowdBubbles.render(stack, text, 1.85F * scale, fade);
+                    stack.pop();
+                });
+            }
+        }
+
+        /* After everyone, so that no one is drawn over by what's behind it */
+        for (Runnable bubble : said)
+        {
+            bubble.run();
         }
 
         if (context.isPicking())
         {
             CrowdGuides.endPicking(() -> this.setupPicking(context));
         }
+    }
+
+    private static int mulAlpha(int color, float alpha)
+    {
+        return (int) ((color >>> 24) * alpha) << 24 | color & 0xffffff;
     }
 
     private int getLight(World world, double x, double y, double z)
@@ -419,22 +475,43 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
 
     private void updateBodies(int count)
     {
-        if (this.revision != this.form.variants.getRevision() || this.bodySeed != this.form.seed.get())
+        boolean inStep = this.form.behavior.get() == CrowdInput.PARADE;
+
+        if (this.revision != this.form.variants.getRevision() || this.bodySeed != this.form.seed.get() || this.skins != CrowdSkins.getRevision() || this.inStep != inStep)
         {
             this.revision = this.form.variants.getRevision();
             this.bodySeed = this.form.seed.get();
+            this.skins = CrowdSkins.getRevision();
+            this.inStep = inStep;
             this.bodies.clear();
         }
 
         while (this.bodies.size() < count)
         {
-            this.bodies.add(this.createBody(this.bodies.size()));
+            this.bodies.add(null);
         }
     }
 
-    private CrowdBody createBody(int index)
+    /** Somebody else in the same place looks different. */
+    private CrowdBody getBody(int index, CrowdAgent agent)
     {
-        long seed = CrowdAgent.mix(this.bodySeed * 0x5851F42D4C957F2DL + index * 0x14057B7EF767814FL + 77L);
+        CrowdBody body = this.bodies.get(index);
+
+        /* While the old one is gone for good, its number has gone up already */
+        int generation = agent.generation - (agent.hiddenUntil != 0 ? 1 : 0);
+
+        if (body == null || body.generation != generation)
+        {
+            body = this.createBody(index, generation);
+            this.bodies.set(index, body);
+        }
+
+        return body;
+    }
+
+    private CrowdBody createBody(int index, int generation)
+    {
+        long seed = CrowdAgent.mix(this.bodySeed * 0x5851F42D4C957F2DL + index * 0x14057B7EF767814FL + generation * 0x2545F4914F6CDD1DL + 77L);
         int total = 0;
 
         for (CrowdVariant variant : this.form.variants.getAllTyped())
@@ -454,21 +531,32 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
 
                 if (at < 0)
                 {
-                    return new CrowdBody(variant, FormUtils.copy(variant.getForm()), index, seed);
+                    Form form = FormUtils.copy(variant.getForm());
+
+                    if (variant.skins.get() != CrowdVariant.SKINS_OFF && form instanceof ModelForm model)
+                    {
+                        CrowdSkins.Skin skin = CrowdSkins.pick(variant.skins.get(), seed);
+
+                        if (skin != null) model.texture.set(skin.link());
+                    }
+
+                    return new CrowdBody(variant, form, index, generation, seed, this.inStep);
                 }
             }
         }
 
-        return new CrowdBody(null, createVillager((int) Math.floorMod(seed, (long) VILLAGERS.length)), index, seed);
+        return new CrowdBody(null, createPerson(seed), index, generation, seed, this.inStep);
     }
 
-    /** Someone to look at until there are models. */
-    private static Form createVillager(int index)
+    /** Someone out of the skin folder, for crowds without models of their own. */
+    private static Form createPerson(long seed)
     {
-        MobForm form = new MobForm();
+        CrowdSkins.Skin skin = CrowdSkins.pick(CrowdVariant.SKINS_ALL, seed);
+        ModelForm form = new ModelForm();
 
-        form.mobID.set("minecraft:villager");
-        form.mobNBT.set("{VillagerData:{profession:\"minecraft:" + VILLAGERS[index] + "\",level:2,type:\"minecraft:plains\"}}");
+        form.model.set(skin != null && skin.slim() ? CrowdModels.SLIM : CrowdModels.WIDE);
+
+        if (skin != null) form.texture.set(skin.link());
 
         return form;
     }

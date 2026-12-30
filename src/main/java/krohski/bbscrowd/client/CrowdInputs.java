@@ -27,6 +27,7 @@ public class CrowdInputs
     {
         CrowdInput input = new CrowdInput();
         Map<Integer, List<double[]>> routes = new TreeMap<>();
+        Map<Integer, List<double[]>> stops = new TreeMap<>();
 
         input.behavior = form.behavior.get();
         input.count = form.count.get();
@@ -38,14 +39,28 @@ public class CrowdInputs
         input.run = form.run.get();
         input.panic = form.panic.get();
         input.gather = form.gather.get();
-        input.talkChance = form.talkChance.get();
+        input.talkChance = form.talking.get() ? form.talkChance.get() : 0D;
         input.talkMin = Math.round(form.talkMin.get() * 20F);
         input.talkMax = Math.round(form.talkMax.get() * 20F);
         input.talkGroup = form.talkGroup.get();
         input.stopChance = form.stopChance.get();
         input.pathWidth = form.pathWidth.get();
         input.pathEnds = form.pathEnds.get();
-        input.twoWay = form.twoWay.get();
+        input.direction = form.direction.get();
+        input.switchChance = form.switchChance.get();
+        input.mingle = form.mingle.get();
+        input.hurry = form.hurry.get();
+        input.contact = form.contact.get();
+        input.company = form.company.get();
+        input.leaveChance = form.leaveChance.get();
+        input.reactChance = form.reactChance.get();
+        input.fadeTicks = form.fadeStyle.get() == CrowdForm.FADE_NONE ? 1 : Math.max(1, Math.round(form.fadeTime.get() * 20F));
+        input.queueTicks = Math.round(form.queueTime.get() * 20F);
+        input.columns = form.columns.get();
+        input.rowGap = form.rowGap.get();
+        input.hallSide = form.hallSide.get();
+        input.walkers = form.walkers.get();
+        input.aloneChance = form.aloneChance.get();
         input.radius = form.radius.get();
         input.x = x + frame.m30();
         input.y = y + frame.m31();
@@ -60,6 +75,11 @@ public class CrowdInputs
                 Matrix4f matrix = getMatrix(frame, part, child);
 
                 routes.computeIfAbsent(point.route.get(), (k) -> new ArrayList<>()).add(new double[] {x + matrix.m30(), y + matrix.m31(), z + matrix.m32()});
+
+                if (point.stop.get() > 0F)
+                {
+                    stops.computeIfAbsent(point.route.get(), (k) -> new ArrayList<>()).add(new double[] {x + matrix.m30(), z + matrix.m32(), point.stop.get()});
+                }
             }
             else if (child instanceof CrowdAreaForm area && area.enabled.get())
             {
@@ -67,11 +87,20 @@ public class CrowdInputs
             }
         }
 
-        for (List<double[]> points : routes.values())
+        for (Map.Entry<Integer, List<double[]>> entry : routes.entrySet())
         {
+            List<double[]> points = entry.getValue();
+
             if (points.size() > 1)
             {
                 input.paths.add(new CrowdPath(points, form.pathEnds.get() == CrowdInput.END_LOOP, form.pathCurved.get()));
+
+                for (double[] stop : stops.getOrDefault(entry.getKey(), List.of()))
+                {
+                    int route = input.paths.size() - 1;
+
+                    input.stops.add(new double[] {route, input.paths.get(route).project(stop[0], stop[1]), stop[2]});
+                }
             }
         }
 
@@ -90,7 +119,7 @@ public class CrowdInputs
             area.type.get(),
             x + matrix.m30(), y + matrix.m31(), z + matrix.m32(),
             area.sizeX.get() / 2D * scaleX, area.sizeZ.get() / 2D * scaleZ,
-            cos, sin, area.radius.get() * scaleX
+            cos, sin, area.radius.get() * scaleX, area.round.get()
         );
     }
 
