@@ -186,6 +186,15 @@ public class SmokeTest implements ClientModInitializer
         return form;
     }
 
+    private Form scare()
+    {
+        CrowdForm form = (CrowdForm) FormUtils.copy(this.replay.form.get());
+
+        form.panic.set(true);
+
+        return form;
+    }
+
     private void plan()
     {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -199,7 +208,9 @@ public class SmokeTest implements ClientModInitializer
             command("fill 3 -61 -10 14 -61 10 minecraft:stone_bricks");
             command("fill 3 -60 -10 14 -60 10 minecraft:stone_bricks");
             command("fill -8 -60 6 -2 -57 6 minecraft:bricks");
-            command("tp @a 0 -54 -13 0 30");
+            command("gamemode spectator @a");
+            command("tp @a 0 -53 -13 0 35");
+            mchorse.bbs_mod.BBSSettings.onboardingWelcomeSeen.set(true);
         });
 
         this.then(60, () ->
@@ -229,6 +240,9 @@ public class SmokeTest implements ClientModInitializer
         });
         this.then(40, () -> shot("world1"));
         this.then(100, () -> shot("world2"));
+        this.then(1, () -> command("tp @a 0 -58.8 -4 0 8"));
+        this.then(30, () -> shot("world3"));
+        this.then(6, () -> shot("world4"));
         this.then(5, () -> Films.stopFilm("crowd_smoke"));
 
         this.then(10, () -> UIScreen.open(BBSModClient.getDashboard()));
@@ -245,6 +259,9 @@ public class SmokeTest implements ClientModInitializer
         this.then(30, () -> shot("editor1"));
         this.then(1, () -> BBSModClient.getDashboard().getPanel(UIFilmPanel.class).togglePlayback());
         this.then(40, () -> shot("editor2"));
+        this.then(1, () -> this.replay.form.set(this.scare()));
+        this.then(1, () -> BBSModClient.getDashboard().getPanel(UIFilmPanel.class).getController().createEntities());
+        this.then(40, () -> shot("panic"));
         this.then(1, () -> BBSModClient.getDashboard().getPanel(UIFilmPanel.class).togglePlayback());
 
         this.then(5, () ->
