@@ -15,6 +15,13 @@ public class CrowdVariant extends ValueGroup
 {
     /** How often it is picked, compared to the others */
     public final ValueInt weight = new ValueInt("weight", 1, 0, 100);
+    public static final int SKINS_OFF = 0;
+    public static final int SKINS_ALL = 1;
+    public static final int SKINS_WIDE = 2;
+    public static final int SKINS_SLIM = 3;
+
+    /** Whether everyone gets another skin out of the folder */
+    public final ValueInt skins = new ValueInt("skins", SKINS_OFF, 0, 3);
     public final ValueFloat scale = new ValueFloat("scale", 1F, 0.01F, 100F);
     /** The model's animation for every {@link krohski.bbscrowd.sim.CrowdMode} */
     public final ValueActionsConfig actions = new ValueActionsConfig("actions", new ActionsConfig());
@@ -26,6 +33,7 @@ public class CrowdVariant extends ValueGroup
         super(id);
 
         this.add(this.weight);
+        this.add(this.skins);
         this.add(this.scale);
         this.add(this.actions);
     }

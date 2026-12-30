@@ -1,7 +1,10 @@
 package krohski.bbscrowd.client.ui;
 
 import krohski.bbscrowd.client.CrowdAnimations;
+import krohski.bbscrowd.client.CrowdDownloads;
 import krohski.bbscrowd.client.CrowdKeys;
+import krohski.bbscrowd.client.CrowdModels;
+import krohski.bbscrowd.client.CrowdSkins;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.sim.CrowdMode;
@@ -12,21 +15,30 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.forms.UINestedEdit;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.pose.UIActionsConfigEditor;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
+import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Who the crowd is made of, and which of their animations is which. */
@@ -40,6 +52,9 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
     private final UIActionsConfigEditor actions;
     private final UIElement copy;
     private final UIText hint;
+    private final UICirculate skins;
+    private final UISection folder;
+    private final UILabel count;
 
     private CrowdVariant variant;
 
@@ -66,8 +81,96 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
         this.copy.tooltip(CrowdKeys.lang("models.copy_actions.tooltip"));
         this.hint = new UIText(CrowdKeys.lang("models.vanilla"));
         this.fields = UI.column();
+        this.skins = UICrowdPanel.circulate("skins", (v) -> this.variant.skins.set(v), "off", "all", "wide", "slim");
 
-        this.options.add(UI.row(UI.label(CrowdKeys.lang("models")), add, this.remove), this.list, this.fields);
+        UIButton players = new UIButton(CrowdKeys.lang("skins.add_players"), (b) -> this.addPlayers());
+
+        players.tooltip(CrowdKeys.lang("skins.add_players.tooltip"));
+
+        this.folder = this.section(CrowdKeys.lang("section.skins"), "bbscrowd.skins", true);
+        this.count = UI.label(IKey.EMPTY);
+        this.folder.fields.add(
+            this.count,
+            button("skins.open", () -> UIUtils.openFolder(CrowdSkins.getFolder())),
+            button("skins.download", this::downloadRandom),
+            button("skins.players", this::downloadPlayers),
+            button("skins.paint", () ->
+            {
+                CrowdSkins.paint(20);
+                this.updateCount();
+            })
+        );
+
+        this.options.add(UI.row(UI.label(CrowdKeys.lang("models")), add, this.remove), this.list, this.fields, players, this.folder);
+    }
+
+    private static UIButton button(String key, Runnable action)
+    {
+        UIButton button = new UIButton(CrowdKeys.lang(key), (b) -> action.run());
+
+        button.tooltip(CrowdKeys.lang(key + ".tooltip"));
+
+        return button;
+    }
+
+    /** The two player models, each with the skins that were made for it. */
+    private void addPlayers()
+    {
+        for (boolean slim : new boolean[] {false, true})
+        {
+            CrowdVariant variant = this.form.variants.addVariant();
+            ModelForm model = new ModelForm();
+            CrowdSkins.Skin skin = CrowdSkins.pick(slim ? CrowdVariant.SKINS_SLIM : CrowdVariant.SKINS_WIDE, 1L);
+
+            model.model.set(slim ? CrowdModels.SLIM : CrowdModels.WIDE);
+
+            if (skin != null) model.texture.set(skin.link());
+
+            variant.setForm(model);
+            variant.skins.set(slim ? CrowdVariant.SKINS_SLIM : CrowdVariant.SKINS_WIDE);
+        }
+
+        this.fillList(this.form.variants.getAllTyped().size() - 1);
+    }
+
+    private void downloadRandom()
+    {
+        if (CrowdDownloads.isBusy()) return;
+
+        this.getContext().notifyInfo(CrowdKeys.lang("skins.downloading"));
+        CrowdDownloads.downloadRandom(24, this::finish);
+    }
+
+    private void downloadPlayers()
+    {
+        UIOverlay.addOverlay(this.getContext(), new UIPromptOverlayPanel(CrowdKeys.lang("skins.players"), CrowdKeys.lang("skins.players.message"), (text) ->
+        {
+            List<String> names = Arrays.stream(text.split("[,\\s]+")).filter((name) -> !name.isBlank()).toList();
+
+            if (names.isEmpty() || CrowdDownloads.isBusy()) return;
+
+            this.getContext().notifyInfo(CrowdKeys.lang("skins.downloading"));
+            CrowdDownloads.downloadPlayers(names, this::finish);
+        }));
+    }
+
+    private void finish(int count, Exception error)
+    {
+        MinecraftClient.getInstance().execute(() ->
+        {
+            CrowdSkins.refresh();
+            this.updateCount();
+
+            if (this.getContext() == null) return;
+
+            if (count == 0 && error != null) this.getContext().notifyError(CrowdKeys.lang("skins.failed"));
+            else this.getContext().notifySuccess(CrowdKeys.lang("skins.downloaded").format(count));
+        });
+    }
+
+    private void updateCount()
+    {
+        this.count.label = CrowdKeys.lang("skins.count").format(CrowdSkins.count(CrowdVariant.SKINS_WIDE), CrowdSkins.count(CrowdVariant.SKINS_SLIM));
     }
 
     private void addVariant()
@@ -175,6 +278,12 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
             this.pick.setForm(this.variant.getForm());
             this.fields.add(this.pick, this.numbers);
 
+            if (this.variant.getForm() instanceof ModelForm)
+            {
+                this.skins.setValue(this.variant.skins.get());
+                this.fields.add(this.skins);
+            }
+
             if (model != null && !model.getAnimations().animations.isEmpty())
             {
                 this.fillActions((ModelForm) this.variant.getForm(), model);
@@ -201,7 +310,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
             if (own == null || own.name.equals(mode.id) && model.getAnimations().get(own.name) == null)
             {
-                config.actions.put(mode.id, CrowdAnimations.get(form, this.variant, model.getAnimations(), mode).copy());
+                config.actions.put(mode.id, CrowdAnimations.get(form, this.variant, model.getAnimations(), mode, 0).copy());
             }
 
             modes.add(mode.id);
@@ -225,6 +334,8 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
     public void startEdit(CrowdForm form)
     {
         super.startEdit(form);
+
+        this.updateCount();
 
         this.fillList(form.variants.getAllTyped().isEmpty() ? -1 : 0);
     }

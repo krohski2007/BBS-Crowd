@@ -38,7 +38,12 @@ public class UICrowdPointForm extends UIForm<CrowdPointForm>
             UIValues.resettable(route, () -> this.form.route, () -> route.setValue(this.form.route.get() + 1));
             this.route = route;
 
-            this.options.add(UI.labelRow(CrowdKeys.lang("route"), route), new UIText(CrowdKeys.lang("point.hint")));
+            UITrackpad stop = UIValues.trackpad(() -> this.form.stop);
+
+            stop.limit(0D, 1D);
+            stop.tooltip(CrowdKeys.lang("stop.tooltip"));
+
+            this.options.add(UI.labelRow(CrowdKeys.lang("route"), route), UI.labelRow(CrowdKeys.lang("stop"), stop), new UIText(CrowdKeys.lang("point.hint")));
         }
 
         private final UITrackpad route;

@@ -20,6 +20,6 @@ body:
     id: versions
     attributes:
       label: Versions / Phiên bản
-      placeholder: BBS Crowd 0.1.0, BBS FS 2.7, Minecraft 1.20.1
+      placeholder: BBS Crowd 0.2.0, BBS FS 2.7, Minecraft 1.20.1
     validations:
       required: true

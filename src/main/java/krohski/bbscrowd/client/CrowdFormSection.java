@@ -1,10 +1,6 @@
 package krohski.bbscrowd.client;
 
-import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
-import krohski.bbscrowd.forms.CrowdPointForm;
-import krohski.bbscrowd.sim.CrowdArea;
-import krohski.bbscrowd.sim.CrowdInput;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.categories.FormCategory;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -30,49 +26,10 @@ public class CrowdFormSection extends FormSection
     {
         this.category = new FormCategory(CrowdKeys.lang("title"), this.parent.preferences.visible("bbscrowd")).icon(Icons.USER);
 
-        this.category.addForm(createStreet());
-        this.category.addForm(createSquare());
-        this.category.addForm(createAudience());
-    }
-
-    private static CrowdForm createStreet()
-    {
-        CrowdForm form = new CrowdForm();
-
-        form.name.set(CrowdKeys.lang("preset.street").get());
-        addPart(form, new CrowdPointForm(), 0F, -10F);
-        addPart(form, new CrowdPointForm(), 0F, 0F);
-        addPart(form, new CrowdPointForm(), 0F, 10F);
-
-        return form;
-    }
-
-    private static CrowdForm createSquare()
-    {
-        CrowdForm form = new CrowdForm();
-        CrowdAreaForm area = new CrowdAreaForm();
-
-        form.name.set(CrowdKeys.lang("preset.square").get());
-        form.behavior.set(CrowdInput.WANDER);
-        area.sizeX.set(16F);
-        area.sizeZ.set(16F);
-        addPart(form, area, 0F, 0F);
-
-        return form;
-    }
-
-    private static CrowdForm createAudience()
-    {
-        CrowdForm form = new CrowdForm();
-        CrowdAreaForm area = new CrowdAreaForm();
-
-        form.name.set(CrowdKeys.lang("preset.audience").get());
-        form.behavior.set(CrowdInput.STAND);
-        form.gather.set(true);
-        area.type.set(CrowdArea.GATHER);
-        addPart(form, area, 0F, 0F);
-
-        return form;
+        for (String preset : CrowdPresets.ALL)
+        {
+            this.category.addForm(CrowdPresets.create(preset));
+        }
     }
 
     /** Hang something onto the crowd, at given place around it. */

@@ -1,8 +1,11 @@
 package krohski.bbscrowd.forms;
 
+import krohski.bbscrowd.sim.CrowdHall;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.CrowdSimulation;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -15,11 +18,21 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
  */
 public class CrowdForm extends Form
 {
+    /** One pixel after another is gone */
+    public static final int FADE_NOISE = 0;
+    /** All of it gets see-through */
+    public static final int FADE_SMOOTH = 1;
+    public static final int FADE_NONE = 2;
+
     /* Animatable. The prefix is there because BBS looks up the colours and names of tracks by it */
     public final ValueInt count = new ValueInt("crowd_count", 20, 0, CrowdSimulation.MAX_AGENTS);
     public final ValueBoolean run = new ValueBoolean("crowd_run", false);
     public final ValueBoolean gather = new ValueBoolean("crowd_gather", false);
     public final ValueBoolean panic = new ValueBoolean("crowd_panic", false);
+    /** How many are in a hurry, how often people go home, and how often they say something */
+    public final ValueFloat hurry = new ValueFloat("crowd_hurry", 0F, 0F, 1F);
+    public final ValueFloat leaveChance = new ValueFloat("crowd_leave_chance", 0F, 0F, 1F);
+    public final ValueFloat reactChance = new ValueFloat("crowd_react_chance", 0.35F, 0F, 1F);
     public final ValueFloat walkSpeed = new ValueFloat("crowd_walk_speed", 2F, 0F, 20F);
     public final ValueFloat runSpeed = new ValueFloat("crowd_run_speed", 5F, 0F, 40F);
     public final ValueFloat talkChance = new ValueFloat("crowd_talk_chance", 0.5F, 0F, 1F);
@@ -28,12 +41,18 @@ public class CrowdForm extends Form
 
     /* Settings */
     public final CrowdVariants variants = new CrowdVariants("variants");
-    public final ValueInt behavior = new ValueInt("behavior", CrowdInput.WALK, 0, 2);
+    public final ValueInt behavior = new ValueInt("behavior", CrowdInput.WALK, 0, 5);
+    /** The picture it has in lists */
+    public final ValueString preset = new ValueString("preset", "");
+    public final ValueInt mingle = new ValueInt("mingle", CrowdInput.MINGLE_OFF, 0, 2);
     public final ValueInt seed = new ValueInt("seed", 0);
     public final ValueFloat speedVariation = new ValueFloat("speed_variation", 0.25F, 0F, 0.9F);
     public final ValueFloat spacing = new ValueFloat("spacing", 0.9F, 0F, 10F);
     public final ValueFloat radius = new ValueFloat("radius", 8F, 0.5F, 500F);
 
+    public final ValueInt contact = new ValueInt("contact", CrowdInput.DODGE, 0, 1);
+    public final ValueFloat company = new ValueFloat("company", 0F, 0F, 1F);
+    public final ValueBoolean talking = new ValueBoolean("talking", true);
     /** In seconds */
     public final ValueFloat talkMin = new ValueFloat("talk_min", 3F, 0.5F, 600F);
     public final ValueFloat talkMax = new ValueFloat("talk_max", 8F, 0.5F, 600F);
@@ -41,8 +60,24 @@ public class CrowdForm extends Form
 
     public final ValueBoolean pathCurved = new ValueBoolean("path_curved", true);
     public final ValueFloat pathWidth = new ValueFloat("path_width", 3F, 0F, 100F);
-    public final ValueInt pathEnds = new ValueInt("path_ends", CrowdInput.END_TURN, 0, 2);
-    public final ValueBoolean twoWay = new ValueBoolean("two_way", true);
+    public final ValueInt pathEnds = new ValueInt("path_ends", CrowdInput.END_TURN, 0, 3);
+    public final ValueInt direction = new ValueInt("direction", CrowdInput.BOTH_WAYS, 0, 2);
+    public final ValueFloat switchChance = new ValueFloat("switch_chance", 0.35F, 0F, 1F);
+
+    /** Seconds between two people in a line being served */
+    public final ValueFloat queueTime = new ValueFloat("queue_time", 4F, 0F, 600F);
+    public final ValueInt columns = new ValueInt("columns", 4, 1, 50);
+    public final ValueFloat rowGap = new ValueFloat("row_gap", 1.4F, 0.4F, 20F);
+    public final ValueInt hallSide = new ValueInt("hall_side", CrowdHall.BOTH_SIDES, 0, 3);
+    public final ValueFloat walkers = new ValueFloat("walkers", 0.3F, 0F, 1F);
+    public final ValueFloat aloneChance = new ValueFloat("alone_chance", 0.2F, 0F, 1F);
+
+    public final ValueInt fadeStyle = new ValueInt("fade_style", FADE_NOISE, 0, 2);
+    public final ValueFloat fadeTime = new ValueFloat("fade_time", 1.2F, 0.05F, 30F);
+
+    public final ValueBoolean bubbles = new ValueBoolean("bubbles", false);
+    /** What they say, one after another with a | in between; empty for the ones that come with the addon */
+    public final ValueString phrases = new ValueString("phrases", "");
 
     public final ValueBoolean ground = new ValueBoolean("ground", true);
     public final ValueFloat sizeVariation = new ValueFloat("size_variation", 0.06F, 0F, 0.9F);
@@ -55,6 +90,9 @@ public class CrowdForm extends Form
         this.add(this.run);
         this.add(this.gather);
         this.add(this.panic);
+        this.add(this.hurry);
+        this.add(this.leaveChance);
+        this.add(this.reactChance);
         this.add(this.walkSpeed);
         this.add(this.runSpeed);
         this.add(this.talkChance);
@@ -64,6 +102,11 @@ public class CrowdForm extends Form
         this.addSetting(this.variants);
         this.addSetting(this.behavior);
         this.addSetting(this.seed);
+        this.addSetting(this.preset);
+        this.addSetting(this.mingle);
+        this.addSetting(this.contact);
+        this.addSetting(this.company);
+        this.addSetting(this.talking);
         this.addSetting(this.speedVariation);
         this.addSetting(this.spacing);
         this.addSetting(this.radius);
@@ -73,7 +116,18 @@ public class CrowdForm extends Form
         this.addSetting(this.pathCurved);
         this.addSetting(this.pathWidth);
         this.addSetting(this.pathEnds);
-        this.addSetting(this.twoWay);
+        this.addSetting(this.direction);
+        this.addSetting(this.switchChance);
+        this.addSetting(this.queueTime);
+        this.addSetting(this.columns);
+        this.addSetting(this.rowGap);
+        this.addSetting(this.hallSide);
+        this.addSetting(this.walkers);
+        this.addSetting(this.aloneChance);
+        this.addSetting(this.fadeStyle);
+        this.addSetting(this.fadeTime);
+        this.addSetting(this.bubbles);
+        this.addSetting(this.phrases);
         this.addSetting(this.ground);
         this.addSetting(this.sizeVariation);
         this.addSetting(this.shadows);
@@ -85,6 +139,18 @@ public class CrowdForm extends Form
         value.invisible();
 
         this.add(value);
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        /* How it was called in 0.1 */
+        if (data.isMap() && data.asMap().has("two_way") && !data.asMap().has("direction") && !data.asMap().getBool("two_way"))
+        {
+            this.direction.set(CrowdInput.FORWARD);
+        }
     }
 
     @Override

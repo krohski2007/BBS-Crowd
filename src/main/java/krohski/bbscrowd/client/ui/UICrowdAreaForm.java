@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -33,6 +34,8 @@ public class UICrowdAreaForm extends UIForm<CrowdAreaForm>
         private final UICirculate type;
         private final UIElement size;
         private final UIElement radius;
+        private final UIElement diameter;
+        private final UIToggle round;
 
         public Panel(UIForm editor)
         {
@@ -47,6 +50,7 @@ public class UICrowdAreaForm extends UIForm<CrowdAreaForm>
             this.type.addLabel(CrowdKeys.lang("area.avoid"));
             this.type.addLabel(CrowdKeys.lang("area.gather"));
             this.type.addLabel(CrowdKeys.lang("area.danger"));
+            this.type.addLabel(CrowdKeys.lang("area.focus"));
 
             this.size = UI.column(
                 UI.label(CrowdKeys.lang("size")),
@@ -56,6 +60,13 @@ public class UICrowdAreaForm extends UIForm<CrowdAreaForm>
                     trackpad(() -> this.form.sizeZ).tooltip(UIKeys.GENERAL_Z)
                 )
             );
+            this.round = new UIToggle(CrowdKeys.lang("round"), (b) ->
+            {
+                this.form.round.set(b.getValue());
+                this.updateFields();
+            });
+            this.round.tooltip(CrowdKeys.lang("round.tooltip"));
+            this.diameter = UI.labelRow(CrowdKeys.lang("diameter"), trackpad(() -> this.form.sizeX));
             this.radius = UI.labelRow(CrowdKeys.lang("danger_radius"), trackpad(() -> this.form.radius));
 
             this.options.add(this.type, UICrowdPanel.toggle("enabled", () -> this.form.enabled));
@@ -72,11 +83,14 @@ public class UICrowdAreaForm extends UIForm<CrowdAreaForm>
 
         private void updateFields()
         {
-            boolean danger = this.form.type.get() == CrowdArea.DANGER;
+            int type = this.form.type.get();
+            boolean range = type == CrowdArea.DANGER || type == CrowdArea.FOCUS;
 
-            this.size.removeFromParent();
-            this.radius.removeFromParent();
-            this.options.add(danger ? this.radius : this.size);
+            for (UIElement element : new UIElement[] {this.round, this.size, this.diameter, this.radius}) element.removeFromParent();
+
+            if (range) this.options.add(this.radius);
+            else this.options.add(this.round, this.form.round.get() ? this.diameter : this.size);
+
             this.options.resize();
         }
 
@@ -86,6 +100,7 @@ public class UICrowdAreaForm extends UIForm<CrowdAreaForm>
             super.startEdit(form);
 
             this.type.setValue(form.type.get());
+            this.round.setValue(form.round.get());
             this.updateFields();
         }
     }

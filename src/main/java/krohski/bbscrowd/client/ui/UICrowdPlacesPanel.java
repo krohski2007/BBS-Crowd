@@ -2,6 +2,7 @@ package krohski.bbscrowd.client.ui;
 
 import krohski.bbscrowd.client.CrowdFormSection;
 import krohski.bbscrowd.client.CrowdKeys;
+import krohski.bbscrowd.client.CrowdPresets;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
@@ -19,16 +20,14 @@ import org.joml.Vector3f;
 public class UICrowdPlacesPanel extends UIFormPanel<CrowdForm>
 {
     private final UICirculate ends;
+    private final UICirculate direction;
 
     public UICrowdPlacesPanel(UIForm editor)
     {
         super(editor);
 
-        this.ends = new UICirculate((b) -> this.form.pathEnds.set(b.getValue()));
-        this.ends.addLabel(CrowdKeys.lang("path_ends.turn"));
-        this.ends.addLabel(CrowdKeys.lang("path_ends.restart"));
-        this.ends.addLabel(CrowdKeys.lang("path_ends.loop"));
-        this.ends.tooltip(CrowdKeys.lang("path_ends.tooltip"));
+        this.ends = UICrowdPanel.circulate("path_ends", (v) -> this.form.pathEnds.set(v), "turn", "restart", "loop", "fade");
+        this.direction = UICrowdPanel.circulate("direction", (v) -> this.form.direction.set(v), "both", "forward", "backward");
 
         UISection routes = this.section(CrowdKeys.lang("section.routes"), "bbscrowd.routes", true);
         UISection areas = this.section(CrowdKeys.lang("section.areas"), "bbscrowd.areas", true);
@@ -38,34 +37,30 @@ public class UICrowdPlacesPanel extends UIFormPanel<CrowdForm>
             new UIButton(CrowdKeys.lang("add.route"), (b) -> this.addRoute()),
             UICrowdPanel.number("path_width", () -> this.form.pathWidth),
             this.ends,
-            UICrowdPanel.toggle("two_way", () -> this.form.twoWay),
+            this.direction,
+            UICrowdPanel.number("switch_chance", () -> this.form.switchChance),
             UICrowdPanel.toggle("path_curved", () -> this.form.pathCurved)
         );
         areas.fields.add(
-            this.createAreaButton("bounds", CrowdArea.BOUNDS),
-            this.createAreaButton("avoid", CrowdArea.AVOID),
-            this.createAreaButton("gather", CrowdArea.GATHER),
-            this.createAreaButton("danger", CrowdArea.DANGER)
+            this.createAreaButton("focus", CrowdArea.FOCUS, true),
+            this.createAreaButton("gather", CrowdArea.GATHER, true),
+            this.createAreaButton("avoid_round", CrowdArea.AVOID, true),
+            this.createAreaButton("avoid", CrowdArea.AVOID, false),
+            this.createAreaButton("bounds", CrowdArea.BOUNDS, false),
+            this.createAreaButton("danger", CrowdArea.DANGER, true)
         );
 
         this.options.add(new UIText(CrowdKeys.lang("places.hint")), routes, areas);
     }
 
-    private UIButton createAreaButton(String key, int type)
+    private UIButton createAreaButton(String key, int type, boolean round)
     {
         UIButton button = new UIButton(CrowdKeys.lang("add." + key), (b) ->
         {
-            CrowdAreaForm area = new CrowdAreaForm();
+            CrowdAreaForm area = CrowdPresets.addArea(this.form, type, round, type == CrowdArea.BOUNDS ? 12F : 4F, 0F, 0F);
 
-            area.type.set(type);
+            if (type == CrowdArea.FOCUS) area.radius.set(20F);
 
-            if (type != CrowdArea.BOUNDS)
-            {
-                area.sizeX.set(4F);
-                area.sizeZ.set(4F);
-            }
-
-            CrowdFormSection.addPart(this.form, area, 0F, 0F);
             this.editor.editor.refreshFormList();
         });
 
@@ -148,5 +143,6 @@ public class UICrowdPlacesPanel extends UIFormPanel<CrowdForm>
         super.startEdit(form);
 
         this.ends.setValue(form.pathEnds.get());
+        this.direction.setValue(form.direction.get());
     }
 }

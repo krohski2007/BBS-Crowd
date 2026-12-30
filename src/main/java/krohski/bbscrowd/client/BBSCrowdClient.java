@@ -49,6 +49,7 @@ public class BBSCrowdClient implements BBSAddonMod
     @Subscribe
     public void onSections(RegisterFormSectionsEvent event)
     {
+        CrowdModels.setup();
         event.register(CrowdFormSection::new);
     }
 
@@ -57,6 +58,9 @@ public class BBSCrowdClient implements BBSAddonMod
     {
         event.register("crowd_count", Icons.USER, Colors.CYAN, CrowdKeys.lang("count"));
         event.register("crowd_run", Icons.FORWARD, Colors.GREEN, CrowdKeys.lang("run"));
+        event.register("crowd_hurry", Icons.FORWARD, Colors.ORANGE, CrowdKeys.lang("hurry"));
+        event.register("crowd_leave_chance", Icons.INVISIBLE, Colors.PINK, CrowdKeys.lang("leave_chance"));
+        event.register("crowd_react_chance", Icons.BUBBLE, Colors.YELLOW, CrowdKeys.lang("react_chance"));
         event.register("crowd_gather", Icons.LOOKING, Colors.YELLOW, CrowdKeys.lang("gather"));
         event.register("crowd_panic", Icons.EXCLAMATION, Colors.RED, CrowdKeys.lang("panic"));
         event.register("crowd_walk_speed", Icons.PLAY, Colors.GREEN, CrowdKeys.lang("walk_speed"));
@@ -78,6 +82,7 @@ public class BBSCrowdClient implements BBSAddonMod
     @Subscribe
     public void onReady(BBSClientReadyEvent event)
     {
+        CrowdModels.setup();
         CrowdFilms.setup();
     }
 }
