@@ -15,6 +15,8 @@ import json
 import math
 import os
 
+import fight
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FILE = os.path.join(ROOT, "src/main/resources/assets/bbscrowd/assets/animations/person.json")
 
@@ -294,6 +296,32 @@ ANIMATIONS["walk_talk_2"] = mirror(ANIMATIONS["walk_talk"])
 ANIMATIONS["react_6"] = mirror(ANIMATIONS["react_4"])
 
 
+def pack(length, frames, head=True):
+    """Frames as BBS wants them. The head follows where they look, unless they're being knocked over."""
+    groups = {}
+
+    for bone in frames[0][1]:
+        for channel in frames[0][1][bone]:
+            keys = []
+
+            for t, f in frames:
+                x, y, z = (round(v, 1 if channel == "rotate" else 2) + 0.0 for v in f[bone][channel])
+
+                if head and bone == "head":
+                    x, y = "query.head_pitch + %s" % x, "query.head_yaw + %s" % y
+                elif head and bone == "body":
+                    y = "query.head_yaw * 0.2 + %s" % y
+
+                keys.append([round(t, 4), "linear", x, y, z])
+
+            if channel == "rotate" and not (head and bone in ("head", "body")) and all(k[2:] == [0, 0, 0] for k in keys): continue
+            if len({json.dumps(k[2:]) for k in keys}) == 1: keys = keys[:1]
+
+            groups.setdefault(bone, {})[channel] = keys
+
+    return {"duration": round(length, 4), "groups": groups}
+
+
 def write():
     out = {}
 
@@ -302,28 +330,10 @@ def write():
         # What BBS puts between two keyframes is a straight line, so there have to be enough of them
         count = max(4, round(length * (22 if fast else 11)))
         frames = [(length * i / count, bones(pose(length * i / count % length))) for i in range(count + 1)]
-        groups = {}
+        out[name] = pack(length, frames)
 
-        for bone in frames[0][1]:
-            for channel in frames[0][1][bone]:
-                keys = []
-
-                for i, (t, f) in enumerate(frames):
-                    x, y, z = (round(v, 1 if channel == "rotate" else 2) + 0.0 for v in f[bone][channel])
-
-                    if bone == "head":
-                        x, y = "query.head_pitch + %s" % x, "query.head_yaw + %s" % y
-                    elif bone == "body":
-                        y = "query.head_yaw * 0.2 + %s" % y
-
-                    keys.append([round(t, 4), "linear", x, y, z])
-
-                if channel == "rotate" and bone != "head" and bone != "body" and all(k[2:] == [0, 0, 0] for k in keys): continue
-                if len({json.dumps(k[2:]) for k in keys}) == 1: keys = keys[:1]
-
-                groups.setdefault(bone, {})[channel] = keys
-
-        out[name] = {"duration": round(length, 4), "groups": groups}
+    for name, (length, frames, _) in fight.build(ANIMATIONS["walk"], ANIMATIONS["run"]).items():
+        out[name] = pack(length / 20, frames, name.split("_")[-1] in ("ready", "step", "charge", "aim", "crouch", "ride") or name.startswith("cheer"))
 
     with open(FILE, "w") as file:
         json.dump(out, file, separators=(",", ":"))
