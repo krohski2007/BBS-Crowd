@@ -1,40 +1,93 @@
-<p align="center"><img src="docs/logo.png" alt="BBS Crowd" width="360"></p>
+<p align="center">
+  <img src="docs/banner.jpg" alt="BBS Crowd">
+</p>
 
-# BBS Crowd
+<p align="center">
+  <b>Fill your BBS films with people who walk, chat and panic. No keyframing every single one.</b>
+</p>
 
-Crowd addon for [BBS FS](https://github.com/Wemppy4/bbs-fs): fill your films with NPCs that walk, chat and panic, without keyframing every single one.
+<p align="center">
+  <a href="https://github.com/krohski2007/BBS-Crowd/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/krohski2007/BBS-Crowd/build.yml?branch=main&style=for-the-badge&label=build&color=10c9a4&labelColor=0b1416" alt="Build"></a>
+  <img src="https://img.shields.io/badge/minecraft-1.20.1-10c9a4?style=for-the-badge&labelColor=0b1416" alt="Minecraft 1.20.1">
+  <img src="https://img.shields.io/badge/loader-fabric-10c9a4?style=for-the-badge&labelColor=0b1416" alt="Fabric">
+  <a href="https://github.com/Wemppy4/bbs-fs"><img src="https://img.shields.io/badge/needs-BBS_FS_2.7-10c9a4?style=for-the-badge&labelColor=0b1416" alt="Needs BBS FS 2.7"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10c9a4?style=for-the-badge&labelColor=0b1416" alt="MIT license"></a>
+</p>
 
-> 🚧 **Test version.** It works, but hasn't been used for a real film yet. Back up your films first, and please [report what breaks](https://github.com/krohski2007/BBS-Crowd/issues).
+<p align="center">
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
+  &nbsp;|&nbsp; <a href="#download">Download</a> · <a href="#quick-start">Quick start</a> · <a href="docs/GUIDE.md">Full guide</a> · <a href="https://github.com/krohski2007/BBS-Crowd/issues">Report a bug</a>
+</p>
 
-- **Minecraft:** 1.20.1 (Fabric)
-- **Requires:** BBS FS 2.7. It is not made for BBS CML or the original BBS mod
+<p align="center">
+  <img src="docs/media/street.webp" width="800" alt="A crowd walking and chatting in a street">
+</p>
+
+> [!WARNING]
+> **This is a test version.** It works, but no real film has been made with it yet. Back up your films before you try it.
 
 ## What it does
 
-- A crowd is **one replay** in your film. Pick it from the form list, under *Crowd*
-- **Routes:** curved paths through points that you move with the gizmo or keyframes
-- **Areas:** bounds to stay in, places to avoid, a place to gather at, and danger to run away from
-- NPCs wear **any BBS form** you have. Every model gets its own animations for idle, walk, run, talk, panic and watch, with speed and fade
-- They stop to **chat** with each other, look around, and move on
-- They stand on blocks, climb steps and don't walk through walls
-- *Run*, *Gather*, *Panic*, the number of NPCs and their speed can be **keyframed**
-- The same crowd **every time** you scrub or render. Another seed gives another crowd
+BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole crowd is **one replay** in your film: pick it, draw a route, and people start living there.
 
-## How to use it
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/panic.webp" alt="People running away from an explosion"></td>
+    <td width="50%"><img src="docs/media/gather.webp" alt="People gathering around a stage"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Panic</b><br>Set off a danger at the right moment and everyone runs for it</td>
+    <td align="center"><b>Gather</b><br>One keyframe brings the crowd to a stage to watch</td>
+  </tr>
+</table>
 
-1. Add a replay to your film and pick *Street*, *Square* or *Audience* from *Crowd*
-2. Press *Edit*. The *Models* tab is where you add your models and choose their animations
-3. The *Routes and areas* tab adds points and boxes. Click one in the preview to move it
-4. For an explosion: add *Danger*, turn it off, and keyframe its *Enabled* at the right moment
+- **Curved routes** through points you move with the gizmo or with keyframes
+- **Areas** to stay in, to walk around, to gather at, and to run away from
+- **Your own models.** NPCs wear any BBS form, and you choose its animations for idle, walk, run, talk, panic and watch
+- **They act on their own:** stop for a chat, look around, move on, step around each other
+- **They know the ground:** stand on blocks, climb steps, don't walk through walls
+- **Keyframes** for running, gathering, panicking, the number of NPCs and all speeds
+- **The same crowd every time** you scrub or export. Another seed gives another crowd
 
-Good to know:
+The clips on this page were exported with BBS itself. The town and its people are only there for the demo.
 
-- Every NPC is a whole model, so a big crowd costs as much as that many replays. Lower *Render distance* if it gets slow
-- In the form editor NPCs walk on a flat floor. They follow the ground only in a film
+## Download
 
-## Building
+You need Minecraft **1.20.1**, Fabric, Fabric API and **BBS FS 2.7**. It doesn't work with BBS CML or the original BBS mod.
 
-The addon needs BBS FS in your local Maven repository:
+1. Open the [latest builds](https://github.com/krohski2007/BBS-Crowd/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) and click the top one. You have to be signed in to GitHub
+2. Scroll down to **Artifacts** and download **bbs-crowd**
+3. Unzip it and put the `.jar` into your `mods` folder
+
+## Quick start
+
+1. **Add a replay** to your film, press *Pick* and choose *Street*, *Square* or *Audience* under *Crowd*
+2. Press *Edit* and open the **Models** tab. Press `+` for each model you want in the crowd. Animations with names like `walk` or `run` are found for you
+3. Open the **Routes and areas** tab, add points and boxes, then click them in the preview to move them
+
+<p align="center">
+  <img src="docs/media/places-en.webp" width="800" alt="The Routes and areas tab">
+</p>
+
+**For an explosion:** press *Add danger*, turn off its *Enabled*, and keyframe `enabled` on when it blows up.
+
+The [full guide](docs/GUIDE.md) goes through every setting, with pictures.
+
+## Good to know
+
+- Every NPC is a whole model, so 100 of them cost as much as 100 replays. If it gets slow, lower *NPCs* or *Render distance*
+- NPCs follow the ground only in a film. The form editor shows them on a flat floor
+- NPCs don't look for a way around buildings. Draw the route where they should go
+- It starts and runs together with Sodium and Iris. Shader packs haven't been tested yet
+
+## For developers
+
+<details>
+<summary><b>Building it yourself</b></summary>
+
+&nbsp;
+
+You need Java 21, and BBS FS in your local Maven repository:
 
 ```
 git clone -b 1.20.1 https://github.com/Wemppy4/bbs-fs
@@ -42,32 +95,31 @@ cd bbs-fs
 ./gradlew publishToMavenLocal
 ```
 
-Then run `./gradlew build` here. `./gradlew runSmoke` plays through the addon in the game and takes pictures of it.
+Then, in this repository:
 
----
+| Command | What it does |
+|---|---|
+| `./gradlew build` | Builds the `.jar` into `build/libs` and tests the simulation |
+| `./gradlew runSmoke` | Plays through the addon in the game and takes pictures |
+| `./gradlew runSmoke -Pdemo` | Builds the town and films the clips on this page |
 
-## Tiếng Việt
+The last two need the models made by `.github/scripts`, see [build.yml](.github/workflows/build.yml).
 
-Addon tạo đám đông cho BBS FS: thêm người đi lại, nói chuyện, hoảng loạn vào phim mà không cần keyframe từng NPC.
+</details>
 
-> 🚧 **Bản thử nghiệm.** Đã chạy được nhưng chưa dùng cho phim thật. Hãy sao lưu film trước, và [báo lỗi ở đây](https://github.com/krohski2007/BBS-Crowd/issues).
+<details>
+<summary><b>How it works</b></summary>
 
-- **Minecraft:** 1.20.1 (Fabric)
-- **Cần có:** BBS FS 2.7. Không dành cho BBS CML hay bản BBS gốc
+&nbsp;
 
-### Cách dùng
+- `sim` is the crowd itself, in plain Java. It goes tick by tick from a seed and keeps a checkpoint every 40 ticks, which is why a crowd is the same however you get to a tick
+- `forms` is what gets saved into a film: the crowd, with route points and areas as its body parts
+- `client` draws the NPCs, plays their animations, and adds the panels to the editor
 
-1. Thêm một replay vào film, chọn *Phố đi bộ*, *Quảng trường* hoặc *Khán giả* trong mục *Đám đông*
-2. Bấm *Sửa*. Tab *Model* để thêm model của bạn và chọn animation cho đứng, đi, chạy, nói chuyện, hoảng loạn, đứng xem
-3. Tab *Đường đi và vùng* để thêm điểm và box. Bấm vào chúng trong khung xem trước để di chuyển
-4. Muốn có vụ nổ: thêm *Nguy hiểm*, tắt nó đi, rồi keyframe mục *Bật* đúng lúc nổ
+</details>
 
-Lưu ý:
+## Credits
 
-- Mỗi NPC là một model đầy đủ, nên đám đông lớn sẽ nặng như chừng đó replay. Bị lag thì giảm *Khoảng cách hiển thị*
-- Trong bảng chỉnh form, NPC đi trên sàn phẳng. Chỉ trong film chúng mới bám theo mặt đất
-- Đổi *Seed* là ra đám đông khác, cùng seed thì lần nào cũng y hệt
+Made by [krohski](https://github.com/krohski2007), with code written by Claude. Built on [BBS FS](https://github.com/Wemppy4/bbs-fs) by Wemppy4 and the BBS mod by McHorse.
 
-## License
-
-[MIT](LICENSE)
+Released under the [MIT license](LICENSE).
