@@ -1,0 +1,25 @@
+name: Bug report / Báo lỗi
+description: Something is broken / Có gì đó bị lỗi
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Chuyện gì xảy ra?
+      description: What you did, what you expected, what you got. Pictures help a lot. / Bạn làm gì, mong đợi gì, và bị gì. Có hình càng tốt.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: latest.log
+      description: Drag the file from the "logs" folder of your game here. / Kéo file trong thư mục "logs" của game vào đây.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / Phiên bản
+      placeholder: BBS Crowd 0.1.0, BBS FS 2.7, Minecraft 1.20.1
+    validations:
+      required: true

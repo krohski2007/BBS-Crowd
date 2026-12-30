@@ -1,0 +1,11 @@
+name: Idea / Góp ý
+description: Something the addon should do / Điều bạn muốn addon làm được
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What scene do you want to make? / Bạn muốn làm cảnh gì?
+      description: Tell what the crowd should do in it. / Kể xem đám đông nên làm gì trong cảnh đó.
+    validations:
+      required: true
