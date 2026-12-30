@@ -13,13 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      DISCORD_WEBHOOK: ${{ secrets.BBS_CROWD }}
     steps:
       - uses: actions/checkout@v4
       - name: Send message
         run: |
           if [ -z "$DISCORD_WEBHOOK" ]; then
-            echo "::notice::The DISCORD_WEBHOOK secret is not set, so nothing was sent."
+            echo "::notice::The BBS_CROWD secret is not set, so nothing was sent."
             exit 0
           fi
           python3 .github/scripts/discord.py > message.json
