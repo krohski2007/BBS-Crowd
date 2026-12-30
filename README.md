@@ -29,7 +29,6 @@ Good to know:
 
 - Every NPC is a whole model, so a big crowd costs as much as that many replays. Lower *Render distance* if it gets slow
 - In the form editor NPCs walk on a flat floor. They follow the ground only in a film
-- Changing blocks in the film doesn't make NPCs walk differently on their own in the middle of it
 
 ## Building
 
