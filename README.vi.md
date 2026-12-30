@@ -28,28 +28,67 @@
 
 ## Mod này làm gì
 
-BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó.
+BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó. Có sẵn tám mẫu để bắt đầu:
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/panic.webp" alt="Mọi người bỏ chạy khỏi vụ nổ"></td>
-    <td width="50%"><img src="docs/media/gather.webp" alt="Mọi người tụ tập quanh sân khấu"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Hoảng loạn</b><br>Bật nguy hiểm đúng lúc là ai cũng bỏ chạy</td>
-    <td align="center"><b>Tụ tập</b><br>Một keyframe là cả đám kéo tới xem</td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/street.png" width="84" alt=""><br><b>Phố đi bộ</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/rush.png" width="84" alt=""><br><b>Giờ cao điểm</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/square.png" width="84" alt=""><br><b>Quảng trường</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/audience.png" width="84" alt=""><br><b>Khán giả</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/hall.png" width="84" alt=""><br><b>Hành lang</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/queue.png" width="84" alt=""><br><b>Xếp hàng</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="84" alt=""><br><b>Diễu hành</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/escape.png" width="84" alt=""><br><b>Tháo chạy</b></td>
   </tr>
 </table>
 
-- **Đường cong** đi qua các điểm, di chuyển điểm bằng gizmo hoặc keyframe
-- **Các vùng** để NPC ở trong, đi vòng qua, tụ tập, hoặc bỏ chạy
-- **Model của bạn.** NPC dùng được mọi form của BBS, và bạn chọn animation cho đứng, đi, chạy, nói chuyện, hoảng loạn, đứng xem
-- **Tự sinh hoạt:** dừng lại tám chuyện, nhìn quanh, đi tiếp, né nhau
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/vanish.webp" alt="Tan biến"></td>
+    <td width="50%"><img src="docs/media/rush.webp" alt="Giờ cao điểm"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Tan biến</b><br>Đi tới cuối đường thì tan dần từng điểm ảnh, rồi người khác xuất hiện</td>
+    <td align="center"><b>Giờ cao điểm</b><br>Có người trễ giờ phải chạy. Ai bị va sẽ đứng lại nhìn theo</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/audience.webp" alt="Khán giả"></td>
+    <td width="50%"><img src="docs/media/hall.webp" alt="Hành lang"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Khán giả</b><br>Nhìn theo điểm bạn di chuyển, lâu lâu quay sang bàn tán, vỗ tay, nhún vai</td>
+    <td align="center"><b>Hành lang</b><br>Từng nhóm đứng nói chuyện dọc tường bệnh viện, văn phòng, người khác đi ngang</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/queue.webp" alt="Xếp hàng"></td>
+    <td width="50%"><img src="docs/media/parade.webp" alt="Diễu hành"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Xếp hàng</b><br>Người đầu xong việc thì cả hàng nhích lên</td>
+    <td align="center"><b>Diễu hành</b><br>Từng hàng đi đều bước, qua khúc cua vẫn đều</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/gather.webp" alt="Tụ tập"></td>
+    <td width="50%"><img src="docs/media/panic.webp" alt="Hoảng loạn"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Tụ tập</b><br>Một keyframe là cả đám kéo tới, đứng thành vòng đều quanh sân khấu</td>
+    <td align="center"><b>Hoảng loạn</b><br>Bật nguy hiểm đúng lúc là ai cũng bỏ chạy</td>
+  </tr>
+</table>
+
+- **Mỗi người một vẻ.** NPC mặc skin ngẫu nhiên trong một thư mục: skin mod tự vẽ, file của bạn, hoặc skin mod tải về. Mod tự nhận ra skin nào wide, skin nào slim
+- **Mỗi người một dáng.** 29 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng một kiểu, và quay đầu về phía người đang nói với mình
+- **Model của bạn** cũng dùng được. NPC mặc được mọi form của BBS, và bạn chọn animation cho nó
+- **Đường cong** đi qua các điểm, di chuyển điểm bằng gizmo hoặc keyframe. Nhiều đường cắt nhau thì NPC rẽ từ đường này sang đường kia
+- **Các vùng** để NPC ở trong, không được vào (ô vuông hoặc vòng tròn, cỡ nào cũng được), tụ tập, nhìn vào, hoặc bỏ chạy
+- **Các đám đông để ý tới nhau.** Người ở replay này né hoặc dừng lại nói chuyện với người ở replay khác. Mặc định là tắt
+- **Câu thoại** trên đầu, tự viết được, bật tắt bằng một nút
 - **Biết mặt đất:** đứng trên block, bước lên bậc, không đi xuyên tường
-- **Keyframe được** chạy, tụ tập, hoảng loạn, số NPC và mọi tốc độ
 - **Lần nào cũng y hệt** khi tua hay xuất video. Đổi seed là ra đám đông khác
 
-Các đoạn phim trên trang này được xuất bằng chính BBS. Thị trấn và dân làng chỉ dùng để demo.
+Các đoạn phim trên trang này được xuất bằng chính BBS. Thị trấn chỉ dùng để demo.
 
 ## Tải về
 
@@ -61,9 +100,9 @@ Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng 
 
 ## Bắt đầu nhanh
 
-1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy *Phố đi bộ*, *Quảng trường* hoặc *Khán giả* trong mục *Đám đông*
-2. Bấm *Chỉnh sửa* và mở tab **Model**. Bấm `+` cho mỗi model bạn muốn có trong đám đông. Animation nào tên có `walk`, `run`… sẽ được tự nhận
-3. Mở tab **Đường đi và vùng**, thêm điểm và box, rồi bấm vào chúng trong khung xem trước để di chuyển
+1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy một trong tám mẫu ở mục *Đám đông*
+2. Bấm *Chỉnh sửa* và mở tab **Đường đi và vùng**. Thêm điểm và vùng, rồi bấm vào chúng trong khung xem trước để di chuyển
+3. Muốn đổi người thì mở tab **Model**: bỏ skin vào thư mục, tải skin về, hoặc bấm `+` để dùng model của bạn
 
 <p align="center">
   <img src="docs/media/places-vi.webp" width="800" alt="Tab Đường đi và vùng">
@@ -78,6 +117,7 @@ Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng 
 - Mỗi NPC là một model đầy đủ, nên 100 NPC nặng như 100 replay. Bị lag thì giảm *Số NPC* hoặc *Khoảng cách hiển thị*
 - NPC chỉ bám mặt đất khi ở trong film. Bảng chỉnh form luôn hiện sàn phẳng
 - NPC không tự tìm đường vòng qua nhà cửa. Hãy vẽ đường ở chỗ bạn muốn chúng đi
+- *Tải skin ngẫu nhiên* lấy các skin công khai mới nhất trên [MineSkin](https://mineskin.org). Ai cũng đăng lên đó được, nên hãy xem qua thư mục trước khi quay
 - Mod chạy được chung với Sodium và Iris. Chưa thử với shader pack
 
 ## Tác giả

@@ -15,15 +15,20 @@
 
 <img src="media/film-vi.webp" alt="Đám đông trong film editor">
 
-Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**. Có ba mẫu để bắt đầu:
+Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**. Có tám mẫu để bắt đầu:
 
-| | |
-|---|---|
-| **Phố đi bộ** | NPC đi theo một đường có ba điểm |
-| **Quảng trường** | NPC đi loanh quanh trong một box |
-| **Khán giả** | NPC đứng quanh một chỗ và nhìn vào đó |
+| | | |
+|---|---|---|
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/street.png" width="56" alt=""> | **Phố đi bộ** | NPC đi theo đường, dừng lại tám chuyện, tới cuối đường thì tan biến |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/rush.png" width="56" alt=""> | **Giờ cao điểm** | Có người trễ giờ phải chạy và va vào người khác |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/square.png" width="56" alt=""> | **Quảng trường** | NPC đi loanh quanh trong một vùng, tám chuyện, chán thì đi về |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/audience.png" width="56" alt=""> | **Khán giả** | NPC đứng tại chỗ, nhìn vào điểm chú ý và bàn tán về nó |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/hall.png" width="56" alt=""> | **Hành lang** | Từng nhóm nói chuyện dọc tường của một hành lang cong, người khác đi ngang |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/queue.png" width="56" alt=""> | **Xếp hàng** | NPC xếp hàng. Người đầu xong việc thì rời đi |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="56" alt=""> | **Diễu hành** | Từng hàng NPC đi đều bước theo đường |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/escape.png" width="56" alt=""> | **Tháo chạy** | Một con phố sắp có chuyện: đã đặt sẵn một vùng nguy hiểm |
 
-Ba mẫu chỉ khác nhau ở cài đặt, nên sau này đổi qua lại được. Đám đông di chuyển theo replay như mọi form khác. Khi chưa thêm model thì ai cũng là dân làng của Minecraft.
+Các mẫu chỉ khác nhau ở cài đặt, nên sau này đổi qua lại được. Đám đông di chuyển theo replay như mọi form khác.
 
 Bấm *Chỉnh sửa* để mở đám đông. Ba tab đầu tiên bên phải là của addon.
 
@@ -31,10 +36,19 @@ Bấm *Chỉnh sửa* để mở đám đông. Ba tab đầu tiên bên phải l
 
 <img align="right" src="media/models-vi.webp" width="300" alt="Tab Model">
 
-**Model** là tab thứ hai.
+**Model** là tab thứ hai. Khi chưa thêm model thì mỗi người mặc một skin ngẫu nhiên.
 
-- `+` để thêm model, `-` để xóa model đang chọn
-- *Chọn* để lấy bất kỳ form nào bạn có trong BBS
+**Thư mục skin** là `config/bbs/assets/crowd_skins`, bên trong có `wide` và `slim`. Bấm *Mở thư mục* là tới.
+
+- Bỏ skin của bạn vào thư mục nào cũng được. Mod tự nhận ra skin nào wide, skin nào slim
+- *Tải skin ngẫu nhiên* lấy 24 skin công khai mới nhất trên [MineSkin](https://mineskin.org). Ai cũng đăng lên đó được, nên hãy xem qua trước khi quay
+- *Lấy skin theo tên* hỏi tên người chơi rồi lấy skin họ đang mặc
+- *Vẽ thêm 20 người* tạo người mới, không cần mạng
+- Skin nào không thích thì xóa file
+
+**Model của bạn:** `+` để thêm, `-` để xóa cái đang chọn, *Chọn* để lấy bất kỳ form nào có trong BBS.
+
+- *Skin* cho mỗi người dùng model này một skin khác nhau trong thư mục: tất cả, chỉ wide, hoặc chỉ slim. Dành cho model dùng skin người chơi
 - *Tần suất* là model đó xuất hiện nhiều cỡ nào so với các model khác. Đặt 3 và 1 thì cái đầu đông gấp ba
 - *Cỡ* để phóng to hoặc thu nhỏ model
 
@@ -46,10 +60,14 @@ Mỗi model có animation riêng cho từng việc NPC làm:
 | `walk` | đi | walk, walking, running |
 | `run` | chạy | run, sprint, sprinting |
 | `talk` | nói chuyện | talk, talking, chat, speak |
+| `walk_talk` | vừa đi vừa nói | walk_talk, walk_talking, talk_walk |
 | `panic` | hoảng loạn | panic, scared, flee |
-| `watch` | đứng xem | watch, watching, cheer |
+| `watch` | đứng xem | watch, watching |
+| `react` | cảm thán | react, cheer, clap, wave, laugh |
 
 `animation.farmer.walk` cũng được tính là `walk`. Tên khác thì bấm vào hành động rồi chọn animation trong danh sách. Model thiếu animation nào thì addon lấy cái gần nhất: hoảng loạn dùng `run`, chạy dùng `walk` nhanh hơn, nói chuyện và đứng xem dùng `idle`.
+
+**Nhiều kiểu cho một việc:** model có `talk`, `talk_2`, `talk_3`… thì mỗi NPC lấy một kiểu. Hành động nào cũng làm vậy được.
 
 *Tốc độ* và *Mờ* (chuyển mượt giữa hai animation) ở dưới là của hành động đang chọn. **Dùng cho mọi model** chép tất cả sang các model còn lại, rất tiện khi chúng có animation giống nhau.
 
@@ -68,22 +86,26 @@ Mỗi model có animation riêng cho từng việc NPC làm:
 | *Thêm điểm* | Thêm điểm vào đường đang chọn |
 | *Thêm đường khác* | Bắt đầu một đường mới. NPC được chia ra khắp các đường |
 | *Độ rộng* | Đường rộng bao nhiêu block |
-| *Tới cuối* | NPC quay lại, đi lại từ đầu, hoặc đi vòng tròn |
-| *Hai chiều* | NPC đi cả hai chiều, ai cũng đi bên phải |
+| *Tới cuối* | NPC biến mất dần, quay lại, đi lại từ đầu, hoặc đi vòng tròn |
+| *Hướng đi* | Hai chiều, ai cũng đi bên phải, hoặc chỉ một chiều |
+| *Rẽ sang đường khác* | Ở chỗ hai đường cắt nhau, NPC hay rẽ sang đường kia cỡ nào |
 | *Đường cong* | Đường cong mượt thay vì đường thẳng |
 
-*Đi lại từ đầu* làm NPC nhảy về điểm đầu, nên hãy để hai đầu đường ngoài khung hình.
+*Đi lại từ đầu* làm NPC nhảy về điểm đầu, nên hãy để hai đầu đường ngoài khung hình. Còn *Biến mất dần* thì quay thẳng vào được.
 
-**Vùng** có bốn loại:
+Chọn riêng một điểm và chỉnh **Dừng ở đây** thì lâu lâu có người dừng lại nhìn sang bên, ví dụ như ngó tiệm.
+
+**Vùng** có các loại:
 
 | | Vùng | NPC làm gì |
 |---|---|---|
+| 👁 | **Điểm chú ý** (Attention) | Nhìn về phía nó mà không kéo lại gần. Di chuyển bằng keyframe thì ánh mắt nhìn theo |
+| 🟨 | **Vùng tụ tập** (Gather) | Kéo tới, đứng thành vòng đều và nhìn vào giữa khi bật *Tụ tập* |
+| 🟧 | **Vòng tròn cấm, ô vuông cấm** (Avoid) | Đi vòng qua |
 | 🟩 | **Phạm vi** (Bounds) | Chỉ ở trong này |
-| 🟧 | **Vùng cấm** (Avoid) | Đi vòng qua |
-| 🟨 | **Vùng tụ tập** (Gather) | Kéo tới đây và nhìn vào giữa khi bật *Tụ tập* |
 | 🟥 | **Nguy hiểm** (Danger) | Bỏ chạy khỏi đây khi nó đang bật |
 
-Chọn một vùng để đổi kích thước. Riêng nguy hiểm có *Bán kính*, tức là đứng cách bao xa thì vẫn hoảng.
+Chọn một vùng để đổi kích thước, hoặc đổi nó thành hình tròn rồi chỉnh *Đường kính*. Riêng điểm chú ý và nguy hiểm có *Tầm ảnh hưởng*, tức là đứng cách bao xa thì vẫn để ý.
 
 ## 4. Chỉnh cách sinh hoạt
 
@@ -93,27 +115,36 @@ Chọn một vùng để đổi kích thước. Riêng nguy hiểm có *Bán kí
 
 | Cài đặt | |
 |---|---|
-| *Số NPC* | Có bao nhiêu NPC, nhiều nhất là 300 |
-| *Đi theo đường* | Bấm để đổi sang đi loanh quanh hoặc đứng tại chỗ |
+| *Số NPC* 🔑 | Có bao nhiêu NPC, nhiều nhất là 300 |
+| *Đi theo đường* | Bấm để đổi: đi loanh quanh, đứng tại chỗ, xếp hàng, diễu hành, hoặc nói chuyện ở hành lang |
 | *Seed* | Đổi số là ra đám đông khác. Nút bên cạnh chọn số giùm bạn |
+| *Đám đông khác* | Kệ các đám đông ở replay khác, né nhau, hoặc nói chuyện với nhau luôn. Đám kia cũng phải bật |
 | *Chạy* 🔑 | Chạy thay vì đi, và không dừng lại nói chuyện |
 | *Tụ tập* 🔑 | Kéo tới vùng tụ tập gần nhất |
 | *Hoảng loạn* 🔑 | Tất cả hoảng loạn chạy tán loạn |
-| *Đi bộ*, *Chạy* 🔑 | Tốc độ, tính bằng block mỗi giây |
-| *Độ lệch* | NPC nhanh chậm khác nhau bao nhiêu |
-| *Animation* 🔑 | Tốc độ của mọi animation |
-| *Độ nhiều chuyện* 🔑 | Hay dừng lại tám cỡ nào. 0 là không bao giờ |
-| *Ngắn nhất*, *Dài nhất* | Một cuộc nói chuyện kéo dài mấy giây |
-| *Số người* | Tối đa bao nhiêu NPC trong một nhóm nói chuyện |
-| *Nghỉ chân* 🔑 | Hay dừng lại nhìn quanh cỡ nào |
 
-🔑 là keyframe được, *Số NPC* cũng vậy.
-
-Trong mục **Khác** có khoảng cách giữa các NPC, độ lệch chiều cao, khoảng cách hiển thị, bóng và *Bám mặt đất*.
-
-Nếu chân bị trượt trên đất, chỉnh *Animation* tới khi bước chân khớp với tốc độ đi.
+🔑 là keyframe được.
 
 <br clear="right">
+
+Bên dưới là các mục. Bạn chỉ thấy những mục có tác dụng với kiểu đám đông đang chọn.
+
+| Mục | |
+|---|---|
+| **Câu thoại** | *Hiện câu thoại* bật tắt chữ trên đầu NPC. Tự viết câu ở ô *Lời thoại*, cách nhau bằng dấu `\|` |
+| **Vội vã và đi chung** | Bao nhiêu người trễ giờ phải chạy 🔑, họ né hay va vào người khác, và bao nhiêu người đi theo cặp vừa đi vừa nói |
+| **Nói chuyện** | Tắt thì không ai dừng lại nói chuyện. Hoặc chỉnh hay nói cỡ nào 🔑, nói bao lâu, mấy người một nhóm, và hay dừng lại nhìn quanh cỡ nào 🔑 |
+| **Hành lang** | Các nhóm đứng ở tường nào, bao nhiêu người đi ngang, bao nhiêu người đứng một mình |
+| **Xếp hàng** | Mấy giây thì xong một người. Để 0 thì hàng đứng yên |
+| **Diễu hành** | Mấy người một hàng ngang, và các hàng cách nhau bao xa |
+| **Tốc độ** | Đi bộ 🔑 và chạy 🔑 tính bằng block mỗi giây, nhanh chậm khác nhau bao nhiêu, và tốc độ của mọi animation 🔑 |
+| **Bàn tán** | Người đang xem hoặc đang chờ hay quay sang nói nhỏ, vỗ tay, chỉ trỏ, nhún vai cỡ nào 🔑 |
+| **Đến và đi** | Lâu lâu có người đi về và người mới tới 🔑, họ biến mất kiểu gì và trong bao lâu |
+| **Khác** | Khoảng cách giữa các NPC, độ lệch chiều cao, khoảng cách hiển thị, bóng và *Bám mặt đất* |
+
+**Biến mất** mặc định là *tan từng điểm ảnh*. *Trong suốt dần* thì mượt hơn nhưng có thể hiện sai khi dùng shader.
+
+Người skin ngẫu nhiên tự bước khớp với tốc độ đi. Nếu model của bạn bị trượt chân thì chỉnh *Animation*.
 
 ## 5. Tạo sự kiện bằng keyframe
 
@@ -125,7 +156,7 @@ Nếu chân bị trượt trên đất, chỉnh *Animation* tới khi bước ch
 
 Làm một vụ nổ như trong hình:
 
-1. Thêm **Nguy hiểm** vào chỗ nổ và chỉnh *Bán kính*
+1. Lấy mẫu *Tháo chạy*, hoặc thêm **Nguy hiểm** vào chỗ nổ, rồi chỉnh *Tầm ảnh hưởng*
 2. Chọn nó trong *Body parts* (tên là *Danger*) và mở mục có khối vuông
 3. Ở track `enabled`, đặt một keyframe tắt ở tick 0 và một keyframe bật ở tick nổ
 4. Sau đó tắt lại nếu muốn mọi người bình tĩnh và đi tiếp
@@ -133,7 +164,7 @@ Làm một vụ nổ như trong hình:
 Addon không tạo ra vụ nổ. Bạn tự thêm bằng particle, block hoặc thứ gì bạn quen dùng.
 
 > [!TIP]
-> Khi có hai nhóm làm hai việc khác nhau, ví dụ người trên phố và người ở quảng trường, hãy dùng hai replay riêng.
+> Khi có hai nhóm làm hai việc khác nhau, ví dụ con phố cạnh quảng trường, hãy dùng hai replay riêng. Bật *Đám đông khác* ở cả hai để họ không đi xuyên qua nhau.
 
 ## Khi có gì đó không ổn
 
@@ -141,6 +172,7 @@ Addon không tạo ra vụ nổ. Bạn tự thêm bằng particle, block hoặc 
 |---|---|
 | **Game không mở được** | Kiểm tra xem có đúng BBS FS 2.7 cho Minecraft 1.20.1 không, và đừng để BBS CML chung |
 | **Bị lag** | Giảm *Số NPC* hoặc *Khoảng cách hiển thị*. Model đơn giản cũng nhẹ hơn nhiều |
+| **Thư mục skin trống trơn** | Lần tới mở ra mà thư mục trống thì mod tự vẽ người mới |
 | **NPC đứng trơ hoặc trượt đi mà chân không động** | Model không có animation nào tên quen thuộc. Tự chọn trong tab *Model* |
 | **NPC kẹt vào nhà** | Chúng không tự tìm đường vòng. Dời đường đi hoặc cho nó hẹp lại |
 | **NPC lơ lửng hoặc chìm trong bảng chỉnh form** | Bảng đó luôn hiện sàn phẳng. Hãy xem trong film |
