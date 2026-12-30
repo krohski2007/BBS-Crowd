@@ -46,6 +46,8 @@ public class CrowdSimulation
 
     private CrowdInput input;
     private Ground ground;
+    /** The floor in the middle of the route, where an NPC is being placed */
+    private double street = Double.NaN;
     private int tick;
 
     /** Place everyone for the very first tick. */
@@ -131,10 +133,21 @@ public class CrowdSimulation
         for (int i = 0; i < 32; i++)
         {
             /* Spread evenly at first, then anywhere there is room */
+            this.street = Double.NaN;
+
             double y = this.pickPlace(agent, i < 6 ? (index + agent.random()) / count : agent.random());
             double x = this.pair[0];
             double z = this.pair[1];
             double floor = this.ground.find(x, y, z);
+
+            /* An NPC keeps to its lane. When that is inside of a house, it starts closer to the middle */
+            for (int j = 1; j >= 0 && !Double.isNaN(this.street) && this.isOffStreet(floor); j--)
+            {
+                x = this.sample[0] + (x - this.sample[0]) * 0.5D * j;
+                z = this.sample[2] + (z - this.sample[2]) * 0.5D * j;
+                floor = this.ground.find(x, y, z);
+            }
+
             double score = Math.min(this.getClearance(x, z), this.input.spacing * 1.5D);
 
             if (Double.isNaN(floor)) score -= 100D;
@@ -183,6 +196,12 @@ public class CrowdSimulation
         return agent;
     }
 
+    /** Whether this floor belongs to something next to the route, like the roof of a house. */
+    private boolean isOffStreet(double floor)
+    {
+        return Double.isNaN(floor) || Math.abs(floor - this.street) > 2D;
+    }
+
     /** Writes a place to stand into {@link #pair}, and returns the height to look for a floor at. */
     private double pickPlace(CrowdAgent agent, double fraction)
     {
@@ -207,6 +226,7 @@ public class CrowdSimulation
 
                     this.pair[0] = this.sample[0] - this.sample[4] * offset;
                     this.pair[1] = this.sample[2] + this.sample[3] * offset;
+                    this.street = this.ground.find(this.sample[0], this.sample[1], this.sample[2]);
 
                     return this.sample[1];
                 }
@@ -626,6 +646,15 @@ public class CrowdSimulation
         double x = this.sample[0] - this.sample[4] * offset;
         double z = this.sample[2] + this.sample[3] * offset;
         double floor = this.ground.find(x, this.sample[1], z);
+
+        this.street = this.ground.find(this.sample[0], this.sample[1], this.sample[2]);
+
+        if (this.isOffStreet(floor))
+        {
+            x = this.sample[0];
+            z = this.sample[2];
+            floor = this.street;
+        }
 
         agent.x = agent.prevX = x;
         agent.y = agent.prevY = Double.isNaN(floor) ? this.sample[1] : floor;

@@ -23,6 +23,7 @@ public class SimulationTest
         gathering();
         standing();
         walls();
+        roofs();
         changingCount();
         speed();
 
@@ -344,6 +345,48 @@ public class SimulationTest
             moved += a.modeTicks;
         }
         check(moved >= 0, "");
+    }
+
+    private static void roofs()
+    {
+        /* Houses on both sides of a street, closer to each other than the route is wide */
+        Ground ground = new Ground()
+        {
+            @Override
+            public double step(double x, double y, double z)
+            {
+                double height = this.find(x, y, z);
+
+                return Math.abs(height - y) > 1.05D ? Double.NaN : height;
+            }
+
+            @Override
+            public double find(double x, double y, double z)
+            {
+                return Math.abs(z) > 2D ? 72D : 64D;
+            }
+        };
+
+        for (int ends = 0; ends < 2; ends++)
+        {
+            CrowdInput input = street();
+            CrowdTimeline timeline = new CrowdTimeline();
+
+            input.paths.clear();
+            input.paths.add(new CrowdPath(List.of(new double[] {0, 64, 0}, new double[] {60, 64, 0}), false, true));
+            input.pathWidth = 12D;
+            input.pathEnds = ends;
+
+            for (int tick = 0; tick <= 1200; tick += 200)
+            {
+                timeline.seek(tick, (i) -> input, ground);
+
+                for (CrowdAgent agent : timeline.getAgents())
+                {
+                    check(agent.y == 64D, "nobody on the roofs");
+                }
+            }
+        }
     }
 
     private static void changingCount()
