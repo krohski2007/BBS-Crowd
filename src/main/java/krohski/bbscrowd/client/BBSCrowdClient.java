@@ -4,21 +4,30 @@ import krohski.bbscrowd.BBSCrowd;
 import krohski.bbscrowd.client.ui.UICrowdAreaForm;
 import krohski.bbscrowd.client.ui.UICrowdForm;
 import krohski.bbscrowd.client.ui.UICrowdPointForm;
+import krohski.bbscrowd.client.ui.UIFightForm;
+import krohski.bbscrowd.client.ui.UIFightSideForm;
+import krohski.bbscrowd.client.ui.UITrafficForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
+import krohski.bbscrowd.forms.FightForm;
+import krohski.bbscrowd.forms.FightSideForm;
+import krohski.bbscrowd.forms.TrafficForm;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.editor.TrackCategory;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
+import mchorse.bbs_mod.api.client.events.RegisterFilmToolsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterFormEditorsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterFormRenderersEvent;
 import mchorse.bbs_mod.api.client.events.RegisterFormSectionsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterL10nEvent;
+import mchorse.bbs_mod.api.client.events.RegisterReplayActionsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterTrackCategoriesEvent;
 import mchorse.bbs_mod.api.client.events.RegisterTrackStylesEvent;
 import mchorse.bbs_mod.film.replays.tracks.TrackKind;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -36,6 +45,9 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(CrowdForm.class, CrowdFormRenderer::new);
         event.register(CrowdPointForm.class, CrowdPointRenderer::new);
         event.register(CrowdAreaForm.class, CrowdAreaRenderer::new);
+        event.register(TrafficForm.class, TrafficFormRenderer::new);
+        event.register(FightForm.class, FightFormRenderer::new);
+        event.register(FightSideForm.class, FightSideRenderer::new);
     }
 
     @Subscribe
@@ -44,6 +56,9 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(CrowdForm.class, UICrowdForm::new);
         event.register(CrowdPointForm.class, UICrowdPointForm::new);
         event.register(CrowdAreaForm.class, UICrowdAreaForm::new);
+        event.register(TrafficForm.class, UITrafficForm::new);
+        event.register(FightForm.class, UIFightForm::new);
+        event.register(FightSideForm.class, UIFightSideForm::new);
     }
 
     @Subscribe
@@ -68,15 +83,45 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register("crowd_talk_chance", Icons.BUBBLE, Colors.CYAN, CrowdKeys.lang("talk_chance"));
         event.register("crowd_stop_chance", Icons.PAUSE, Colors.CYAN, CrowdKeys.lang("stop_chance"));
         event.register("crowd_animation_speed", Icons.TIME, Colors.MAGENTA, CrowdKeys.lang("animation_speed"));
+
+        event.register("traffic_count", Icons.EXCHANGE, Colors.CYAN, CrowdKeys.lang("traffic_count"));
+        event.register("traffic_speed", Icons.FORWARD, Colors.GREEN, CrowdKeys.lang("traffic_speed"));
+        event.register("traffic_stop", Icons.STOP, Colors.RED, CrowdKeys.lang("traffic_stop"));
+
+        event.register("fight_start", Icons.SKULL, Colors.RED, CrowdKeys.lang("fight_start"));
+        event.register("fight_count_a", Icons.USER, Colors.CYAN, CrowdKeys.lang("fight_count_a"));
+        event.register("fight_count_b", Icons.USER, Colors.ORANGE, CrowdKeys.lang("fight_count_b"));
+        event.register("fight_retreat_a", Icons.BACKWARD, Colors.CYAN, CrowdKeys.lang("fight_retreat_a"));
+        event.register("fight_retreat_b", Icons.BACKWARD, Colors.ORANGE, CrowdKeys.lang("fight_retreat_b"));
+        event.register("fight_pace", Icons.TIME, Colors.YELLOW, CrowdKeys.lang("fight_pace"));
     }
 
     @Subscribe
     public void onTrackCategories(RegisterTrackCategoriesEvent event)
     {
+        register(event, "crowd", Icons.USER, "title", "tracks");
+        register(event, "traffic", Icons.EXCHANGE, "traffic", "traffic.tracks");
+        register(event, "fight", Icons.SKULL, "fight", "fight.tracks");
+    }
+
+    private static void register(RegisterTrackCategoriesEvent event, String id, Icon icon, String title, String tooltip)
+    {
         event.register(
-            new TrackCategory(BBSCrowd.MOD_ID + ":crowd", Icons.USER, CrowdKeys.lang("title"), CrowdKeys.lang("tracks")),
-            (track, owned) -> owned && track.kind() == TrackKind.PROPERTY && track.formPath().isEmpty() && track.subject().startsWith("crowd_")
+            new TrackCategory(BBSCrowd.MOD_ID + ":" + id, icon, CrowdKeys.lang(title), CrowdKeys.lang(tooltip)),
+            (track, owned) -> owned && track.kind() == TrackKind.PROPERTY && track.formPath().isEmpty() && track.subject().startsWith(id + "_")
         );
+    }
+
+    @Subscribe
+    public void onTools(RegisterFilmToolsEvent event)
+    {
+        event.register(ExtractTool::new);
+    }
+
+    @Subscribe
+    public void onReplayActions(RegisterReplayActionsEvent event)
+    {
+        event.register(ExtractTool::createButton);
     }
 
     @Subscribe

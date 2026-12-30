@@ -5,8 +5,8 @@ import krohski.bbscrowd.client.CrowdDownloads;
 import krohski.bbscrowd.client.CrowdKeys;
 import krohski.bbscrowd.client.CrowdModels;
 import krohski.bbscrowd.client.CrowdSkins;
-import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdVariant;
+import krohski.bbscrowd.forms.CrowdVariants;
 import krohski.bbscrowd.sim.CrowdMode;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionConfig;
@@ -40,10 +40,24 @@ import net.minecraft.client.MinecraftClient;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
-/** Who the crowd is made of, and which of their animations is which. */
-public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
+/**
+ * Who a crowd is made of, and which of their animations is which. Fights and the traffic have it as
+ * well, with what matters to them.
+ */
+public class UICrowdModelsPanel <T extends Form> extends UIFormPanel<T>
 {
+    public enum Kind
+    {
+        CROWD, FIGHT, TRAFFIC
+    }
+
+    private final Function<T, CrowdVariants> variants;
+    private final Kind kind;
+    private final UICirculate side;
+    private final UIElement size;
+
     private UIStringList list;
     private final UIIcon remove;
     private final UIElement fields;
@@ -58,9 +72,18 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
     private CrowdVariant variant;
 
-    public UICrowdModelsPanel(UIForm editor)
+    public UICrowdModelsPanel(UIForm editor, Function<T, CrowdVariants> variants, Kind kind)
     {
         super(editor);
+
+        this.variants = variants;
+        this.kind = kind;
+        this.side = UICrowdPanel.circulate("variant_side", (v) -> this.variant.side.set(v), "both", "a", "b");
+        this.size = UI.column(
+            UI.labelRow(CrowdKeys.lang("vehicle_length"), UICrowdPanel.VALUE_WIDTH, UIValues.trackpad(() -> this.variant.length).limit(0.2D, 40D)),
+            UI.labelRow(CrowdKeys.lang("vehicle_width"), UICrowdPanel.VALUE_WIDTH, UIValues.trackpad(() -> this.variant.width).limit(0.2D, 10D)),
+            new UIText(CrowdKeys.lang("vehicle_hint"))
+        );
 
         UIIcon add = new UIIcon(Icons.ADD, (b) -> this.addVariant());
 
@@ -101,7 +124,14 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
             })
         );
 
-        this.options.add(UI.row(UI.label(CrowdKeys.lang("models")), add, this.remove), this.list, this.fields, players, this.folder);
+        this.options.add(UI.row(UI.label(CrowdKeys.lang(kind == Kind.TRAFFIC ? "vehicles" : "models")), add, this.remove), this.list, this.fields);
+
+        if (kind != Kind.TRAFFIC) this.options.add(players, this.folder);
+    }
+
+    private CrowdVariants getVariants()
+    {
+        return this.variants.apply(this.form);
     }
 
     private static UIButton button(String key, Runnable action)
@@ -118,7 +148,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
     {
         for (boolean slim : new boolean[] {false, true})
         {
-            CrowdVariant variant = this.form.variants.addVariant();
+            CrowdVariant variant = this.getVariants().addVariant();
             ModelForm model = new ModelForm();
             CrowdSkins.Skin skin = CrowdSkins.pick(slim ? CrowdVariant.SKINS_SLIM : CrowdVariant.SKINS_WIDE, 1L);
 
@@ -130,7 +160,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
             variant.skins.set(slim ? CrowdVariant.SKINS_SLIM : CrowdVariant.SKINS_WIDE);
         }
 
-        this.fillList(this.form.variants.getAllTyped().size() - 1);
+        this.fillList(this.getVariants().getAllTyped().size() - 1);
     }
 
     private void downloadRandom()
@@ -175,8 +205,8 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
     private void addVariant()
     {
-        this.form.variants.addVariant();
-        this.fillList(this.form.variants.getAllTyped().size() - 1);
+        this.getVariants().addVariant();
+        this.fillList(this.getVariants().getAllTyped().size() - 1);
         this.openForms(false);
     }
 
@@ -184,10 +214,10 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
     {
         if (this.variant != null)
         {
-            int index = this.form.variants.getAllTyped().indexOf(this.variant);
+            int index = this.getVariants().getAllTyped().indexOf(this.variant);
 
-            this.form.variants.removeVariant(this.variant);
-            this.fillList(Math.min(index, this.form.variants.getAllTyped().size() - 1));
+            this.getVariants().removeVariant(this.variant);
+            this.fillList(Math.min(index, this.getVariants().getAllTyped().size() - 1));
         }
     }
 
@@ -215,7 +245,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
             if (this.variant == variant)
             {
-                this.fillList(this.form.variants.getAllTyped().indexOf(variant));
+                this.fillList(this.getVariants().getAllTyped().indexOf(variant));
             }
         });
 
@@ -227,7 +257,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
     private void copyActions()
     {
-        for (CrowdVariant variant : this.form.variants.getAllTyped())
+        for (CrowdVariant variant : this.getVariants().getAllTyped())
         {
             if (variant == this.variant) continue;
 
@@ -243,7 +273,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
         List<String> names = new ArrayList<>();
         int i = 1;
 
-        for (CrowdVariant variant : this.form.variants.getAllTyped())
+        for (CrowdVariant variant : this.getVariants().getAllTyped())
         {
             Form form = variant.getForm();
             String name = form == null ? "-" : form instanceof ModelForm model && form.name.get().isEmpty() ? model.model.get() : form.getDisplayName();
@@ -261,7 +291,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
     private void setVariant(int index)
     {
-        List<CrowdVariant> variants = this.form.variants.getAllTyped();
+        List<CrowdVariant> variants = this.getVariants().getAllTyped();
 
         this.variant = index >= 0 && index < variants.size() ? variants.get(index) : null;
         this.fields.removeAll();
@@ -269,7 +299,7 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
         if (this.variant == null)
         {
-            this.fields.add(new UIText(CrowdKeys.lang("models.empty")));
+            this.fields.add(new UIText(CrowdKeys.lang(this.kind == Kind.TRAFFIC ? "vehicles.empty" : this.kind == Kind.FIGHT ? "models.empty_fight" : "models.empty")));
         }
         else
         {
@@ -277,6 +307,21 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
             this.pick.setForm(this.variant.getForm());
             this.fields.add(this.pick, this.numbers);
+
+            if (this.kind == Kind.TRAFFIC)
+            {
+                /* They have wheels instead of animations */
+                this.fields.add(this.size);
+                this.options.resize();
+
+                return;
+            }
+
+            if (this.kind == Kind.FIGHT)
+            {
+                this.side.setValue(this.variant.side.get());
+                this.fields.add(this.side);
+            }
 
             if (this.variant.getForm() instanceof ModelForm)
             {
@@ -304,13 +349,13 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
         ActionsConfig config = this.variant.actions.get();
         List<String> modes = new ArrayList<>();
 
-        for (CrowdMode mode : CrowdMode.values())
+        for (CrowdMode mode : this.kind == Kind.FIGHT ? CrowdMode.FIGHTERS : CrowdMode.PEOPLE)
         {
             ActionConfig own = config.actions.get(mode.id);
 
             if (own == null || own.name.equals(mode.id) && model.getAnimations().get(own.name) == null)
             {
-                config.actions.put(mode.id, CrowdAnimations.get(form, this.variant, model.getAnimations(), mode, 0).copy());
+                config.actions.put(mode.id, CrowdAnimations.get(form, this.variant, model.getAnimations(), mode, null, 0).copy());
             }
 
             modes.add(mode.id);
@@ -331,12 +376,12 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
     }
 
     @Override
-    public void startEdit(CrowdForm form)
+    public void startEdit(T form)
     {
         super.startEdit(form);
 
         this.updateCount();
 
-        this.fillList(form.variants.getAllTyped().isEmpty() ? -1 : 0);
+        this.fillList(this.variants.apply(form).getAllTyped().isEmpty() ? -1 : 0);
     }
 }

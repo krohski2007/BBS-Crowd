@@ -14,7 +14,7 @@ public class UICrowdForm extends UIForm<CrowdForm>
         this.defaultPanel = new UICrowdPanel(this);
 
         this.registerPanel(this.defaultPanel, CrowdKeys.lang("title"), Icons.USER);
-        this.registerPanel(new UICrowdModelsPanel(this), CrowdKeys.lang("models"), Icons.POSE);
+        this.registerPanel(new UICrowdModelsPanel<CrowdForm>(this, (form) -> form.variants, UICrowdModelsPanel.Kind.CROWD), CrowdKeys.lang("models"), Icons.POSE);
         this.registerPanel(new UICrowdPlacesPanel(this), CrowdKeys.lang("places"), Icons.CURVES);
         this.registerDefaultPanels();
     }

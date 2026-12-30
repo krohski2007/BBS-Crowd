@@ -1,6 +1,5 @@
 package krohski.bbscrowd.client;
 
-import krohski.bbscrowd.forms.CrowdForm;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -9,7 +8,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import net.minecraft.client.util.math.MatrixStack;
 
-/** The things a crowd is set up with: seen and clicked while editing, and nothing at all otherwise. */
+/** The things a crowd, the traffic or a fight is set up with: seen and clicked while editing, and nothing at all otherwise. */
 public abstract class CrowdMarkerRenderer <T extends Form> extends FormRenderer<T>
 {
     public CrowdMarkerRenderer(T form)
@@ -45,7 +44,7 @@ public abstract class CrowdMarkerRenderer <T extends Form> extends FormRenderer<
 
     private boolean isVisible(FormRenderingContext context)
     {
-        if (this.form.getParentForm() instanceof CrowdForm crowd && FormUtilsClient.getRenderer(crowd) instanceof CrowdFormRenderer renderer)
+        if (this.form.getParentForm() != null && FormUtilsClient.getRenderer(this.form.getParentForm()) instanceof StageRenderer<?, ?> renderer)
         {
             return renderer.areGuidesVisible(context);
         }

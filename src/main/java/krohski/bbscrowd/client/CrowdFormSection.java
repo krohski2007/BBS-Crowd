@@ -1,20 +1,21 @@
 package krohski.bbscrowd.client;
 
-import krohski.bbscrowd.forms.CrowdForm;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.categories.FormCategory;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.sections.FormSection;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** The crowds in the list of forms, ready to be placed. */
+/** The crowds, the traffic and the fights in the list of forms, ready to be placed. */
 public class CrowdFormSection extends FormSection
 {
-    private FormCategory category;
+    private final List<FormCategory> categories = new ArrayList<>();
 
     public CrowdFormSection(FormCategories parent)
     {
@@ -24,16 +25,26 @@ public class CrowdFormSection extends FormSection
     @Override
     public void initiate()
     {
-        this.category = new FormCategory(CrowdKeys.lang("title"), this.parent.preferences.visible("bbscrowd")).icon(Icons.USER);
-
-        for (String preset : CrowdPresets.ALL)
-        {
-            this.category.addForm(CrowdPresets.create(preset));
-        }
+        this.categories.clear();
+        this.add("title", "bbscrowd", Icons.USER, CrowdPresets.ALL);
+        this.add("traffic", "bbscrowd_traffic", Icons.EXCHANGE, CrowdPresets.TRAFFIC);
+        this.add("fight", "bbscrowd_fight", Icons.SKULL, CrowdPresets.FIGHTS);
     }
 
-    /** Hang something onto the crowd, at given place around it. */
-    public static BodyPart addPart(CrowdForm form, Form child, float x, float z)
+    private void add(String title, String id, Icon icon, List<String> presets)
+    {
+        FormCategory category = new FormCategory(CrowdKeys.lang(title), this.parent.preferences.visible(id)).icon(icon);
+
+        for (String preset : presets)
+        {
+            category.addForm(CrowdPresets.createAny(preset));
+        }
+
+        this.categories.add(category);
+    }
+
+    /** Hang something onto a crowd, the traffic or a fight, at given place around it. */
+    public static BodyPart addPart(Form form, Form child, float x, float z)
     {
         BodyPart part = new BodyPart("");
 
@@ -47,6 +58,6 @@ public class CrowdFormSection extends FormSection
     @Override
     public List<FormCategory> getCategories()
     {
-        return Collections.singletonList(this.category);
+        return Collections.unmodifiableList(this.categories);
     }
 }

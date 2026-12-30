@@ -3,9 +3,15 @@ package krohski.bbscrowd.client;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
+import krohski.bbscrowd.forms.CrowdVariant;
+import krohski.bbscrowd.forms.FightForm;
+import krohski.bbscrowd.forms.FightSideForm;
+import krohski.bbscrowd.forms.TrafficForm;
 import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.CrowdPath;
+import krohski.bbscrowd.sim.FightInput;
+import krohski.bbscrowd.sim.TrafficInput;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -16,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Turns a crowd's form, as it is at some moment, into what the simulation works with. */
+/** Turns the forms of this addon, as they are at some moment, into what the simulation works with. */
 public class CrowdInputs
 {
     /**
@@ -102,6 +108,102 @@ public class CrowdInputs
                     input.stops.add(new double[] {route, input.paths.get(route).project(stop[0], stop[1]), stop[2]});
                 }
             }
+        }
+
+        return input;
+    }
+
+    /** @see #read(CrowdForm, Matrix4f, double, double, double) */
+    public static TrafficInput read(TrafficForm form, Matrix4f frame, double x, double y, double z)
+    {
+        TrafficInput input = new TrafficInput();
+        Map<Integer, List<double[]>> routes = new TreeMap<>();
+
+        input.count = form.count.get();
+        input.seed = form.seed.get();
+        input.speed = form.speed.get();
+        input.speedVariation = form.speedVariation.get();
+        input.gap = form.gap.get();
+        input.stop = form.stop.get();
+        input.oneWay = form.oneWay.get();
+        input.keepLeft = form.keepLeft.get();
+        input.laneWidth = form.laneWidth.get();
+        input.lanes = form.lanes.get();
+        input.fadeTicks = form.fadeStyle.get() == CrowdForm.FADE_NONE ? 1 : Math.max(1, Math.round(form.fadeTime.get() * 20F));
+        input.mingle = form.mingle.get();
+        input.y = y + frame.m31();
+
+        for (Vehicle vehicle : Vehicle.values())
+        {
+            input.kinds.add(new TrafficInput.Kind(vehicle.length, vehicle.width, vehicle.getWeight(form), vehicle == Vehicle.BIKE));
+        }
+
+        for (CrowdVariant variant : form.variants.getAllTyped())
+        {
+            float scale = variant.scale.get();
+
+            input.kinds.add(new TrafficInput.Kind(variant.length.get() * scale, variant.width.get() * scale, variant.getForm() == null ? 0 : variant.weight.get(), variant.width.get() < 1.1F));
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() instanceof CrowdPointForm point)
+            {
+                Matrix4f matrix = getMatrix(frame, part, point);
+
+                routes.computeIfAbsent(point.route.get(), (k) -> new ArrayList<>()).add(new double[] {x + matrix.m30(), y + matrix.m31(), z + matrix.m32()});
+            }
+        }
+
+        for (List<double[]> points : routes.values())
+        {
+            if (points.size() > 1) input.paths.add(new CrowdPath(points, form.loop.get(), form.curved.get()));
+        }
+
+        return input;
+    }
+
+    /** @see #read(CrowdForm, Matrix4f, double, double, double) */
+    public static FightInput read(FightForm form, Matrix4f frame, double x, double y, double z)
+    {
+        FightInput input = new FightInput();
+
+        input.style = form.style.get();
+        input.outcome = form.outcome.get();
+        input.seed = form.seed.get();
+        input.fighting = form.fighting.get();
+        input.pace = form.pace.get();
+        input.width = form.width.get();
+        input.walkSpeed = form.walkSpeed.get();
+        input.runSpeed = form.runSpeed.get();
+        input.bodyTicks = Math.round(form.bodyTime.get() * 20F);
+        input.fadeTicks = form.fadeStyle.get() == CrowdForm.FADE_NONE ? 1 : Math.max(1, Math.round(form.fadeTime.get() * 20F));
+        input.warmup = Math.round(form.warmup.get() * 20F);
+        input.covers = form.covers.get();
+        input.mingle = form.mingle.get();
+
+        for (int i = 0; i < 2; i++)
+        {
+            FightInput.Side side = input.sides[i];
+            /* Until there is a marker for it */
+            Matrix4f matrix = new Matrix4f(frame).translate(0F, 0F, i == 0 ? -8F : 8F);
+
+            for (BodyPart part : form.parts.getAllTyped())
+            {
+                if (part.getForm() instanceof FightSideForm marker && marker.side.get() == i)
+                {
+                    matrix = getMatrix(frame, part, marker);
+
+                    break;
+                }
+            }
+
+            side.x = x + matrix.m30();
+            side.y = y + matrix.m31();
+            side.z = z + matrix.m32();
+            side.count = form.sides[i].count.get();
+            side.weapon = form.sides[i].weapon.get();
+            side.retreat = form.sides[i].retreat.get();
         }
 
         return input;

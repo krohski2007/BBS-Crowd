@@ -2,9 +2,13 @@ package krohski.bbscrowd.client.ui;
 
 import krohski.bbscrowd.client.CrowdKeys;
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.FightForm;
+import krohski.bbscrowd.forms.TrafficForm;
 import krohski.bbscrowd.sim.CrowdInput;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueNumber;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -12,6 +16,7 @@ import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -67,13 +72,6 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.phrases = new UITextbox(10000, (text) -> this.form.phrases.set(text));
         this.phrases.tooltip(CrowdKeys.lang("phrases.tooltip"));
 
-        UITrackpad seed = UIValues.trackpad(() -> this.form.seed);
-        UIIcon shuffle = new UIIcon(Icons.REFRESH, (b) -> this.form.seed.set(ThreadLocalRandom.current().nextInt(100000)));
-
-        seed.integer();
-        seed.tooltip(CrowdKeys.lang("seed.tooltip"));
-        shuffle.tooltip(CrowdKeys.lang("seed.shuffle"));
-
         this.run = toggle("run", () -> this.form.run);
         this.gather = toggle("gather", () -> this.form.gather);
         this.panic = toggle("panic", () -> this.form.panic);
@@ -81,7 +79,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.options.add(
             number("count", () -> this.form.count),
             this.behavior,
-            UI.labelRow(CrowdKeys.lang("seed"), UI.row(seed, shuffle)),
+            seed(() -> this.form.seed),
             this.mingle
         );
 
@@ -146,7 +144,8 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
             number("size_variation", () -> this.form.sizeVariation),
             number("render_distance", () -> this.form.renderDistance),
             toggle("ground", () -> this.form.ground),
-            toggle("shadows", () -> this.form.shadows)
+            toggle("shadows", () -> this.form.shadows),
+            restore(() -> this.form.takenOut)
         );
     }
 
@@ -185,6 +184,25 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.options.resize();
     }
 
+    /** The number that decides about everything random, with a button for another one. */
+    static UIElement seed(Supplier<ValueInt> value)
+    {
+        UITrackpad seed = UIValues.trackpad(value);
+        UIIcon shuffle = new UIIcon(Icons.REFRESH, (b) ->
+        {
+            int number = ThreadLocalRandom.current().nextInt(100000);
+
+            value.get().set(number);
+            seed.setValue(number);
+        });
+
+        seed.integer();
+        seed.tooltip(CrowdKeys.lang("seed.tooltip"));
+        shuffle.tooltip(CrowdKeys.lang("seed.shuffle"));
+
+        return UI.labelRow(CrowdKeys.lang("seed"), UI.row(seed, shuffle));
+    }
+
     /** A button that goes through what it can be set to. */
     static UICirculate circulate(String key, IntConsumer callback, String... labels)
     {
@@ -196,6 +214,16 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         }
 
         button.tooltip(CrowdKeys.lang(key + ".tooltip"));
+
+        return button;
+    }
+
+    /** Brings back those who have been given a replay of their own. */
+    static UIElement restore(Supplier<ValueString> takenOut)
+    {
+        UIButton button = new UIButton(CrowdKeys.lang("extract.restore"), (b) -> takenOut.get().set(""));
+
+        button.tooltip(CrowdKeys.lang("extract.restore.tooltip"));
 
         return button;
     }
@@ -223,15 +251,19 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
     /** The form isn't there yet when the panel is made, so limits come from a blank one. */
     private static void limit(UITrackpad trackpad, String key)
     {
-        BaseValue value = BLANK.get(key);
+        BaseValue value = null;
 
-        if (value == null) value = BLANK.get("crowd_" + key);
+        for (Form blank : BLANK)
+        {
+            if (value == null) value = blank.get(key);
+            if (value == null) value = blank.get("crowd_" + key);
+        }
 
         if (value instanceof ValueInt integer) trackpad.limit(integer);
         else if (value instanceof ValueFloat number) trackpad.limit(number);
     }
 
-    private static final CrowdForm BLANK = new CrowdForm();
+    private static final List<Form> BLANK = List.of(new CrowdForm(), new TrafficForm(), new FightForm());
 
     @Override
     protected float getDefaultOptionsWidth()

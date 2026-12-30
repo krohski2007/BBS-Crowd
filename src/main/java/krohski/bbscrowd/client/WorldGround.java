@@ -73,6 +73,25 @@ public class WorldGround implements Ground
         return best;
     }
 
+    @Override
+    public double wall(double x, double y, double z)
+    {
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        double height = 0D;
+
+        for (int by = (int) Math.floor(y + 0.01D); by < y + 3D; by++)
+        {
+            double top = this.getTop(bx, by, bz);
+
+            if (Double.isNaN(top) || top == Double.POSITIVE_INFINITY || top <= y + 0.01D) break;
+
+            height = top - y;
+        }
+
+        return height;
+    }
+
     /** The top of what stands in this block: NaN for nothing, infinity where the world isn't loaded. */
     private double getTop(int x, int y, int z)
     {

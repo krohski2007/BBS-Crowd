@@ -2,7 +2,6 @@ package krohski.bbscrowd.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import krohski.bbscrowd.sim.CrowdArea;
-import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.CrowdPath;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -19,6 +18,7 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Drawing of everything that shows up only while editing, and of the boxes clicks land on. */
@@ -85,7 +85,7 @@ public class CrowdGuides
     }
 
     /** A strip lying on the ground. */
-    private static void line(BufferBuilder builder, MatrixStack stack, double x1, double y1, double z1, double x2, double y2, double z2, float width, int color, float alpha)
+    static void line(BufferBuilder builder, MatrixStack stack, double x1, double y1, double z1, double x2, double y2, double z2, float width, int color, float alpha)
     {
         double length = Math.hypot(x2 - x1, z2 - z1);
 
@@ -106,18 +106,18 @@ public class CrowdGuides
         );
     }
 
-    public static void renderPaths(MatrixStack stack, CrowdInput input, double x, double y, double z)
+    public static void renderPaths(MatrixStack stack, List<CrowdPath> paths, double width, double x, double y, double z)
     {
-        if (input.paths.isEmpty() || input.behavior == CrowdInput.WANDER || input.behavior == CrowdInput.STAND)
+        if (paths.isEmpty())
         {
             return;
         }
 
         BufferBuilder builder = begin();
 
-        for (int i = 0; i < input.paths.size(); i++)
+        for (int i = 0; i < paths.size(); i++)
         {
-            CrowdPath path = input.paths.get(i);
+            CrowdPath path = paths.get(i);
             int color = getRouteColor(i);
 
             for (int j = 1; j < path.getSamples(); j++)
@@ -132,11 +132,11 @@ public class CrowdGuides
 
                 line(builder, stack, x1, y1, z1, x2, y2, z2, 0.12F, color, 0.95F);
 
-                if (length > 1.0E-4D && input.pathWidth > 0D)
+                if (length > 1.0E-4D && width > 0D)
                 {
                     /* The sides of the way */
-                    double sideX = -(z2 - z1) / length * input.pathWidth / 2D;
-                    double sideZ = (x2 - x1) / length * input.pathWidth / 2D;
+                    double sideX = -(z2 - z1) / length * width / 2D;
+                    double sideZ = (x2 - x1) / length * width / 2D;
 
                     line(builder, stack, x1 + sideX, y1, z1 + sideZ, x2 + sideX, y2, z2 + sideZ, 0.05F, color, 0.5F);
                     line(builder, stack, x1 - sideX, y1, z1 - sideZ, x2 - sideX, y2, z2 - sideZ, 0.05F, color, 0.5F);
