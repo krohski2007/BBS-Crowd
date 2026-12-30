@@ -24,6 +24,8 @@ import java.util.function.Supplier;
 /** How the crowd behaves. */
 public class UICrowdPanel extends UIFormPanel<CrowdForm>
 {
+    static final int VALUE_WIDTH = 64;
+
     private final UICirculate behavior;
 
     public UICrowdPanel(UIForm editor)
@@ -89,7 +91,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         limit(trackpad, key);
         trackpad.tooltip(mchorse.bbs_mod.l10n.L10n.lang(tooltip));
 
-        return UI.labelRow(CrowdKeys.lang(key), trackpad);
+        return UI.labelRow(CrowdKeys.lang(key), VALUE_WIDTH, trackpad);
     }
 
     static UIElement toggle(String key, Supplier<ValueBoolean> value)
@@ -113,6 +115,12 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
     }
 
     private static final CrowdForm BLANK = new CrowdForm();
+
+    @Override
+    protected float getDefaultOptionsWidth()
+    {
+        return 0.28F;
+    }
 
     @Override
     public void startEdit(CrowdForm form)

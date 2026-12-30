@@ -137,6 +137,12 @@ public class UICrowdPlacesPanel extends UIFormPanel<CrowdForm>
     }
 
     @Override
+    protected float getDefaultOptionsWidth()
+    {
+        return 0.28F;
+    }
+
+    @Override
     public void startEdit(CrowdForm form)
     {
         super.startEdit(form);

@@ -54,15 +54,26 @@ public class CrowdGuides
         return builder;
     }
 
+    /** Drawn over everything, so that nothing hides them. */
     public static void end(BufferBuilder builder)
+    {
+        end(builder, false);
+    }
+
+    public static void end(BufferBuilder builder, boolean depth)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
-        RenderSystem.disableDepthTest();
+
+        if (depth) RenderSystem.enableDepthTest();
+        else RenderSystem.disableDepthTest();
+
+        RenderSystem.depthMask(!depth);
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         BufferRenderer.drawWithGlobalProgram(builder.end());
+        RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
     }
@@ -72,9 +83,26 @@ public class CrowdGuides
         Draw.fillBox(builder, stack, x1, y1, z1, x2, y2, z2, (color >> 16 & 0xff) / 255F, (color >> 8 & 0xff) / 255F, (color & 0xff) / 255F, alpha);
     }
 
-    private static void line(BufferBuilder builder, MatrixStack stack, double x1, double y1, double z1, double x2, double y2, double z2, float thickness, int color, float alpha)
+    /** A strip lying on the ground. */
+    private static void line(BufferBuilder builder, MatrixStack stack, double x1, double y1, double z1, double x2, double y2, double z2, float width, int color, float alpha)
     {
-        Draw.fillBoxTo(builder, stack, (float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2, thickness, (color >> 16 & 0xff) / 255F, (color >> 8 & 0xff) / 255F, (color & 0xff) / 255F, alpha);
+        double length = Math.hypot(x2 - x1, z2 - z1);
+
+        if (length < 1.0E-4D)
+        {
+            return;
+        }
+
+        float sideX = (float) (-(z2 - z1) / length * width / 2D);
+        float sideZ = (float) ((x2 - x1) / length * width / 2D);
+
+        Draw.fillQuad(builder, stack,
+            (float) x1 - sideX, (float) y1, (float) z1 - sideZ,
+            (float) x1 + sideX, (float) y1, (float) z1 + sideZ,
+            (float) x2 + sideX, (float) y2, (float) z2 + sideZ,
+            (float) x2 - sideX, (float) y2, (float) z2 - sideZ,
+            (color >> 16 & 0xff) / 255F, (color >> 8 & 0xff) / 255F, (color & 0xff) / 255F, alpha
+        );
     }
 
     public static void renderPaths(MatrixStack stack, CrowdInput input, double x, double y, double z)
@@ -101,7 +129,7 @@ public class CrowdGuides
                 double z2 = path.getZ(j) - z;
                 double length = Math.hypot(x2 - x1, z2 - z1);
 
-                line(builder, stack, x1, y1, z1, x2, y2, z2, 0.07F, color, 0.95F);
+                line(builder, stack, x1, y1, z1, x2, y2, z2, 0.12F, color, 0.95F);
 
                 if (length > 1.0E-4D && input.pathWidth > 0D)
                 {
@@ -109,8 +137,8 @@ public class CrowdGuides
                     double sideX = -(z2 - z1) / length * input.pathWidth / 2D;
                     double sideZ = (x2 - x1) / length * input.pathWidth / 2D;
 
-                    line(builder, stack, x1 + sideX, y1, z1 + sideZ, x2 + sideX, y2, z2 + sideZ, 0.03F, color, 0.45F);
-                    line(builder, stack, x1 - sideX, y1, z1 - sideZ, x2 - sideX, y2, z2 - sideZ, 0.03F, color, 0.45F);
+                    line(builder, stack, x1 + sideX, y1, z1 + sideZ, x2 + sideX, y2, z2 + sideZ, 0.05F, color, 0.5F);
+                    line(builder, stack, x1 - sideX, y1, z1 - sideZ, x2 - sideX, y2, z2 - sideZ, 0.05F, color, 0.5F);
                 }
             }
         }

@@ -1,5 +1,6 @@
 package krohski.bbscrowd.forms;
 
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -30,6 +31,21 @@ public class CrowdPointForm extends Form
     @Override
     protected String getDefaultDisplayName()
     {
-        return "Route " + (this.route.get() + 1);
+        int number = 0;
+
+        if (this.getParentForm() instanceof CrowdForm crowd)
+        {
+            for (BodyPart part : crowd.parts.getAllTyped())
+            {
+                if (part.getForm() instanceof CrowdPointForm point && point.route.get().equals(this.route.get()))
+                {
+                    number += 1;
+
+                    if (point == this) break;
+                }
+            }
+        }
+
+        return "Route " + (this.route.get() + 1) + (number == 0 ? "" : " - " + number);
     }
 }
