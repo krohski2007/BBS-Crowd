@@ -348,12 +348,17 @@ public class SmokeTest implements ClientModInitializer
         this.then(1, () -> this.show(createCrowd()));
         this.then(1, () -> panel().setCursor(239));
         this.then(1, () -> mouse("mousemove", "809", "325"));
-        this.then(20, () -> shot("hover"));
+        this.then(20, () ->
+        {
+            shot("hover");
+            System.out.println("[smoke] mouse " + client.mouse.getX() + " " + client.mouse.getY() + " window " + client.getWindow().getX() + " " + client.getWindow().getY() + " " + client.getWindow().getWidth() + "x" + client.getWindow().getHeight() + " entity " + panel().getController().getCurrentEntity() + " axes " + mchorse.bbs_mod.ui.framework.UIBaseMenu.shouldRenderAxes());
+        });
         this.then(1, () -> mouse("click", "1"));
         this.then(20, () -> shot("click"));
         this.then(1, () -> mouse("mousemove", "1700", "700"));
 
         /* A model's own animations */
+        this.then(1, () -> ((IdleClip) this.film.camera.get(0)).position.set(new Position(0F, -57.2F, -8F, 180F, 14F)));
         this.then(1, () -> this.show(this.createCitizens(false, false)));
         this.then(20, () -> panel().setCursor(400));
         this.then(20, () -> shot("citizens"));

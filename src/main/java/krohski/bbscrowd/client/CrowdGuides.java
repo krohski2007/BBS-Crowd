@@ -54,15 +54,26 @@ public class CrowdGuides
         return builder;
     }
 
+    /** Drawn over everything, so that nothing hides them. */
     public static void end(BufferBuilder builder)
+    {
+        end(builder, false);
+    }
+
+    public static void end(BufferBuilder builder, boolean depth)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
-        RenderSystem.disableDepthTest();
+
+        if (depth) RenderSystem.enableDepthTest();
+        else RenderSystem.disableDepthTest();
+
+        RenderSystem.depthMask(!depth);
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         BufferRenderer.drawWithGlobalProgram(builder.end());
+        RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
     }

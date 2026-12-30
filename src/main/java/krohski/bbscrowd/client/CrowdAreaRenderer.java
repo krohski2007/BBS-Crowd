@@ -23,12 +23,22 @@ public class CrowdAreaRenderer extends CrowdMarkerRenderer<CrowdAreaForm>
     @Override
     protected void renderMarker(MatrixStack stack)
     {
-        BufferBuilder builder = CrowdGuides.begin();
         int color = this.getColor();
         float alpha = this.form.enabled.get() ? 1F : 0.35F;
         float x = this.form.sizeX.get() / 2F;
         float y = this.form.sizeY.get();
         float z = this.form.sizeZ.get() / 2F;
+
+        if (this.form.type.get() != CrowdArea.DANGER)
+        {
+            /* The floor stays behind the NPCs standing on it */
+            BufferBuilder floor = CrowdGuides.begin();
+
+            CrowdGuides.box(floor, stack, -x, 0.02F, -z, x, 0.03F, z, color, alpha * 0.22F);
+            CrowdGuides.end(floor, true);
+        }
+
+        BufferBuilder builder = CrowdGuides.begin();
 
         CrowdGuides.box(builder, stack, -0.15F, 0F, -0.15F, 0.15F, 0.3F, 0.15F, color, alpha);
 
@@ -51,8 +61,6 @@ public class CrowdAreaRenderer extends CrowdMarkerRenderer<CrowdAreaForm>
         }
         else
         {
-            CrowdGuides.box(builder, stack, -x, 0.01F, -z, x, 0.02F, z, color, alpha * 0.18F);
-
             for (int i = 0; i < 2; i++)
             {
                 float h = i * y;
