@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The BBS FS 2.7 commit (branch 1.20.1) the addon is compiled against
+  BBS_REF: 998c9d585427b4cf0061940496ae1f6a7df1bb03
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ env.BBS_REF }}-${{ hashFiles('*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-${{ env.BBS_REF }}-
+      - name: Get BBS FS
+        uses: actions/checkout@v4
+        with:
+          repository: Wemppy4/bbs-fs
+          ref: ${{ env.BBS_REF }}
+          path: bbs-fs
+      - name: Build BBS FS
+        working-directory: bbs-fs
+        run: |
+          chmod +x gradlew
+          ./gradlew publishToMavenLocal --no-daemon -x test
+      - name: Build BBS Crowd
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bbs-crowd
+          path: build/libs/*.jar

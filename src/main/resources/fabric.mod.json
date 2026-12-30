@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "bbscrowd",
+	"version": "${version}",
+	"name": "BBS Crowd",
+	"description": "Crowds for BBS FS films: NPCs that walk, chat and panic.",
+	"authors": ["krohski"],
+	"contributors": ["Claude"],
+	"contact": {
+		"homepage": "https://github.com/krohski2007/BBS-Crowd",
+		"sources": "https://github.com/krohski2007/BBS-Crowd",
+		"issues": "https://github.com/krohski2007/BBS-Crowd/issues"
+	},
+	"license": "MIT",
+	"environment": "*",
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "1.20.1",
+		"java": ">=17",
+		"bbs": ">=2.7-1.20.1"
+	}
+}
