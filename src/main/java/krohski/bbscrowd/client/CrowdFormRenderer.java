@@ -490,7 +490,7 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm> implements ITicka
 
         return this.controller instanceof FilmEditorController editor
             && UIScreen.getCurrentMenu() != null
-            && !BBSModClient.getVideoRecorder().isRecording()
+            && !CrowdExport.isExporting(editor.controller.panel)
             && editor.controller.panel.replayEditor.getReplay() == this.replay;
     }
 
