@@ -49,3 +49,14 @@ jobs:
         with:
           name: bbs-crowd
           path: build/libs/*.jar
+      - name: Try it in the game
+        if: github.ref == 'refs/heads/wip'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick > /dev/null
+          mkdir -p run/smoke
+          printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:5\nsimulationDistance:5\nguiScale:2\nmaxFps:30\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > run/smoke/options.txt
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runSmoke --no-daemon || true
+          for f in run/smoke/shots/*.png; do
+            convert "$f" -resize 960x -quality 62 /tmp/shot.jpg
+            echo "SHOT $(basename $f .png)"; base64 -w 3000 /tmp/shot.jpg; echo "ENDSHOT"
+          done

@@ -14,6 +14,33 @@ repositories {
 	mavenLocal()
 }
 
+sourceSets {
+	/* A mod of its own that plays through the addon, see SmokeTest */
+	smoke {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+loom {
+	mods {
+		bbscrowd {
+			sourceSet sourceSets.main
+		}
+		bbscrowdsmoke {
+			sourceSet sourceSets.smoke
+		}
+	}
+	runs {
+		smoke {
+			client()
+			configName = 'Smoke test'
+			source sourceSets.smoke
+			runDir 'run/smoke'
+		}
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
