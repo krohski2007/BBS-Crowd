@@ -58,8 +58,8 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
 
         this.pick = new UINestedEdit(this::openForms);
         this.numbers = UI.column(
-            UI.labelRow(CrowdKeys.lang("weight"), UIValues.trackpad(() -> this.variant.weight).limit(0D, 100D, true)),
-            UI.labelRow(CrowdKeys.lang("scale"), UIValues.trackpad(() -> this.variant.scale).limit(0.01D, 100D))
+            UI.labelRow(CrowdKeys.lang("weight"), UICrowdPanel.VALUE_WIDTH, UIValues.trackpad(() -> this.variant.weight).limit(0D, 100D, true)),
+            UI.labelRow(CrowdKeys.lang("scale"), UICrowdPanel.VALUE_WIDTH, UIValues.trackpad(() -> this.variant.scale).limit(0.01D, 100D))
         );
         this.actions = new UIActionsConfigEditor(() -> this.variant.actions.preNotify(), () -> this.variant.actions.postNotify());
         this.copy = new UIButton(CrowdKeys.lang("models.copy_actions"), (b) -> this.copyActions());
@@ -213,6 +213,12 @@ public class UICrowdModelsPanel extends UIFormPanel<CrowdForm>
     private static ModelInstance getModel(Form form)
     {
         return form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
+    }
+
+    @Override
+    protected float getDefaultOptionsWidth()
+    {
+        return 0.28F;
     }
 
     @Override

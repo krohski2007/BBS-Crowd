@@ -211,6 +211,14 @@ public class SmokeTest implements ClientModInitializer
             command("gamemode spectator @a");
             command("tp @a 0 -53 -13 0 35");
             mchorse.bbs_mod.BBSSettings.onboardingWelcomeSeen.set(true);
+            mchorse.bbs_mod.BBSSettings.onboardingToursDone.set(new java.util.HashSet<>()
+            {
+                @Override
+                public boolean contains(Object o)
+                {
+                    return true;
+                }
+            });
         });
 
         this.then(60, () ->
@@ -233,7 +241,7 @@ public class SmokeTest implements ClientModInitializer
             IdleClip clip = new IdleClip();
 
             clip.duration.set(2000);
-            clip.position.set(new Position(0F, -53F, -13F, 0F, 32F));
+            clip.position.set(new Position(0F, -53F, -13F, 180F, 32F));
             this.film.camera.addClip(clip);
 
             Films.playFilm(this.film, false);
@@ -270,6 +278,8 @@ public class SmokeTest implements ClientModInitializer
 
             this.palette = UIFormPalette.open(panel, true, this.replay.form.get(), (form) -> {});
             this.palette.updatable();
+            this.palette.editor.renderer.setRotation(20F, 35F);
+            this.palette.editor.renderer.setDistance(28F);
         });
         this.then(60, () -> shot("form1"));
 
