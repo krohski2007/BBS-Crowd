@@ -195,6 +195,51 @@ public class SmokeTest implements ClientModInitializer
         return form;
     }
 
+    /** The model with animations of its own, made by the build workflow */
+    private Form createCitizens(boolean panic, boolean gather)
+    {
+        CrowdForm form = new CrowdForm();
+        CrowdAreaForm area = new CrowdAreaForm();
+
+        form.count.set(16);
+        form.talkChance.set(1F);
+        form.panic.set(panic);
+        form.gather.set(gather);
+        area.sizeX.set(14F);
+        area.sizeZ.set(8F);
+        addVariant(form, model("crowdtest/citizen"));
+        CrowdFormSection.addPart(form, area, 0F, 0F);
+
+        return form;
+    }
+
+    private static UIFilmPanel panel()
+    {
+        return BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
+    }
+
+    private void show(Form form)
+    {
+        this.replay.form.set(form);
+        panel().getController().createEntities();
+    }
+
+    private static void mouse(String... command)
+    {
+        List<String> arguments = new ArrayList<>(List.of("xdotool"));
+
+        arguments.addAll(List.of(command));
+
+        try
+        {
+            new ProcessBuilder(arguments).inheritIO().start().waitFor();
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace(System.out);
+        }
+    }
+
     private void plan()
     {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -295,6 +340,41 @@ public class SmokeTest implements ClientModInitializer
         this.then(1, () -> this.palette.editor.switchEditor(this.palette.editor.formsList.getCurrentFirst().getForm()));
         this.then(20, () -> shot("form4"));
         this.then(1, () -> this.palette.exit());
+        this.then(1, () -> this.palette.list.search.setText("crowd"));
         this.then(20, () -> shot("palette"));
+        this.then(1, () -> this.palette.removeFromParent());
+
+        /* Clicking a point */
+        this.then(1, () -> this.show(createCrowd()));
+        this.then(1, () -> panel().setCursor(239));
+        this.then(1, () -> mouse("mousemove", "809", "325"));
+        this.then(20, () -> shot("hover"));
+        this.then(1, () -> mouse("click", "1"));
+        this.then(20, () -> shot("click"));
+        this.then(1, () -> mouse("mousemove", "1700", "700"));
+
+        /* A model's own animations */
+        this.then(1, () -> this.show(this.createCitizens(false, false)));
+        this.then(20, () -> panel().setCursor(400));
+        this.then(20, () -> shot("citizens"));
+        this.then(1, () -> panel().setCursor(150));
+        this.then(5, () -> panel().togglePlayback());
+        this.then(80, () -> panel().togglePlayback());
+        this.then(1, () -> panel().setCursor(399));
+        this.then(5, () -> panel().setCursor(400));
+        this.then(20, () -> shot("citizens_again"));
+        this.then(1, () -> this.show(this.createCitizens(true, false)));
+        this.then(20, () -> shot("citizens_panic"));
+        this.then(1, () -> this.show(this.createCitizens(false, true)));
+        this.then(20, () -> shot("citizens_gather"));
+        this.then(1, () ->
+        {
+            this.palette = UIFormPalette.open(panel(), true, this.replay.form.get(), (form) -> {});
+            this.palette.updatable();
+            this.palette.editor.renderer.setRotation(20F, 35F);
+            this.palette.editor.renderer.setDistance(16F);
+        });
+        this.then(5, () -> this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(1)));
+        this.then(40, () -> shot("citizens_form"));
     }
 }

@@ -52,9 +52,10 @@ jobs:
       - name: Try it in the game
         if: github.ref == 'refs/heads/wip'
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick > /dev/null
+          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick > /dev/null
           mkdir -p run/smoke
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:5\nsimulationDistance:5\nguiScale:2\nmaxFps:30\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > run/smoke/options.txt
+          python3 .github/scripts/smoke_model.py bbs-fs run/smoke
           LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runSmoke --no-daemon || true
           for f in run/smoke/shots/*.png; do
             convert "$f" -resize 1400x -quality 62 /tmp/shot.jpg
