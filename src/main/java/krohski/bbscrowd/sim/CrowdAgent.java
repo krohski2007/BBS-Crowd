@@ -4,6 +4,8 @@ package krohski.bbscrowd.sim;
 public class CrowdAgent implements Cloneable
 {
     public int index;
+    /** Which crowd it is from, when there are several */
+    public int crowd;
     public long random;
 
     /* Position and look, now and a tick ago */
@@ -18,18 +20,41 @@ public class CrowdAgent implements Cloneable
     /* What it looks like it is doing */
     public CrowdMode mode = CrowdMode.IDLE;
     public int modeTicks;
+    /** The tick it started with that */
+    public int modeStart;
     /** How far it goes in a tick at the pace of its mode, for the length of its strides */
     public float stride;
 
     /* Character */
     public double pace;
     public double lane;
+    /** In a hurry when this is less than the share of those who are */
+    public double haste;
+
+    /* Coming and going */
+    /** Goes up when somebody else takes the place of this NPC: another look, another pace */
+    public int generation;
+    /** The one it walks with, who leads the way, or -1 */
+    public int friend = -1;
+    /** Since when this one has been around */
+    public int born;
+    /** From 0, which is gone, to 1 */
+    public float fade = 1F, prevFade = 1F;
+    public boolean leaving;
+    /** Away until this tick; 0 when it's there */
+    public int hiddenUntil;
+    public int leaveUntil;
+    public int outside;
 
     /* Following a route */
     public int route;
     public double distance;
     public int direction = 1;
     public int turnCooldown;
+    public int switchAfter;
+    public int stopAfter;
+    /** The place in the line, in the formation or around the thing to watch */
+    public int slot = -1;
 
     /* Wandering */
     public int purpose;
@@ -44,6 +69,22 @@ public class CrowdAgent implements Cloneable
     public int talkUntil;
     public int talkAfter;
     public int glanceUntil;
+
+    /* Run into by someone */
+    public int bumpUntil;
+    public int bumpAfter;
+    public int bumper = -1;
+
+    /* A remark to a neighbour, or a gesture when there is no neighbour */
+    public int chatUntil;
+    public int chatAfter;
+    public int chatWith = -1;
+    public int listenUntil;
+    public int listenTo = -1;
+
+    /** Where to look while standing around */
+    public boolean stares;
+    public float stareYaw;
 
     public float glanceYaw;
     public float glancePitch;

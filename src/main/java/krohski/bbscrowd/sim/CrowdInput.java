@@ -12,12 +12,36 @@ public class CrowdInput
     public static final int WANDER = 1;
     /** Stay in place */
     public static final int STAND = 2;
+    /** Wait in a line and move up as the first one is served */
+    public static final int QUEUE = 3;
+    /** March along the route in rows */
+    public static final int PARADE = 4;
+    /** Stand along the routes in small groups and chat, while others walk by */
+    public static final int HALL = 5;
 
     public static final int END_TURN = 0;
     public static final int END_RESTART = 1;
     public static final int END_LOOP = 2;
+    /** Fade away, and someone else comes in at the other end */
+    public static final int END_FADE = 3;
+
+    public static final int BOTH_WAYS = 0;
+    public static final int FORWARD = 1;
+    public static final int BACKWARD = 2;
+
+    /** People in a hurry find a way past the others */
+    public static final int DODGE = 0;
+    /** People in a hurry run into the others */
+    public static final int BUMP = 1;
+
+    public static final int MINGLE_OFF = 0;
+    /** Step around the NPCs of other crowds */
+    public static final int MINGLE_DODGE = 1;
+    /** And stop to talk with them as well */
+    public static final int MINGLE_TALK = 2;
 
     public int behavior;
+    public int mingle;
     public int count;
     public long seed;
 
@@ -30,6 +54,10 @@ public class CrowdInput
     public boolean panic;
     public boolean gather;
 
+    /** How many are in a hurry, from 0 to 1 */
+    public double hurry;
+    public int contact;
+
     public double talkChance = 0.5D;
     public int talkMin = 60;
     public int talkMax = 160;
@@ -38,7 +66,30 @@ public class CrowdInput
 
     public double pathWidth = 3D;
     public int pathEnds;
-    public boolean twoWay = true;
+    public int direction;
+    /** How likely NPCs turn into another route where it crosses theirs */
+    public double switchChance;
+
+    /** How often someone goes home and somebody else comes along, from 0 to 1 */
+    public double leaveChance;
+    /** How long it takes to fade in or out */
+    public int fadeTicks = 20;
+
+    /** How often people who watch or wait say or show something, from 0 to 1 */
+    public double reactChance;
+
+    public int queueTicks = 80;
+    public int columns = 4;
+    public double rowGap = 1.4D;
+
+    /** How many walk with a friend, from 0 to 1 */
+    public double company;
+
+    /* Hallways */
+    public int hallSide;
+    /** How many walk through instead of standing around, from 0 to 1 */
+    public double walkers = 0.3D;
+    public double aloneChance = 0.2D;
 
     /** The crowd's own position, and how far around it NPCs are when no area says otherwise */
     public double x;
@@ -48,4 +99,6 @@ public class CrowdInput
 
     public final List<CrowdPath> paths = new ArrayList<>();
     public final List<CrowdArea> areas = new ArrayList<>();
+    /** Places along the routes to stop at: the route, the distance along it, and the chance */
+    public final List<double[]> stops = new ArrayList<>();
 }
