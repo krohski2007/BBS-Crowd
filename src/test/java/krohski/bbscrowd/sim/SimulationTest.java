@@ -30,6 +30,8 @@ public class SimulationTest
         changingCount();
         speed();
 
+        checks += TrafficTest.run();
+        checks += FightTest.run();
         System.out.println("All " + checks + " checks passed");
     }
 

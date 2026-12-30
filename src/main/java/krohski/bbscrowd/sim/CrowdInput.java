@@ -99,6 +99,8 @@ public class CrowdInput
 
     public final List<CrowdPath> paths = new ArrayList<>();
     public final List<CrowdArea> areas = new ArrayList<>();
+    /** Cars and fighters around, see {@link Act#meet} */
+    public final List<Obstacle> obstacles = new ArrayList<>();
     /** Places along the routes to stop at: the route, the distance along it, and the chance */
     public final List<double[]> stops = new ArrayList<>();
 }

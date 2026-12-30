@@ -178,8 +178,85 @@ public final class CrowdSimulation
 
             if (agent.hiddenUntil != 0) continue;
 
+            if (!this.input.obstacles.isEmpty()) this.mind(i, agent);
+
             this.move(i, agent);
             this.look(i, agent);
+        }
+    }
+
+    /** Get out of the way of cars, wait for them at the side of the road, and walk around fighters. */
+    private void mind(int i, CrowdAgent agent)
+    {
+        for (Obstacle other : this.input.obstacles)
+        {
+            double dx = agent.x - other.x();
+            double dz = agent.z - other.z();
+            double reach = other.halfLength() + 2D + other.speed() * 30D;
+
+            if (dx * dx + dz * dz > reach * reach || Math.abs(agent.y - other.y()) > 2.5D) continue;
+
+            if (!other.vehicle())
+            {
+                double distance = Math.max(0.01D, Math.hypot(dx, dz));
+
+                if (distance < 1.1D)
+                {
+                    double push = (1.1D - distance) * 0.12D;
+
+                    this.wishX[i] += dx / distance * push;
+                    this.wishZ[i] += dz / distance * push;
+                }
+
+                continue;
+            }
+
+            /* The place next to the car: along it, and to its side */
+            double along = dx * other.dirX() + dz * other.dirZ();
+            double side = dx * -other.dirZ() + dz * other.dirX();
+            double sign = side < 0D ? -1D : 1D;
+            double width = other.halfWidth() + BODY + 0.25D;
+            double front = other.halfLength() + BODY + 0.3D;
+
+            if (Math.abs(side) < width)
+            {
+                if (Math.abs(along) < front || along > 0D && along < front + other.speed() * 24D && other.speed() > 0.02D)
+                {
+                    /* On the road in front of it: quickly to the closest side */
+                    double hurry = Math.max(this.limit[i], other.speed() > 0.02D ? this.input.runSpeed / 20D : 0.05D);
+                    double back = Math.abs(along) < front && other.speed() <= 0.02D ? Math.signum(along) * 0.4D : 0D;
+
+                    this.wishX[i] = (-other.dirZ() * sign + other.dirX() * back) * hurry;
+                    this.wishZ[i] = (other.dirX() * sign + other.dirZ() * back) * hurry;
+                    this.limit[i] = hurry;
+
+                    if (this.wishMode[i].moving) continue;
+
+                    this.wishMode[i] = hurry > this.input.walkSpeed / 20D * 1.4D ? CrowdMode.RUN : CrowdMode.WALK;
+                }
+            }
+            else if (Math.abs(side) < width + 1D)
+            {
+                double inward = (this.wishX[i] * -other.dirZ() + this.wishZ[i] * other.dirX()) * -sign;
+
+                if (inward <= 0D) continue;
+
+                if (Math.abs(along) < front)
+                {
+                    /* Right next to it: along the side, but not into it */
+                    this.wishX[i] += -other.dirZ() * sign * inward;
+                    this.wishZ[i] += other.dirX() * sign * inward;
+                }
+                else if (along > 0D && other.speed() > 0.02D && along < front + other.speed() * 36D)
+                {
+                    /* About to step in front of it: let it pass */
+                    this.wishX[i] = 0D;
+                    this.wishZ[i] = 0D;
+                    this.face[i] = getYaw(-dx, -dz);
+
+                    if (this.wishMode[i] != CrowdMode.PANIC) this.wishMode[i] = CrowdMode.IDLE;
+                }
+            }
         }
     }
 

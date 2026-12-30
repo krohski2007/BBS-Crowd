@@ -8,14 +8,19 @@ public class ModeLog
     private int[] ticks = new int[8];
     private float[] strides = new float[8];
     private CrowdMode[] modes = new CrowdMode[8];
+    private int[] takes = new int[8];
     private int size;
 
-    /** Ticks that are already known are left alone, as going over them again gives the same result. */
-    public void put(int tick, CrowdMode mode, float stride)
+    /**
+     * Ticks that are already known are left alone, as going over them again gives the same result.
+     *
+     * @param take which take of the animation it has to be, or -1 when that's up to the looks
+     */
+    public void put(int tick, CrowdMode mode, float stride, int take)
     {
         int last = this.size - 1;
 
-        if (last >= 0 && (tick <= this.ticks[last] || this.modes[last] == mode && (!mode.moving || this.strides[last] == stride)))
+        if (last >= 0 && (tick <= this.ticks[last] || this.modes[last] == mode && this.takes[last] == take && (!mode.moving || this.strides[last] == stride)))
         {
             return;
         }
@@ -25,11 +30,13 @@ public class ModeLog
             this.ticks = Arrays.copyOf(this.ticks, this.size * 2);
             this.strides = Arrays.copyOf(this.strides, this.size * 2);
             this.modes = Arrays.copyOf(this.modes, this.size * 2);
+            this.takes = Arrays.copyOf(this.takes, this.size * 2);
         }
 
         this.ticks[this.size] = tick;
         this.strides[this.size] = stride;
         this.modes[this.size] = mode;
+        this.takes[this.size] = take;
         this.size += 1;
     }
 
@@ -77,6 +84,11 @@ public class ModeLog
     public CrowdMode getMode(int entry)
     {
         return this.modes[entry];
+    }
+
+    public int getTake(int entry)
+    {
+        return this.takes[entry];
     }
 
     public float getStride(int entry)

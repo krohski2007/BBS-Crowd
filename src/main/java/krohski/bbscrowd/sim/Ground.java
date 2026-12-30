@@ -22,6 +22,12 @@ public interface Ground
     /** The height an NPC standing at {@code y} gets to by walking onto this spot, or NaN when it can't. */
     public double step(double x, double y, double z);
 
+    /** How far what stands on this spot sticks up above {@code y}; 0 when there is nothing to hide behind. */
+    public default double wall(double x, double y, double z)
+    {
+        return 0D;
+    }
+
     /** The floor closest to {@code y} at this spot, for placing an NPC; NaN when there is none around. */
     public double find(double x, double y, double z);
 }
