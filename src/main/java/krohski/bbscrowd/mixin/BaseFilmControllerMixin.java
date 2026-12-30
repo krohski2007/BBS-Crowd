@@ -1,6 +1,6 @@
 package krohski.bbscrowd.mixin;
 
-import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.StageForm;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -21,7 +21,7 @@ public class BaseFilmControllerMixin
     @Inject(method = "isCulled", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void bbscrowd$drawCrowds(Frustum frustum, Replay replay, IEntity entity, CallbackInfoReturnable<Boolean> info)
     {
-        if (entity.getForm() instanceof CrowdForm)
+        if (entity.getForm() instanceof StageForm)
         {
             info.setReturnValue(false);
         }

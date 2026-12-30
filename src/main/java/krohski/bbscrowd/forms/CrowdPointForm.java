@@ -8,7 +8,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 /**
- * A point of a walking route. It is a body part of the crowd, which is what makes it selectable in
+ * A point of a walking route. It is a body part of the crowd or the traffic, which is what makes it selectable in
  * the viewport, movable with the gizmo and animatable, just like everything else in BBS.
  */
 public class CrowdPointForm extends Form
@@ -38,9 +38,9 @@ public class CrowdPointForm extends Form
     {
         int number = 0;
 
-        if (this.getParentForm() instanceof CrowdForm crowd)
+        if (this.getParentForm() != null)
         {
-            for (BodyPart part : crowd.parts.getAllTyped())
+            for (BodyPart part : this.getParentForm().parts.getAllTyped())
             {
                 if (part.getForm() instanceof CrowdPointForm point && point.route.get().equals(this.route.get()))
                 {

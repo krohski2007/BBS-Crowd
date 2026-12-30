@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
  * A whole crowd as one form. Its routes and areas are body parts with a {@link CrowdPointForm} or
  * a {@link CrowdAreaForm}.
  */
-public class CrowdForm extends Form
+public class CrowdForm extends Form implements StageForm
 {
     /** One pixel after another is gone */
     public static final int FADE_NOISE = 0;
@@ -83,6 +83,8 @@ public class CrowdForm extends Form
     public final ValueFloat sizeVariation = new ValueFloat("size_variation", 0.06F, 0F, 0.9F);
     public final ValueBoolean shadows = new ValueBoolean("shadows", true);
     public final ValueFloat renderDistance = new ValueFloat("render_distance", 96F, 1F, 1000F);
+    /** Those who have a replay of their own by now. They are still there for everyone else, but they aren't drawn */
+    public final ValueString takenOut = new ValueString("taken_out", "");
 
     public CrowdForm()
     {
@@ -132,6 +134,7 @@ public class CrowdForm extends Form
         this.addSetting(this.sizeVariation);
         this.addSetting(this.shadows);
         this.addSetting(this.renderDistance);
+        this.addSetting(this.takenOut);
     }
 
     private void addSetting(mchorse.bbs_mod.settings.values.base.BaseValue value)
@@ -151,6 +154,18 @@ public class CrowdForm extends Form
         {
             this.direction.set(CrowdInput.FORWARD);
         }
+    }
+
+    @Override
+    public boolean isMingling()
+    {
+        return this.mingle.get() != CrowdInput.MINGLE_OFF;
+    }
+
+    @Override
+    public boolean isOnGround()
+    {
+        return this.ground.get();
     }
 
     @Override

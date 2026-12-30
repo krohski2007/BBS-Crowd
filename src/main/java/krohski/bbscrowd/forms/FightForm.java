@@ -1,0 +1,153 @@
+package krohski.bbscrowd.forms;
+
+import krohski.bbscrowd.sim.FightInput;
+import krohski.bbscrowd.sim.FightSimulation;
+import krohski.bbscrowd.sim.Weapon;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+
+import java.util.List;
+
+/** Two sides that go for each other. Where they start is up to two {@link FightSideForm}s. */
+public class FightForm extends Form implements StageForm
+{
+    /** What fits the kind of fight it is */
+    public static final int OUTFIT_AUTO = 0;
+    public static final int OUTFIT_KNIGHT = 1;
+    public static final int OUTFIT_GUNMAN = 2;
+    /** Out of the skin folder */
+    public static final int OUTFIT_PEOPLE = 3;
+
+    public static final String[] COLORS = {"red", "blue", "green", "yellow", "purple", "black", "white", "teal"};
+
+    /** What is set for each of the two sides. */
+    public static class Side
+    {
+        public final ValueInt count;
+        public final ValueBoolean retreat;
+        public final ValueInt weapon;
+        public final ValueInt color;
+        public final ValueInt outfit;
+
+        private Side(String id, int count, int color)
+        {
+            this.count = new ValueInt("fight_count_" + id, count, 0, FightSimulation.MAX_FIGHTERS);
+            this.retreat = new ValueBoolean("fight_retreat_" + id, false);
+            this.weapon = new ValueInt("weapon_" + id, Weapon.MIXED, 0, Weapon.values().length);
+            this.color = new ValueInt("color_" + id, color, 0, COLORS.length - 1);
+            this.outfit = new ValueInt("outfit_" + id, OUTFIT_AUTO, 0, 3);
+        }
+    }
+
+    public final Side[] sides = {new Side("a", 12, 0), new Side("b", 12, 1)};
+
+    /* Animatable, together with the counts and the retreats */
+    public final ValueBoolean fighting = new ValueBoolean("fight_start", true);
+    public final ValueFloat pace = new ValueFloat("fight_pace", 0.5F, 0F, 1F);
+
+    /* Settings */
+    public final ValueString preset = new ValueString("preset", "");
+    public final ValueInt style = new ValueInt("fight_style", FightInput.BATTLE, 0, 2);
+    public final ValueInt outcome = new ValueInt("fight_outcome", FightInput.OPEN, 0, 3);
+    public final ValueInt seed = new ValueInt("seed", 0);
+    public final ValueBoolean mingle = new ValueBoolean("fight_mingle", false);
+    public final CrowdVariants variants = new CrowdVariants("variants");
+    public final ValueFloat width = new ValueFloat("fight_width", 12F, 1F, 200F);
+    public final ValueFloat walkSpeed = new ValueFloat("walk_speed", 2.2F, 0.2F, 20F);
+    public final ValueFloat runSpeed = new ValueFloat("run_speed", 5F, 0.5F, 40F);
+    /** In seconds; 0 for as long as the film goes */
+    public final ValueFloat bodyTime = new ValueFloat("body_time", 6F, 0F, 600F);
+    public final ValueFloat warmup = new ValueFloat("warmup", 0F, 0F, 60F);
+    public final ValueInt covers = new ValueInt("covers", 8, 0, 40);
+    public final ValueBoolean weapons = new ValueBoolean("weapons", true);
+    public final ValueBoolean effects = new ValueBoolean("fight_effects", true);
+
+    public final ValueInt fadeStyle = new ValueInt("fade_style", CrowdForm.FADE_NOISE, 0, 2);
+    public final ValueFloat fadeTime = new ValueFloat("fade_time", 1.2F, 0.05F, 30F);
+    public final ValueBoolean ground = new ValueBoolean("ground", true);
+    public final ValueFloat sizeVariation = new ValueFloat("size_variation", 0.05F, 0F, 0.9F);
+    public final ValueBoolean shadows = new ValueBoolean("shadows", true);
+    public final ValueFloat renderDistance = new ValueFloat("render_distance", 128F, 1F, 1000F);
+    /** Those who have a replay of their own by now. They are still there for everyone else, but they aren't drawn */
+    public final ValueString takenOut = new ValueString("taken_out", "");
+
+    public FightForm()
+    {
+        this.add(this.fighting);
+
+        for (Side side : this.sides)
+        {
+            this.add(side.count);
+            this.add(side.retreat);
+        }
+
+        this.add(this.pace);
+
+        for (Side side : this.sides)
+        {
+            this.addSetting(side.weapon);
+            this.addSetting(side.color);
+            this.addSetting(side.outfit);
+        }
+
+        for (BaseValue value : List.of(
+            this.preset, this.style, this.outcome, this.seed, this.mingle, this.variants, this.width, this.walkSpeed, this.runSpeed,
+            this.bodyTime, this.warmup, this.covers, this.weapons, this.effects,
+            this.fadeStyle, this.fadeTime, this.ground, this.sizeVariation, this.shadows, this.renderDistance, this.takenOut
+        ))
+        {
+            this.addSetting(value);
+        }
+    }
+
+    private void addSetting(BaseValue value)
+    {
+        value.invisible();
+        this.add(value);
+    }
+
+    /** What the people of a side wear. */
+    public int getOutfit(int side)
+    {
+        int outfit = this.sides[side].outfit.get();
+
+        if (outfit != OUTFIT_AUTO) return outfit;
+
+        return switch (this.style.get())
+        {
+            case FightInput.BATTLE -> OUTFIT_KNIGHT;
+            case FightInput.SHOOTOUT -> OUTFIT_GUNMAN;
+            default -> OUTFIT_PEOPLE;
+        };
+    }
+
+    @Override
+    public boolean isMingling()
+    {
+        return this.mingle.get();
+    }
+
+    @Override
+    public boolean isOnGround()
+    {
+        return this.ground.get();
+    }
+
+    @Override
+    public Icon getIcon()
+    {
+        return Icons.SKULL;
+    }
+
+    @Override
+    protected String getDefaultDisplayName()
+    {
+        return "Fight";
+    }
+}
