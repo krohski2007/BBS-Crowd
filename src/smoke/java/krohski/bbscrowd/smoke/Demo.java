@@ -1,9 +1,13 @@
 package krohski.bbscrowd.smoke;
 
+import krohski.bbscrowd.client.CrowdDownloads;
 import krohski.bbscrowd.client.CrowdFormSection;
+import krohski.bbscrowd.client.CrowdPresets;
+import krohski.bbscrowd.client.CrowdSkins;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
+import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
 import mchorse.bbs_mod.BBSModClient;
@@ -14,7 +18,6 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -22,15 +25,17 @@ import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import net.minecraft.client.MinecraftClient;
 
+import java.util.List;
+
 /** Films a small town and takes pictures of the editor, for the readme. */
 public class Demo extends Script
 {
-    private static final String[] FOLK = {"farmer", "baker", "florist", "smith", "scholar", "traveler", "singer", "merchant", "nurse", "guard"};
     private static final int BLAST = 200;
 
     private Film film;
     private CrowdAreaForm danger;
     private UIFormPalette palette;
+    private boolean downloading;
 
     private static UIFilmPanel panel()
     {
@@ -39,31 +44,26 @@ public class Demo extends Script
 
     /* The cast */
 
-    private static void addFolk(CrowdForm form)
+    private static void point(CrowdForm form, double x, double z)
     {
-        for (String name : FOLK)
-        {
-            ModelForm model = new ModelForm();
-
-            model.model.set("townsfolk/" + name);
-            form.variants.addVariant().setForm(model);
-        }
+        CrowdFormSection.addPart(form, new CrowdPointForm(), (float) x, (float) z);
     }
 
-    private static CrowdForm street(int count)
+    private static CrowdForm street(int count, float from, float to)
     {
         CrowdForm form = new CrowdForm();
 
-        addFolk(form);
         form.count.set(count);
-        form.talkChance.set(0.8F);
+        form.talkChance.set(0.6F);
         form.pathWidth.set(8F);
-        form.spacing.set(1.2F);
+        form.spacing.set(1.1F);
+        form.pathEnds.set(CrowdInput.END_FADE);
+        form.company.set(0.35F);
         form.seed.set(3);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), -43F, 0F);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), -14F, 0.5F);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), 14F, -0.5F);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), 43F, 0F);
+        point(form, from, 0F);
+        point(form, from + (to - from) / 3F, 0.5F);
+        point(form, from + (to - from) / 3F * 2F, -0.5F);
+        point(form, to, 0F);
 
         return form;
     }
@@ -71,71 +71,38 @@ public class Demo extends Script
     private static CrowdForm square(int count)
     {
         CrowdForm form = new CrowdForm();
-        CrowdAreaForm bounds = new CrowdAreaForm();
-        CrowdAreaForm stage = new CrowdAreaForm();
-        CrowdAreaForm gather = new CrowdAreaForm();
 
-        addFolk(form);
         form.count.set(count);
         form.behavior.set(CrowdInput.WANDER);
         form.talkChance.set(0.7F);
         form.seed.set(5);
-        bounds.sizeX.set(17F);
-        bounds.sizeZ.set(16F);
-        stage.type.set(CrowdArea.AVOID);
-        stage.sizeX.set(6F);
-        stage.sizeZ.set(6F);
-        gather.type.set(CrowdArea.GATHER);
-        gather.sizeX.set(6F);
-        gather.sizeZ.set(6F);
-        CrowdFormSection.addPart(form, bounds, 0F, 13F);
-        CrowdFormSection.addPart(form, stage, 0F, 16F);
-        CrowdFormSection.addPart(form, gather, 0F, 16F);
+        CrowdPresets.addArea(form, CrowdArea.BOUNDS, false, 17F, 0F, 13F);
+        CrowdPresets.addArea(form, CrowdArea.AVOID, false, 6F, 0F, 16F);
+        CrowdPresets.addArea(form, CrowdArea.GATHER, true, 9F, 0F, 16F);
 
         return form;
     }
 
-    private CrowdAreaForm addDanger(CrowdForm form, float x, float z)
-    {
-        CrowdAreaForm area = new CrowdAreaForm();
-
-        area.type.set(CrowdArea.DANGER);
-        area.radius.set(14F);
-        area.enabled.set(false);
-        CrowdFormSection.addPart(form, area, x, z);
-
-        return area;
-    }
-
-    /** Something of everything, close together: for the pictures of the form editor. */
-    private static CrowdForm sample()
+    private static CrowdForm hall()
     {
         CrowdForm form = new CrowdForm();
-        CrowdAreaForm avoid = new CrowdAreaForm();
-        CrowdAreaForm gather = new CrowdAreaForm();
 
-        addFolk(form);
+        form.behavior.set(CrowdInput.HALL);
         form.count.set(26);
-        form.pathWidth.set(4F);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), -12F, -2F);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), -5F, 4F);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), 4F, -3F);
-        CrowdFormSection.addPart(form, new CrowdPointForm(), 12F, 3F);
-        avoid.type.set(CrowdArea.AVOID);
-        avoid.sizeX.set(2F);
-        avoid.sizeZ.set(2F);
-        CrowdFormSection.addPart(form, avoid, -5F, 4F);
-        gather.type.set(CrowdArea.GATHER);
-        gather.sizeX.set(4F);
-        gather.sizeZ.set(4F);
-        CrowdFormSection.addPart(form, gather, 7F, -6F);
+        form.pathWidth.set(5.4F);
+        form.pathEnds.set(CrowdInput.END_FADE);
+        form.company.set(0.6F);
+        form.walkers.set(0.35F);
+        form.seed.set(2);
+
+        for (int x = -20; x <= 20; x += 8) point(form, x, Town.getHall(x) + 0.5D);
 
         return form;
     }
 
     /* The films */
 
-    private void start(String id, int from, int to, Position... camera)
+    private void start(String id, int to, Position... camera)
     {
         PathClip clip = new PathClip();
 
@@ -152,12 +119,17 @@ public class Demo extends Script
 
     private Replay add(CrowdForm form)
     {
+        return this.add(form, 0D, Town.GROUND, 0D);
+    }
+
+    private Replay add(CrowdForm form, double x, double y, double z)
+    {
         Replay replay = this.film.replays.addReplay();
 
         replay.form.set(form);
-        replay.keyframes.x.insert(0F, 0D);
-        replay.keyframes.y.insert(0F, (double) Town.GROUND);
-        replay.keyframes.z.insert(0F, 0D);
+        replay.keyframes.x.insert(0F, x);
+        replay.keyframes.y.insert(0F, y);
+        replay.keyframes.z.insert(0F, z);
 
         return replay;
     }
@@ -180,57 +152,167 @@ public class Demo extends Script
 
     private void createStreet()
     {
-        this.start("street", 0, 400, new Position(-33F, -54.5F, 0F, 90F, 13F), new Position(-19F, -55.5F, 0F, 90F, 9F));
-        this.add(street(110));
-        this.add(square(18));
+        this.start("street", 400, new Position(-33F, -54.5F, 0F, 90F, 13F), new Position(-19F, -55.5F, 0F, 90F, 9F));
+
+        CrowdForm street = street(100, -38F, 38F);
+        CrowdForm square = square(18);
+
+        street.mingle.set(CrowdInput.MINGLE_TALK);
+        square.mingle.set(CrowdInput.MINGLE_TALK);
+        this.add(street);
+        this.add(square);
+    }
+
+    /** The end of a route, from close by. */
+    private void createVanish()
+    {
+        this.start("vanish", 400, new Position(11.5F, -57.6F, 1.2F, 276F, 9F), new Position(10.8F, -57.7F, 1F, 274F, 8F));
+
+        CrowdForm form = street(44, -24F, 6F);
+
+        form.pathWidth.set(6F);
+        form.fadeTime.set(1.5F);
+        this.add(form);
+    }
+
+    private void createRush()
+    {
+        this.start("rush", 400, new Position(-9F, -57F, 0F, 90F, 13F), new Position(-7.5F, -57F, 0F, 90F, 13F));
+
+        CrowdForm form = street(64, -30F, 34F);
+
+        form.hurry.set(0.35F);
+        form.contact.set(CrowdInput.BUMP);
+        form.company.set(0F);
+        form.talkChance.set(0.1F);
+        form.bubbles.set(true);
+        this.add(form);
+    }
+
+    private void createHall()
+    {
+        this.start("hall", 400, new Position(-20.5F, -57.2F, (float) Town.getHall(-20.5D) + 0.5F, 72F, 9F), new Position(-14F, -57.3F, (float) Town.getHall(-14D) + 0.5F, 88F, 9F));
+
+        CrowdForm form = hall();
+
+        form.bubbles.set(true);
+        this.add(form);
     }
 
     private void createPanic()
     {
-        CrowdForm street = street(110);
+        CrowdForm street = street(100, -38F, 38F);
         CrowdForm square = square(16);
-        CrowdAreaForm second = this.addDanger(square, 1F, 0F);
+        CrowdAreaForm second = CrowdPresets.addArea(square, CrowdArea.DANGER, true, 4F, 1F, 0F);
 
-        this.danger = this.addDanger(street, 1F, 0F);
-        this.start("panic", 0, 340, new Position(-13F, -53F, 0F, 90F, 19F), new Position(-14.5F, -52.5F, 0F, 90F, 19F));
+        this.danger = CrowdPresets.addArea(street, CrowdArea.DANGER, true, 4F, 1F, 0F);
+        this.start("panic", 340, new Position(-13F, -53F, 0F, 90F, 19F), new Position(-14.5F, -52.5F, 0F, 90F, 19F));
 
         Replay replay = this.add(street);
         Replay other = this.add(square);
 
-        for (int tick : new int[] {0, BLAST})
+        for (CrowdAreaForm area : new CrowdAreaForm[] {this.danger, second})
         {
-            key(replay, this.danger.enabled, tick, tick > 0);
-            key(other, second.enabled, tick, tick > 0);
+            area.radius.set(14F);
+            area.enabled.set(false);
+            key(area == second ? other : replay, area.enabled, 0, false);
+            key(area == second ? other : replay, area.enabled, BLAST, true);
         }
     }
 
     private void createGather()
     {
-        CrowdForm form = square(48);
-        CrowdForm singer = new CrowdForm();
-        ModelForm model = new ModelForm();
+        CrowdForm form = square(46);
 
-        this.start("gather", 0, 400, new Position(-1.5F, -53.5F, 2F, 180F, 24F), new Position(1.5F, -54F, 3.5F, 180F, 22F));
+        this.start("gather", 400, new Position(-1.5F, -53.5F, 2F, 180F, 24F), new Position(1.5F, -54F, 3.5F, 180F, 22F));
+        form.reactChance.set(0.6F);
 
         Replay replay = this.add(form);
 
-        for (int tick : new int[] {0, 190})
-        {
-            key(replay, form.gather, tick, tick > 0);
-        }
+        key(replay, form.gather, 0, false);
+        key(replay, form.gather, 175, true);
+        this.add(singer(), 0D, Town.GROUND + 1D, 15.5D);
+    }
 
-        /* Someone to look at */
-        model.model.set("townsfolk/singer");
-        singer.variants.addVariant().setForm(model);
+    /** Someone to look at. */
+    private static CrowdForm singer()
+    {
+        CrowdForm singer = new CrowdForm();
+
         singer.count.set(1);
+        singer.seed.set(8);
         singer.behavior.set(CrowdInput.STAND);
         singer.radius.set(0.5F);
+        singer.reactChance.set(1F);
+        CrowdPresets.addArea(singer, CrowdArea.FOCUS, true, 1F, 0F, -10F);
 
-        Replay star = this.add(singer);
+        return singer;
+    }
 
-        star.keyframes.y.insert(0F, Town.GROUND + 1D);
-        star.keyframes.z.insert(0F, 15.5D);
-        star.keyframes.yaw.insert(0F, 180D);
+    /** They stay where they are and only follow it with their eyes. */
+    private void createAudience()
+    {
+        CrowdForm form = new CrowdForm();
+        CrowdAreaForm focus = CrowdPresets.addArea(form, CrowdArea.FOCUS, true, 1F, -9F, -7F);
+
+        form.behavior.set(CrowdInput.STAND);
+        form.count.set(26);
+        form.radius.set(5F);
+        form.reactChance.set(0.7F);
+        form.bubbles.set(true);
+        form.seed.set(4);
+        focus.radius.set(40F);
+        this.start("audience", 400, new Position(0F, -57.2F, 1F, 180F, 9F), new Position(0F, -57.2F, 1.6F, 180F, 9F));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 9D);
+        /* From the left to the right in front of them */
+        BaseValue transform = ((mchorse.bbs_mod.forms.forms.BodyPart) focus.getParent()).transform;
+        mchorse.bbs_mod.utils.pose.Transform there = new mchorse.bbs_mod.utils.pose.Transform();
+
+        there.translate.set(9F, 1.6F, -7F);
+        System.out.println("[smoke] focus at " + FormUtils.getPropertyPath(transform));
+        focus.transform.get().translate.set(0F, 0F, 0F);
+
+        mchorse.bbs_mod.utils.pose.Transform moved = new mchorse.bbs_mod.utils.pose.Transform();
+
+        moved.translate.set(18F, 0F, 0F);
+        key(replay, focus.transform, 200, new mchorse.bbs_mod.utils.pose.Transform());
+        key(replay, focus.transform, 300, moved);
+    }
+
+    private void createQueue()
+    {
+        CrowdForm form = new CrowdForm();
+
+        form.behavior.set(CrowdInput.QUEUE);
+        form.count.set(13);
+        form.queueTime.set(2.5F);
+        form.reactChance.set(0.6F);
+        form.seed.set(6);
+        point(form, 1F, 6.5F);
+        point(form, -4F, 9F);
+        point(form, -6F, 12F);
+        point(form, -9.4F, 12F);
+        this.start("queue", 400, new Position(-2.5F, -56.4F, 17.8F, 322F, 16F), new Position(-3.3F, -56.4F, 17.5F, 322F, 16F));
+        this.add(form);
+    }
+
+    private void createParade()
+    {
+        CrowdForm form = new CrowdForm();
+
+        form.behavior.set(CrowdInput.PARADE);
+        form.count.set(40);
+        form.sizeVariation.set(0F);
+        form.columns.set(4);
+        form.spacing.set(1.2F);
+        form.rowGap.set(1.6F);
+        form.pathEnds.set(CrowdInput.END_FADE);
+        point(form, 36F, 0F);
+        point(form, 0F, 0F);
+        point(form, -36F, 0F);
+        this.start("parade", 460, new Position(-9F, -56.2F, 3.4F, 66F, 14F), new Position(-10F, -56F, 3.4F, 66F, 14F));
+        this.add(form);
     }
 
     /** Presses the button that people press. */
@@ -281,7 +363,41 @@ public class Demo extends Script
         command("particle minecraft:large_smoke 1 -59 0 0.9 0.6 0.9 0.03 12 force");
     }
 
-    /** The editor, in one of the languages of the addon. */
+    /* The editor */
+
+    private void edit(CrowdForm form, float distance)
+    {
+        this.palette = UIFormPalette.open(panel(), true, form, (picked) -> {});
+        this.palette.updatable();
+        this.palette.editor.renderer.setRotation(20F, 35F);
+        this.palette.editor.renderer.setDistance(distance);
+    }
+
+    private void close()
+    {
+        this.palette.exit();
+        this.palette.removeFromParent();
+    }
+
+    /** Something of everything, close together. */
+    private static CrowdForm sample()
+    {
+        CrowdForm form = new CrowdForm();
+
+        form.count.set(26);
+        form.pathWidth.set(4F);
+        form.seed.set(3);
+        point(form, -12F, -2F);
+        point(form, -5F, 4F);
+        point(form, 4F, -3F);
+        point(form, 12F, 3F);
+        CrowdPresets.addArea(form, CrowdArea.AVOID, true, 2.4F, -5F, 4F);
+        CrowdPresets.addArea(form, CrowdArea.GATHER, true, 4F, 7F, -6F);
+        CrowdPresets.addArea(form, CrowdArea.FOCUS, true, 1F, -3F, -6F).radius.set(6F);
+
+        return form;
+    }
+
     private void pictures(String language)
     {
         this.then(5, () -> BBSSettings.language.set(language));
@@ -296,13 +412,7 @@ public class Demo extends Script
         this.then(1, () -> panel().setCursor(225));
         this.then(5, () -> panel().replayEditor.tabButtons.get(TrackCategory.FORM).clickItself());
         this.then(30, () -> shot("keyframes_" + language));
-        this.then(1, () ->
-        {
-            this.palette = UIFormPalette.open(panel(), true, sample(), (form) -> {});
-            this.palette.updatable();
-            this.palette.editor.renderer.setRotation(20F, 35F);
-            this.palette.editor.renderer.setDistance(23F);
-        });
+        this.then(1, () -> this.edit(sample(), 23F));
 
         for (int i = 0; i < 3; i++)
         {
@@ -312,8 +422,25 @@ public class Demo extends Script
             this.then(30, () -> shot("form" + index + "_" + language));
         }
 
-        this.then(1, () -> this.palette.exit());
-        this.then(1, () -> this.palette.list.search.setText("crowd"));
+        this.then(1, () -> this.palette.editor.formsList.setIndex(5));
+        this.then(1, () -> this.palette.editor.switchEditor(this.palette.editor.formsList.getCurrentFirst().getForm()));
+        this.then(20, () -> shot("area_" + language));
+        this.then(1, () -> this.close());
+
+        for (String preset : List.of("rush", "audience", "hall", "queue", "parade"))
+        {
+            this.then(1, () -> this.edit(CrowdPresets.create(preset), 19F));
+            this.then(50, () -> shot("tab_" + preset + "_" + language));
+            this.then(1, () -> this.close());
+        }
+
+        this.then(1, () ->
+        {
+            this.palette = UIFormPalette.open(panel(), false, null, (picked) -> {});
+            this.palette.updatable();
+        });
+        this.then(5, () -> this.palette.list.search.setText("bbscrowd"));
+        this.then(1, () -> this.palette.list.forms.scroll.setScroll(100000));
         this.then(20, () -> shot("list_" + language));
         this.then(1, () -> this.palette.removeFromParent());
     }
@@ -324,13 +451,14 @@ public class Demo extends Script
         this.then(60, () ->
         {
             MinecraftClient.getInstance().options.hudHidden = true;
+            MinecraftClient.getInstance().options.getGamma().setValue(1D);
             command("gamerule doDaylightCycle false");
             command("gamerule sendCommandFeedback false");
             command("gamerule commandModificationBlockLimit 100000");
             command("time set 4000");
             command("weather clear");
             command("gamemode spectator @a");
-            command("tp @a 0 -45 4 0 90");
+            command("tp @a 0 -45 -8 0 90");
             skipTours();
             BBSSettings.videoWidth.set(1280);
             BBSSettings.videoHeight.set(720);
@@ -338,15 +466,47 @@ public class Demo extends Script
             BBSSettings.videoExportFilenameFormat.set("{name}");
             BBSSettings.videoOpenFolderAfterExport.set(false);
             BBSSettings.videoPlaySoundAfterExport.set(false);
+            System.out.println("[smoke] skins: " + CrowdSkins.count(CrowdVariant.SKINS_WIDE) + " wide, " + CrowdSkins.count(CrowdVariant.SKINS_SLIM) + " slim");
         });
         this.then(60, () -> new Town(Script::command).build());
         this.then(100, () -> UIScreen.open(BBSModClient.getDashboard()));
         this.then(40, () -> {});
 
-        this.film("street", this::createStreet, 220, 370);
-        this.film("gather", this::createGather, 160, 330);
-        this.film("panic", this::createPanic, 160, 310);
+        String only = System.getProperty("bbscrowd.scenes", "");
+
+        this.scene(only, "vanish", this::createVanish, 220, 340);
+        this.scene(only, "rush", this::createRush, 160, 290);
+        this.scene(only, "hall", this::createHall, 160, 300);
+        this.scene(only, "audience", this::createAudience, 180, 320);
+        this.scene(only, "queue", this::createQueue, 160, 290);
+        this.scene(only, "parade", this::createParade, 330, 430);
+        this.scene(only, "street", this::createStreet, 220, 370);
+        this.scene(only, "gather", this::createGather, 150, 320);
+        this.scene(only, "panic", this::createPanic, 160, 310);
+
         this.pictures("en_us");
         this.pictures("vi_vn");
+
+        /* What the skins that can be downloaded look like depends on the day, so they aren't in the films */
+        this.then(1, () ->
+        {
+            this.downloading = true;
+            CrowdDownloads.downloadPlayers(List.of("Notch", "jeb_"), (count, error) ->
+            {
+                System.out.println("[smoke] players: " + count + " " + error);
+                CrowdDownloads.downloadRandom(12, (more, problem) ->
+                {
+                    System.out.println("[smoke] random: " + more + " " + problem);
+                    this.downloading = false;
+                });
+            });
+        });
+        this.when(() -> !this.downloading, () -> {});
+        this.then(60, () -> System.out.println("[smoke] skins: " + CrowdSkins.count(CrowdVariant.SKINS_WIDE) + " wide, " + CrowdSkins.count(CrowdVariant.SKINS_SLIM) + " slim"));
+    }
+
+    private void scene(String only, String name, Runnable create, int from, int to)
+    {
+        if (only.isEmpty() || List.of(only.split(",")).contains(name)) this.film(name, create, from, to);
     }
 }

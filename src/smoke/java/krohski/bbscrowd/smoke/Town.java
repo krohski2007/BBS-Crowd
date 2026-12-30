@@ -85,8 +85,42 @@ public class Town
             this.tree(x, 20);
         }
 
+        this.hospital();
         this.stall(-11, 12, "red");
         this.stall(11, 12, "cyan");
+    }
+
+    /** The middle of the hallway of the hospital, which bends a little. */
+    public static double getHall(double x)
+    {
+        return -46D + Math.sin(x / 8D) * 4D;
+    }
+
+    private void hospital()
+    {
+        this.fill(-26, GROUND - 1, -58, 26, GROUND + 5, -34, "white_concrete");
+
+        for (int x = -24; x <= 24; x++)
+        {
+            int z = (int) Math.round(getHall(x) - 0.5D);
+
+            this.fill(x, GROUND, z - 2, x, GROUND + 3, z + 3, "air");
+            this.fill(x, GROUND - 1, z - 2, x, GROUND - 1, z + 3, "light_gray_concrete");
+            this.fill(x, GROUND - 1, z, x, GROUND - 1, z + 1, "white_concrete");
+            this.fill(x, GROUND + 4, z, x, GROUND + 4, z + 1, Math.floorMod(x, 4) < 3 ? "sea_lantern" : "smooth_quartz");
+            this.fill(x, GROUND + 1, z - 3, x, GROUND + 1, z - 3, "cyan_concrete");
+            this.fill(x, GROUND + 1, z + 4, x, GROUND + 1, z + 4, "cyan_concrete");
+
+            if (Math.floorMod(x, 7) == 3)
+            {
+                /* Doors */
+                for (int side : new int[] {z - 3, z + 4})
+                {
+                    this.fill(x, GROUND, side, x, GROUND + 1, side, "light_blue_concrete");
+                    this.fill(x, GROUND + 2, side, x, GROUND + 2, side, "light_blue_stained_glass");
+                }
+            }
+        }
     }
 
     private void row(int from, int to, int front, int inward)

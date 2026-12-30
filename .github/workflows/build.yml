@@ -54,14 +54,13 @@ jobs:
       - name: Try it in the game
         if: github.ref == 'refs/heads/smoke' || github.ref == 'refs/heads/demo'
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick ffmpeg python3-pil > /dev/null
+          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 libopenal1 imagemagick ffmpeg > /dev/null
           mkdir -p run/smoke
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nsimulationDistance:5\nguiScale:2\nmaxFps:30\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > run/smoke/options.txt
           if [ "$GITHUB_REF_NAME" = smoke ]; then python3 .github/scripts/smoke_model.py bbs-fs run/smoke; fi
-          /usr/bin/python3 .github/scripts/townsfolk.py bbs-fs run/smoke
           LIBGL_ALWAYS_SOFTWARE=1 timeout 1800 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runSmoke ${{ github.ref_name == 'demo' && '-Pdemo' || '-Pshaders' }} --no-daemon | tee game.log || true
           mkdir out
           for f in run/smoke/shots/*.png; do convert "$f" -quality 82 "out/$(basename $f .png).jpg"; done
-          for f in $(find run/smoke -name '*.mp4'); do ffmpeg -v error -i "$f" -c:v libx264 -preset slow -crf 20 "out/$(basename $f)"; done
+          for f in $(find run/smoke -name '*.mp4'); do ffmpeg -v error -i "$f" -c:v libx264 -preset slow -crf 22 "out/$(basename $f)"; done
           for f in out/*; do echo "FILE $(basename $f)"; base64 -w 3000 "$f"; echo "ENDFILE"; done
           grep -q '\[smoke\] finished' game.log && ! grep -q '\[smoke\] FAILED' game.log
