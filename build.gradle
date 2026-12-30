@@ -12,6 +12,47 @@ base {
 repositories {
 	/* BBS FS has no public repository: publish it with `gradlew publishToMavenLocal` first */
 	mavenLocal()
+
+	/* Only for the smoke test */
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+sourceSets {
+	/* A mod of its own that plays through the addon, see SmokeTest */
+	smoke {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+loom {
+	mods {
+		bbscrowd {
+			sourceSet sourceSets.main
+		}
+		bbscrowdsmoke {
+			sourceSet sourceSets.smoke
+		}
+	}
+	runs {
+		smoke {
+			client()
+			configName = 'Smoke test'
+			source sourceSets.smoke
+			runDir 'run/smoke'
+			programArgs '--width', '1920', '--height', '1080'
+		}
+	}
 }
 
 dependencies {
@@ -20,6 +61,15 @@ dependencies {
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 	modImplementation("mchorse:bbs:${project.bbs_version}") { transitive = false }
+
+	if (project.hasProperty('shaders')) {
+		/* gradlew runSmoke -Pshaders */
+		modRuntimeOnly 'maven.modrinth:sodium:mc1.20.1-0.5.8'
+		modRuntimeOnly 'maven.modrinth:iris:1.7.0+1.20.1'
+		runtimeOnly 'org.anarres:jcpp:1.4.14'
+		runtimeOnly 'io.github.douira:glsl-transformer:2.0.0-pre13'
+		runtimeOnly 'org.antlr:antlr4-runtime:4.11.1'
+	}
 }
 
 processResources {
