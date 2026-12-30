@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="BBS Crowd" width="360"></p>
+
 # BBS Crowd
 
 Crowd addon for [BBS FS](https://github.com/Wemppy4/bbs-fs): fill your films with NPCs that walk, chat and panic, without keyframing every single one.

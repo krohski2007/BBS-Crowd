@@ -16,6 +16,7 @@
 		"issues": "https://github.com/krohski2007/BBS-Crowd/issues"
 	},
 	"license": "MIT",
+	"icon": "assets/bbscrowd/icon.png",
 	"environment": "*",
 	"depends": {
 		"fabricloader": ">=0.16.0",
