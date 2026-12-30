@@ -9,13 +9,16 @@
 3. [Chỉ chỗ cho NPC đi](#3-chỉ-chỗ-cho-npc-đi)
 4. [Chỉnh cách sinh hoạt](#4-chỉnh-cách-sinh-hoạt)
 5. [Tạo sự kiện bằng keyframe](#5-tạo-sự-kiện-bằng-keyframe)
-6. [Khi có gì đó không ổn](#khi-có-gì-đó-không-ổn)
+6. [Xe cộ](#6-xe-cộ)
+7. [Đánh nhau](#7-đánh-nhau)
+8. [Tách một NPC ra riêng](#8-tách-một-npc-ra-riêng)
+9. [Khi có gì đó không ổn](#khi-có-gì-đó-không-ổn)
 
 ## 1. Thêm đám đông
 
 <img src="media/film-vi.webp" alt="Đám đông trong film editor">
 
-Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**. Có tám mẫu để bắt đầu:
+Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**. Có chín mẫu để bắt đầu:
 
 | | | |
 |---|---|---|
@@ -27,6 +30,7 @@ Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**.
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/queue.png" width="56" alt=""> | **Xếp hàng** | NPC xếp hàng. Người đầu xong việc thì rời đi |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="56" alt=""> | **Diễu hành** | Từng hàng NPC đi đều bước theo đường |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/escape.png" width="56" alt=""> | **Tháo chạy** | Một con phố sắp có chuyện: đã đặt sẵn một vùng nguy hiểm |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/village.png" width="56" alt=""> | **Dân làng** | Dân làng đủ nghề và vài đứa nhỏ, chọn là dùng được liền |
 
 Các mẫu chỉ khác nhau ở cài đặt, nên sau này đổi qua lại được. Đám đông di chuyển theo replay như mọi form khác.
 
@@ -166,12 +170,85 @@ Addon không tạo ra vụ nổ. Bạn tự thêm bằng particle, block hoặc 
 > [!TIP]
 > Khi có hai nhóm làm hai việc khác nhau, ví dụ con phố cạnh quảng trường, hãy dùng hai replay riêng. Bật *Đám đông khác* ở cả hai để họ không đi xuyên qua nhau.
 
+## 6. Xe cộ
+
+<img src="media/traffic.webp" alt="Xe chạy trong phố, người đi hai bên">
+
+Xe cộ là một form riêng, nằm ở mục **Xe cộ** ngay dưới *Đám đông*:
+
+| | | |
+|---|---|---|
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/road.png" width="56" alt=""> | **Đường phố** | Hai chiều, đủ loại xe |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/jam.png" width="56" alt=""> | **Kẹt xe** | Xe nối đuôi nhau nhích từng chút |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/bikes.png" width="56" alt=""> | **Đường xe máy** | Gần như toàn xe máy có người lái |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/highway.png" width="56" alt=""> | **Cao tốc** | Bốn làn, chạy nhanh |
+
+Lấy một mẫu rồi kéo các điểm của con đường. Vậy là xong: xe tự giữ khoảng cách, giảm tốc khi vào cua, sáng đèn thắng, và tan biến ở cuối đường.
+
+<img align="right" src="media/traffic-vi.webp" width="300" alt="Bảng Xe cộ">
+
+| Cài đặt | |
+|---|---|
+| *Số xe* 🔑, *Tốc độ* 🔑 | Đường đầy thì xe dư đợi có chỗ mới ra |
+| *Dừng xe* 🔑 | Tất cả thắng lại và chờ, giống như gặp đèn đỏ |
+| *Để ý người khác* | Xe nhường người của đám đông, còn người thì né xe và chờ ở lề. Bên đám đông phải bật *Đám đông khác* |
+| *Con đường* | Một hay hai chiều, chạy bên phải hay bên trái, số làn, và chạy vòng tròn thay vì tan biến |
+| *Thêm con đường* | Đường thứ hai cắt ngang đường đầu. Ở ngã tư, ai tới trước đi trước |
+| *Loại xe* | Mỗi loại gặp nhiều hay ít. 0 là không có |
+
+**Xe của bạn:** ở tab *Xe của bạn*, thêm model BBS nào cũng được và ghi chiều dài, chiều rộng của nó. Khớp nào tên có chữ `wheel` sẽ tự quay, có thêm chữ `front` thì bẻ lái.
+
+<br clear="right">
+
+## 7. Đánh nhau
+
+<img src="media/battle.webp" alt="Hai đạo quân lao vào nhau">
+
+Mục **Đánh nhau** có bốn mẫu:
+
+| | | |
+|---|---|---|
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/battle.png" width="56" alt=""> | **Chiến trường** | Hai đạo quân có kiếm, khiên, rìu, búa, giáo, và cung thủ đứng sau. Ai hạ được đối thủ thì tìm người tiếp theo |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="56" alt=""> | **Ẩu đả** | Vài người đấm đá tay không, ngã rồi lại đứng dậy |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/duel.png" width="56" alt=""> | **Đấu tay đôi** | Một chọi một |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="56" alt=""> | **Đấu súng** | Hai bên chạy tới chỗ núp, ló ra bắn, rồi núp lại |
+
+Mỗi phe có một lá cờ. Kéo hai lá cờ tới chỗ xuất phát là trận đánh chạy được.
+
+<img align="right" src="media/fight-vi.webp" width="300" alt="Bảng Đánh nhau">
+
+| Cài đặt | |
+|---|---|
+| *Kết quả* | Phe nào thắng, ai hơn thì thắng, hoặc đánh mãi không hết |
+| *Bắt đầu đánh* 🔑 | Chưa bật thì hai bên đứng thành hàng chờ |
+| *Rút lui* 🔑 | Phe đó quay lưng bỏ chạy |
+| *Số người* 🔑 | Riêng cho từng phe, nhiều nhất là 150 |
+| *Vũ khí*, *Trang phục*, *Màu* | Cũng riêng cho từng phe |
+| *Độ ác liệt* 🔑 | Người ngã nhanh hay chậm |
+| *Người ngã nằm lại* | Bao nhiêu giây rồi tan biến. 0 là nằm luôn |
+| *Đã đánh được* | Vào film là trận đánh đang diễn ra giữa chừng |
+| *Số thùng núp* | Cho đấu súng. Tường và block có sẵn trong map thì tự được dùng để núp |
+| *Để ý người khác* | Người của các đám đông đứng xem ẩu đả, còn thấy vũ khí thì bỏ chạy |
+
+Đổi *Seed* là ra trận khác. Muốn dùng model của bạn thì thêm ở tab *Model* rồi chọn cho phe nào. Addon tìm animation tên `attack`, `block`, `dodge`, `hurt`, `death`, `ready`, `aim`, `fire`; thiếu animation ngã thì cả người đổ xuống.
+
+<br clear="right">
+
+## 8. Tách một NPC ra riêng
+
+Khi muốn tự tay chỉnh một người trong đám đông hoặc trong trận đánh:
+
+1. Chọn replay đó, bấm **Tách NPC** ở bảng thông tin replay
+2. Bấm vào người bạn muốn. Người đang trỏ chuột vào có khung xanh bao quanh
+
+Người đó thành một replay riêng, có sẵn keyframe đường đi, hướng nhìn và animation, còn trong nhóm thì không vẽ nữa. Người khác vẫn né chỗ đó như cũ. Muốn trả về thì bấm *Trả NPC đã tách về* ở mục *Khác*.
+
 ## Khi có gì đó không ổn
 
 | | |
 |---|---|
 | **Game không mở được** | Kiểm tra xem có đúng BBS FS 2.7 cho Minecraft 1.20.1 không, và đừng để BBS CML chung |
-| **Bị lag** | Giảm *Số NPC* hoặc *Khoảng cách hiển thị*. Model đơn giản cũng nhẹ hơn nhiều |
+| **Bị lag** | Giảm *Số NPC* hoặc *Khoảng cách hiển thị*. Model đơn giản cũng nhẹ hơn nhiều, nhất là model không dùng *weld* ở khuỷu tay và đầu gối |
 | **Thư mục skin trống trơn** | Lần tới mở ra mà thư mục trống thì mod tự vẽ người mới |
 | **NPC đứng trơ hoặc trượt đi mà chân không động** | Model không có animation nào tên quen thuộc. Tự chọn trong tab *Model* |
 | **NPC kẹt vào nhà** | Chúng không tự tìm đường vòng. Dời đường đi hoặc cho nó hẹp lại |

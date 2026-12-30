@@ -9,13 +9,16 @@
 3. [Tell them where to go](#3-tell-them-where-to-go)
 4. [Set how they behave](#4-set-how-they-behave)
 5. [Make things happen with keyframes](#5-make-things-happen-with-keyframes)
-6. [When something is off](#when-something-is-off)
+6. [Traffic](#6-traffic)
+7. [Fights](#7-fights)
+8. [Take out one NPC](#8-take-out-one-npc)
+9. [When something is off](#when-something-is-off)
 
 ## 1. Add a crowd
 
 <img src="media/film-en.webp" alt="A crowd in the film editor">
 
-Add a replay to your film, press *Pick*, and look for the **Crowd** category. It has eight crowds to start from:
+Add a replay to your film, press *Pick*, and look for the **Crowd** category. It has nine crowds to start from:
 
 | | | |
 |---|---|---|
@@ -27,6 +30,7 @@ Add a replay to your film, press *Pick*, and look for the **Crowd** category. It
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/queue.png" width="56" alt=""> | **Queue** | NPCs wait in line. The first one is served and leaves |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="56" alt=""> | **Parade** | Rows of NPCs march in step along a route |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/escape.png" width="56" alt=""> | **Escape** | A street that something terrible happens to: it already has a danger in it |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/village.png" width="56" alt=""> | **Villagers** | Villagers of all trades and a few children, ready to use |
 
 They differ only in their settings, so you can turn one into another later. The crowd moves with its replay, like any other form.
 
@@ -166,12 +170,85 @@ The explosion itself isn't part of the addon. Add it with particles, blocks, or 
 > [!TIP]
 > Use two crowds when people do different things, such as a street next to a square, and give each its own replay. Set *Other crowds* in both of them so that they don't walk through each other.
 
+## 6. Traffic
+
+<img src="media/traffic.webp" alt="Cars in a street, with people on both sides">
+
+Traffic is a form of its own, in the **Traffic** category right below *Crowd*:
+
+| | | |
+|---|---|---|
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/road.png" width="56" alt=""> | **City street** | Both directions, vehicles of all kinds |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/jam.png" width="56" alt=""> | **Traffic jam** | Bumper to bumper, a little at a time |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/bikes.png" width="56" alt=""> | **Motorbikes** | Nearly nothing but motorbikes with riders |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/highway.png" width="56" alt=""> | **Highway** | Four lanes, and fast |
+
+Pick one and drag the points of the road. That's all: vehicles keep their distance, slow down in corners, show their brake lights, and dissolve at the end of the road.
+
+<img align="right" src="media/traffic-en.webp" width="300" alt="The Traffic panel">
+
+| Setting | |
+|---|---|
+| *Vehicles* 🔑, *Speed* 🔑 | When the road is full, the rest waits until there is room |
+| *Stop everyone* 🔑 | Everyone brakes and waits, like at a red light |
+| *Minds the others* | Vehicles stop for people of a crowd, and people step aside and wait at the curb. The crowd needs *Other crowds* turned on |
+| *Road* | One or both ways, on the right or on the left, the number of lanes, and a loop instead of an end |
+| *Add a road* | The second one crosses the first one. Whoever comes first drives first |
+| *What drives on it* | How common each kind is. 0 for none at all |
+
+**Your own vehicles:** add any BBS model in the *Own vehicles* tab, and write down how long and wide it is. Bones with `wheel` in their name turn, and those with `front` as well steer.
+
+<br clear="right">
+
+## 7. Fights
+
+<img src="media/battle.webp" alt="Two armies run at each other">
+
+The **Fight** category has four of them:
+
+| | | |
+|---|---|---|
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/battle.png" width="56" alt=""> | **Battlefield** | Two armies with swords, shields, axes, hammers and spears, and archers behind them. Whoever wins goes for the next one |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="56" alt=""> | **Brawl** | A few people with their bare hands, who fall and get up again |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/duel.png" width="56" alt=""> | **Duel** | One against one |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="56" alt=""> | **Shootout** | Both sides run for cover, lean out to shoot, and hide again |
+
+Each side has a flag. Drag the two flags to where the sides start, and the fight is ready.
+
+<img align="right" src="media/fight-en.webp" width="300" alt="The Fight panel">
+
+| Setting | |
+|---|---|
+| *Ends* | Which side wins, whoever is better, or never |
+| *Fighting* 🔑 | While it's off, both sides stand in line and wait |
+| *Retreat* 🔑 | That side turns around and runs |
+| *People* 🔑 | For each side, up to 150 |
+| *Weapon*, *Clothes*, *Colour* | For each side, too |
+| *How deadly* 🔑 | How fast people fall |
+| *The fallen stay for* | How many seconds until they dissolve. 0 for good |
+| *Already fighting for* | The film starts in the middle of the fight |
+| *Things to hide behind* | For shootouts. Walls and blocks of the world are used all by themselves |
+| *Minds the others* | People of the crowds watch a brawl, and run from anything with weapons |
+
+Another *Seed* is another fight. For models of your own, add them in the *Models* tab and choose whose they are. The addon looks for animations called `attack`, `block`, `dodge`, `hurt`, `death`, `ready`, `aim` and `fire`; without one for falling, the whole body tips over.
+
+<br clear="right">
+
+## 8. Take out one NPC
+
+When you want to animate someone in a crowd or in a fight by hand:
+
+1. Select that replay, and press **Take out an NPC** in its properties
+2. Click the one you want. There is a frame around whoever is below the mouse
+
+That one becomes a replay of its own, with keyframes for its way, its head and its animations, and isn't drawn in the group anymore. The others still walk around it. *Bring back NPCs* in the *More* section undoes that.
+
 ## When something is off
 
 | | |
 |---|---|
 | **The game doesn't start** | Check that you have BBS FS 2.7 for Minecraft 1.20.1, and no BBS CML next to it |
-| **It's slow** | Lower *NPCs* or *Render distance*. Simple models help a lot |
+| **It's slow** | Lower *NPCs* or *Render distance*. Simple models help a lot, above all those without *welds* at elbows and knees |
 | **There is nobody left in the skin folder** | The addon paints new people the next time it looks into an empty folder |
 | **NPCs only stand there, or slide without moving their legs** | The model has no animation with a name the addon knows. Pick one in the *Models* tab |
 | **NPCs get stuck at a house** | They don't look for a way around. Move the route, or make it narrower |

@@ -28,7 +28,9 @@
 
 ## Mod này làm gì
 
-BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó. Có sẵn tám mẫu để bắt đầu:
+BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông, cả con đường đầy xe hay cả trận đánh chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó. Có sẵn 17 mẫu để bắt đầu:
+
+**Đám đông**
 
 <table>
   <tr>
@@ -40,10 +42,42 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/queue.png" width="84" alt=""><br><b>Xếp hàng</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="84" alt=""><br><b>Diễu hành</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/escape.png" width="84" alt=""><br><b>Tháo chạy</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/village.png" width="84" alt=""><br><b>Dân làng</b></td>
+  </tr>
+</table>
+
+**Xe cộ và đánh nhau**
+
+<table>
+  <tr>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/road.png" width="84" alt=""><br><b>Đường phố</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/jam.png" width="84" alt=""><br><b>Kẹt xe</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/bikes.png" width="84" alt=""><br><b>Đường xe máy</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/highway.png" width="84" alt=""><br><b>Cao tốc</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/battle.png" width="84" alt=""><br><b>Chiến trường</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="84" alt=""><br><b>Ẩu đả</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/duel.png" width="84" alt=""><br><b>Đấu tay đôi</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="84" alt=""><br><b>Đấu súng</b></td>
   </tr>
 </table>
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/media/battle.webp" alt="Chiến trường"></td>
+    <td width="50%"><img src="docs/media/shootout.webp" alt="Đấu súng"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Chiến trường</b><br>Hai phe lao vào nhau. Hạ được một người thì tìm người tiếp theo, cung thủ bắn từ phía sau</td>
+    <td align="center"><b>Đấu súng</b><br>Họ chạy tới chỗ núp, ló ra bắn, rồi núp lại. Tường trong map cũng dùng để núp</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/traffic.webp" alt="Xe cộ"></td>
+    <td width="50%"><img src="docs/media/crossing.webp" alt="Ngã tư"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Xe cộ</b><br>Xe giữ khoảng cách, nhường người qua đường, và người né xe</td>
+    <td align="center"><b>Ngã tư</b><br>Kéo thêm một con đường là có ngã tư. Ai tới trước đi trước</td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/media/vanish.webp" alt="Tan biến"></td>
     <td width="50%"><img src="docs/media/rush.webp" alt="Giờ cao điểm"></td>
@@ -79,11 +113,12 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
 </table>
 
 - **Mỗi người một vẻ.** NPC mặc skin ngẫu nhiên trong một thư mục: skin mod tự vẽ, file của bạn, hoặc skin mod tải về. Mod tự nhận ra skin nào wide, skin nào slim
-- **Mỗi người một dáng.** 29 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng một kiểu, và quay đầu về phía người đang nói với mình
+- **Mỗi người một dáng.** 85 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng, đánh nhau một kiểu, và quay đầu về phía người đang nói với mình
 - **Model của bạn** cũng dùng được. NPC mặc được mọi form của BBS, và bạn chọn animation cho nó
 - **Đường cong** đi qua các điểm, di chuyển điểm bằng gizmo hoặc keyframe. Nhiều đường cắt nhau thì NPC rẽ từ đường này sang đường kia
 - **Các vùng** để NPC ở trong, không được vào (ô vuông hoặc vòng tròn, cỡ nào cũng được), tụ tập, nhìn vào, hoặc bỏ chạy
 - **Các đám đông để ý tới nhau.** Người ở replay này né hoặc dừng lại nói chuyện với người ở replay khác. Mặc định là tắt
+- **Tách một NPC** thành replay riêng bằng một cú bấm, có sẵn keyframe để chỉnh tiếp
 - **Câu thoại** trên đầu, tự viết được, bật tắt bằng một nút
 - **Biết mặt đất:** đứng trên block, bước lên bậc, không đi xuyên tường
 - **Lần nào cũng y hệt** khi tua hay xuất video. Đổi seed là ra đám đông khác
@@ -100,7 +135,7 @@ Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng 
 
 ## Bắt đầu nhanh
 
-1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy một trong tám mẫu ở mục *Đám đông*
+1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy một mẫu ở mục *Đám đông*, *Xe cộ* hoặc *Đánh nhau*
 2. Bấm *Chỉnh sửa* và mở tab **Đường đi và vùng**. Thêm điểm và vùng, rồi bấm vào chúng trong khung xem trước để di chuyển
 3. Muốn đổi người thì mở tab **Model**: bỏ skin vào thư mục, tải skin về, hoặc bấm `+` để dùng model của bạn
 
@@ -114,11 +149,11 @@ Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng 
 
 ## Cần biết
 
-- Mỗi NPC là một model đầy đủ, nên 100 NPC nặng như 100 replay. Bị lag thì giảm *Số NPC* hoặc *Khoảng cách hiển thị*
+- Mỗi NPC là một model đầy đủ, nên 100 NPC vẫn nặng gần bằng 100 replay, dù khuỷu tay và đầu gối chỉ được nối kín cho người đứng gần. Bị lag thì giảm *Số NPC* hoặc *Khoảng cách hiển thị*
 - NPC chỉ bám mặt đất khi ở trong film. Bảng chỉnh form luôn hiện sàn phẳng
 - NPC không tự tìm đường vòng qua nhà cửa. Hãy vẽ đường ở chỗ bạn muốn chúng đi
 - *Tải skin ngẫu nhiên* lấy các skin công khai mới nhất trên [MineSkin](https://mineskin.org). Ai cũng đăng lên đó được, nên hãy xem qua thư mục trước khi quay
-- Mod chạy được chung với Sodium và Iris. Chưa thử với shader pack
+- Mod chạy được chung với Sodium và Iris. Đã thử với Complementary Reimagined, các shader pack khác thì chưa
 
 ## Tác giả
 
