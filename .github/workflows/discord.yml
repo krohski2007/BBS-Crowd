@@ -1,0 +1,30 @@
+name: Discord
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send message
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "::notice::The DISCORD_WEBHOOK secret is not set, so nothing was sent."
+            exit 0
+          fi
+          python3 .github/scripts/discord.py > message.json
+          if [ ! -s message.json ]; then
+            echo "Nothing to announce."
+            exit 0
+          fi
+          curl --fail-with-body -sS -H "Content-Type: application/json" --data @message.json "$DISCORD_WEBHOOK"
