@@ -1,0 +1,34 @@
+package krohski.bbscrowd;
+
+import krohski.bbscrowd.forms.CrowdAreaForm;
+import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPointForm;
+import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.BBSApi;
+import mchorse.bbs_mod.api.Subscribe;
+import mchorse.bbs_mod.api.events.RegisterFormsEvent;
+import mchorse.bbs_mod.api.events.RegisterSourcePacksEvent;
+import mchorse.bbs_mod.resources.Link;
+
+/** The half of the addon that both the client and the server have. */
+public class BBSCrowd implements BBSAddonMod
+{
+    /** Saved in every film that has a crowd in it, so it can never change. */
+    public static final String MOD_ID = "bbscrowd";
+
+    @Subscribe
+    public void onSourcePacks(RegisterSourcePacksEvent event)
+    {
+        BBSApi.requireVersion(MOD_ID, 2);
+
+        event.registerAddon(MOD_ID, BBSCrowd.class);
+    }
+
+    @Subscribe
+    public void onForms(RegisterFormsEvent event)
+    {
+        event.forms.register(new Link(MOD_ID, "crowd"), CrowdForm.class);
+        event.forms.register(new Link(MOD_ID, "point"), CrowdPointForm.class);
+        event.forms.register(new Link(MOD_ID, "area"), CrowdAreaForm.class);
+    }
+}

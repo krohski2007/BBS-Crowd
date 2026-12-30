@@ -1,0 +1,76 @@
+package krohski.bbscrowd.forms;
+
+import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.values.ValueActionsConfig;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+
+/** One of the looks NPCs are picked from: any BBS form, and what its animations mean to a crowd. */
+public class CrowdVariant extends ValueGroup
+{
+    /** How often it is picked, compared to the others */
+    public final ValueInt weight = new ValueInt("weight", 1, 0, 100);
+    public final ValueFloat scale = new ValueFloat("scale", 1F, 0.01F, 100F);
+    /** The model's animation for every {@link krohski.bbscrowd.sim.CrowdMode} */
+    public final ValueActionsConfig actions = new ValueActionsConfig("actions", new ActionsConfig());
+
+    private Form form;
+
+    public CrowdVariant(String id)
+    {
+        super(id);
+
+        this.add(this.weight);
+        this.add(this.scale);
+        this.add(this.actions);
+    }
+
+    public Form getForm()
+    {
+        return this.form;
+    }
+
+    /** The form is a template: NPCs wear copies of it, so it doesn't take part in the value tree. */
+    public void setForm(Form form)
+    {
+        this.preNotify();
+        this.form = form;
+        this.postNotify();
+    }
+
+    @Override
+    public BaseType toData()
+    {
+        BaseType data = super.toData();
+
+        if (this.form != null)
+        {
+            data.asMap().put("form", FormUtils.toData(this.form));
+        }
+
+        return data;
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        this.form = null;
+
+        if (data.isMap())
+        {
+            MapType map = data.asMap();
+
+            if (map.has("form"))
+            {
+                this.form = FormUtils.fromData(map.getMap("form"));
+            }
+        }
+    }
+}
