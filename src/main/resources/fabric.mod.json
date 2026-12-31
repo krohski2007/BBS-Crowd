@@ -3,7 +3,7 @@
 	"id": "bbscrowd",
 	"version": "${version}",
 	"name": "BBS Crowd",
-	"description": "Crowds for BBS FS films: NPCs that walk, chat and panic.",
+	"description": "Crowds, traffic, fights and chases for BBS FS films.",
 	"authors": [
 		"krohski"
 	],

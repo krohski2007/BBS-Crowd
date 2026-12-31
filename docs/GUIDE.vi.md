@@ -11,8 +11,10 @@
 5. [Tạo sự kiện bằng keyframe](#5-tạo-sự-kiện-bằng-keyframe)
 6. [Xe cộ](#6-xe-cộ)
 7. [Đánh nhau](#7-đánh-nhau)
-8. [Tách một NPC ra riêng](#8-tách-một-npc-ra-riêng)
-9. [Khi có gì đó không ổn](#khi-có-gì-đó-không-ổn)
+8. [Rượt đuổi](#8-rượt-đuổi)
+9. [Nhân vật chính, mưa và ban đêm](#9-nhân-vật-chính-mưa-và-ban-đêm)
+10. [Tách một NPC ra riêng](#10-tách-một-npc-ra-riêng)
+11. [Khi có gì đó không ổn](#khi-có-gì-đó-không-ổn)
 
 ## 1. Thêm đám đông
 
@@ -182,6 +184,9 @@ Xe cộ là một form riêng, nằm ở mục **Xe cộ** ngay dưới *Đám �
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/jam.png" width="56" alt=""> | **Kẹt xe** | Xe nối đuôi nhau nhích từng chút |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/bikes.png" width="56" alt=""> | **Đường xe máy** | Gần như toàn xe máy có người lái |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/highway.png" width="56" alt=""> | **Cao tốc** | Bốn làn, chạy nhanh |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/crossroads.png" width="56" alt=""> | **Ngã tư** | Hai con đường, có đèn và vạch qua đường |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/bus_stop.png" width="56" alt=""> | **Trạm xe buýt** | Khách chờ, xe ghé lại, người lên kẻ xuống |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/accident.png" width="56" alt=""> | **Tai nạn** | Xe tới kế tiếp mất lái, xe sau tông vào |
 
 Lấy một mẫu rồi kéo các điểm của con đường. Vậy là xong: xe tự giữ khoảng cách, giảm tốc khi vào cua, sáng đèn thắng, và tan biến ở cuối đường.
 
@@ -194,11 +199,25 @@ Lấy một mẫu rồi kéo các điểm của con đường. Vậy là xong: x
 | *Để ý người khác* | Xe nhường người của đám đông, còn người thì né xe và chờ ở lề. Bên đám đông phải bật *Đám đông khác* |
 | *Con đường* | Một hay hai chiều, chạy bên phải hay bên trái, số làn, và chạy vòng tròn thay vì tan biến |
 | *Thêm con đường* | Đường thứ hai cắt ngang đường đầu. Ở ngã tư, ai tới trước đi trước |
+| *Đèn giao thông* | Mọi chỗ hai đường cắt nhau đều có đèn và vạch. *Đèn xanh* là bao nhiêu giây |
+| *Dừng xe cho* | Chọn một replay: nhân vật đó bước xuống đường là xe thắng lại |
 | *Loại xe* | Mỗi loại gặp nhiều hay ít. 0 là không có |
 
 **Xe của bạn:** ở tab *Xe của bạn*, thêm model BBS nào cũng được và ghi chiều dài, chiều rộng của nó. Khớp nào tên có chữ `wheel` sẽ tự quay, có thêm chữ `front` thì bẻ lái.
 
 <br clear="right">
+
+### Vạch qua đường, trạm đón khách, tai nạn
+
+Ba nút ở mục *Đèn, trạm và tai nạn* thêm một cột mốc lên đường. Kéo nó tới chỗ bạn muốn:
+
+| | |
+|---|---|
+| **Vạch qua đường** | Có đèn thì xe và người đi theo đèn. Không đèn thì hai bên nhường nhau |
+| **Trạm đón khách** | Đặt cạnh đường, bên phía xe cần ghé. Xe buýt và taxi luôn ghé, xe con thì tùy bạn bật |
+| **Tai nạn** 🔑 | Đặt lên làn muốn xảy ra, rồi keyframe `enabled`: vừa bật là xe tới kế tiếp mất lái, tắt đi thì xe hỏng biến mất. Người của đám đông giật mình lùi lại rồi đứng nhìn |
+
+Muốn người đi bộ chờ đèn và đứng xem tai nạn thì bật *Để ý người khác* ở xe cộ, và *Đám đông khác* ở đám đông.
 
 ## 7. Đánh nhau
 
@@ -230,11 +249,48 @@ Mỗi phe có một lá cờ. Kéo hai lá cờ tới chỗ xuất phát là tr�
 | *Số thùng núp* | Cho đấu súng. Tường và block có sẵn trong map thì tự được dùng để núp |
 | *Để ý người khác* | Người của các đám đông đứng xem ẩu đả, còn thấy vũ khí thì bỏ chạy |
 
+**Cả đám đánh một người:** ở mục *Nhân vật chính*, chọn một replay rồi chọn phe nhắm vào. Mỗi lúc ba người xông vào, số còn lại vây quanh. Nhân vật đỡ hay té là do keyframe của bạn. Cho phe kia 0 người là thành cả đám đánh một.
+
 Đổi *Seed* là ra trận khác. Muốn dùng model của bạn thì thêm ở tab *Model* rồi chọn cho phe nào. Addon tìm animation tên `attack`, `block`, `dodge`, `hurt`, `death`, `ready`, `aim`, `fire`; thiếu animation ngã thì cả người đổ xuống.
 
 <br clear="right">
 
-## 8. Tách một NPC ra riêng
+## 8. Rượt đuổi
+
+<img src="media/pursuit.webp" alt="Xe cảnh sát rượt theo trong đêm">
+
+Mục **Rượt đuổi** có hai mẫu: *Rượt bộ* và *Rượt xe*. Có hai cách dùng:
+
+- **Đuổi theo một replay của bạn.** Ở *Ai bỏ chạy*, chọn replay đó. Cảnh sát đi đúng con đường nhân vật đã đi, qua cả cửa và hẻm, nên không bao giờ bị kẹt
+- **Để mod tự cho người chạy.** Bỏ trống *Ai bỏ chạy* rồi kéo các điểm của đường chạy
+
+| Cài đặt | |
+|---|---|
+| *Bắt đầu chạy* 🔑 | Chưa bật thì tất cả đứng chờ |
+| *Bị bắt* 🔑 | Cảnh sát vây lại, chĩa súng, người trong xe cũng bước ra |
+| *Tốc độ* 🔑, *Cách bao xa* 🔑 | Chạy nhanh hay chậm, và người đuổi bám sát tới đâu |
+| *Cảnh sát chạy bộ*, *Xe cảnh sát* | Có bao nhiêu người, bao nhiêu xe hú còi |
+| *Hết đường* | Chạy thoát rồi chạy lại từ đầu, hoặc bị bắt ở điểm cuối |
+| *Để ý người khác* | Người đi đường dạt ra và nhìn theo, xe khác tấp vào lề. Bên kia cũng phải bật |
+
+## 9. Nhân vật chính, mưa và ban đêm
+
+<img src="media/fans.webp" alt="Đám đông vây quanh một nhân vật">
+
+**Nhân vật chính.** Trong bảng *Đám đông*, mở mục *Nhân vật chính* và chọn một replay, hoặc *Mọi nhân vật trong film*. Người ta né đường và ngoái đầu nhìn. *Bu theo* 🔑 và *Bỏ chạy* 🔑 đặt keyframe được, nên cả phố có thể đang đi bình thường rồi ùa tới đúng lúc bạn muốn.
+
+**Đồ cầm tay.** Mục *Đồ cầm tay* chọn bao nhiêu người cầm đồ, và là đồ hiện đại hay thời xưa. Có chuyện đáng xem thì người cầm điện thoại giơ lên quay.
+
+**Mưa và ban đêm.** Các mẫu mới tự nhìn trời:
+
+- *Mưa*: người có dù thì bung dù, người không có thì chạy, hoặc vào chỗ có mái đứng trú. Xe chạy chậm lại và bật đèn
+- *Ban đêm*: ngoài đường vắng hơn, xe có đèn rọi, và *Cửa sổ sáng đèn* làm kính nhà cửa xung quanh sáng lên mà không đổi block nào
+
+*Theo trời* lấy giờ và thời tiết của thế giới ngay lúc đó cho cả film. Nếu film có curve chỉnh mặt trời hay thời tiết thì mod theo đúng curve ở từng tick. Còn không thì đặt keyframe cho *Mưa* 🔑 và *Ban đêm* 🔑.
+
+Film làm bằng bản cũ không đổi gì: các mục này đều tắt cho tới khi bạn bật.
+
+## 10. Tách một NPC ra riêng
 
 Khi muốn tự tay chỉnh một người trong đám đông hoặc trong trận đánh:
 
@@ -251,7 +307,7 @@ Người đó thành một replay riêng, có sẵn keyframe đường đi, hư�
 | **Bị lag** | Giảm *Số NPC* hoặc *Khoảng cách hiển thị*. Model đơn giản cũng nhẹ hơn nhiều, nhất là model không dùng *weld* ở khuỷu tay và đầu gối |
 | **Thư mục skin trống trơn** | Lần tới mở ra mà thư mục trống thì mod tự vẽ người mới |
 | **NPC đứng trơ hoặc trượt đi mà chân không động** | Model không có animation nào tên quen thuộc. Tự chọn trong tab *Model* |
-| **NPC kẹt vào nhà** | Chúng không tự tìm đường vòng. Dời đường đi hoặc cho nó hẹp lại |
+| **NPC kẹt vào nhà** | Chúng tự tìm đường vòng trong khoảng 25 block. Nếu vẫn kẹt thì chỗ đó không có lối nào rộng một block, hãy dời đường đi |
 | **NPC lơ lửng hoặc chìm trong bảng chỉnh form** | Bảng đó luôn hiện sàn phẳng. Hãy xem trong film |
 | **Vạch và box che tầm nhìn** | Chúng chỉ hiện khi đang chọn đám đông, và không bao giờ có trong video xuất ra. `F8` ẩn chúng cùng với gizmo |
 

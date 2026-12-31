@@ -28,7 +28,7 @@
 
 ## Mod này làm gì
 
-BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông, cả con đường đầy xe hay cả trận đánh chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó. Có sẵn 17 mẫu để bắt đầu:
+BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông, cả con đường đầy xe hay cả trận đánh chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó. Có sẵn 24 mẫu để bắt đầu:
 
 **Đám đông**
 
@@ -36,8 +36,12 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
   <tr>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/street.png" width="84" alt=""><br><b>Phố đi bộ</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/rush.png" width="84" alt=""><br><b>Giờ cao điểm</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/evening.png" width="84" alt=""><br><b>Phố đêm</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/square.png" width="84" alt=""><br><b>Quảng trường</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/fans.png" width="84" alt=""><br><b>Người hâm mộ</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/audience.png" width="84" alt=""><br><b>Khán giả</b></td>
+  </tr>
+  <tr>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/hall.png" width="84" alt=""><br><b>Hành lang</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/queue.png" width="84" alt=""><br><b>Xếp hàng</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="84" alt=""><br><b>Diễu hành</b></td>
@@ -46,7 +50,7 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
   </tr>
 </table>
 
-**Xe cộ và đánh nhau**
+**Xe cộ, đánh nhau và rượt đuổi**
 
 <table>
   <tr>
@@ -54,14 +58,45 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/jam.png" width="84" alt=""><br><b>Kẹt xe</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/bikes.png" width="84" alt=""><br><b>Đường xe máy</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/highway.png" width="84" alt=""><br><b>Cao tốc</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/crossroads.png" width="84" alt=""><br><b>Ngã tư</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/bus_stop.png" width="84" alt=""><br><b>Trạm xe buýt</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/accident.png" width="84" alt=""><br><b>Tai nạn</b></td>
+  </tr>
+  <tr>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/battle.png" width="84" alt=""><br><b>Chiến trường</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="84" alt=""><br><b>Ẩu đả</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/duel.png" width="84" alt=""><br><b>Đấu tay đôi</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="84" alt=""><br><b>Đấu súng</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/chase.png" width="84" alt=""><br><b>Rượt bộ</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/pursuit.png" width="84" alt=""><br><b>Rượt xe</b></td>
   </tr>
 </table>
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/media/fans.webp" alt="Bu theo nhân vật chính"></td>
+    <td width="50%"><img src="docs/media/pursuit.webp" alt="Rượt đuổi"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Bu theo nhân vật chính</b><br>Chọn một replay: người ta né đường, ngoái nhìn, chạy tới vây quanh, giơ điện thoại lên quay</td>
+    <td align="center"><b>Rượt đuổi</b><br>Cảnh sát đuổi theo một replay hoặc một người chạy trốn. Xe khác tấp vào lề, dân dạt ra</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/crossroads.webp" alt="Ngã tư có đèn"></td>
+    <td width="50%"><img src="docs/media/accident.webp" alt="Tai nạn"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Ngã tư có đèn</b><br>Đèn đổi màu, xe dừng trước vạch, người chờ tới lượt mới qua</td>
+    <td align="center"><b>Tai nạn</b><br>Một xe mất lái, xe sau tông vào, rồi cả phố đứng lại nhìn</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/rain.webp" alt="Trời mưa"></td>
+    <td width="50%"><img src="docs/media/evening.webp" alt="Ban đêm"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Trời mưa</b><br>Người có dù thì bung dù, người không có thì chạy đi trú</td>
+    <td align="center"><b>Ban đêm</b><br>Đèn pha rọi đường, cửa sổ sáng đèn, ngoài phố vắng hơn</td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/media/battle.webp" alt="Chiến trường"></td>
     <td width="50%"><img src="docs/media/shootout.webp" alt="Đấu súng"></td>
@@ -72,11 +107,11 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
   </tr>
   <tr>
     <td width="50%"><img src="docs/media/traffic.webp" alt="Xe cộ"></td>
-    <td width="50%"><img src="docs/media/crossing.webp" alt="Ngã tư"></td>
+    <td width="50%"><img src="docs/media/stop.webp" alt="Trạm xe buýt"></td>
   </tr>
   <tr>
     <td align="center"><b>Xe cộ</b><br>Xe giữ khoảng cách, nhường người qua đường, và người né xe</td>
-    <td align="center"><b>Ngã tư</b><br>Kéo thêm một con đường là có ngã tư. Ai tới trước đi trước</td>
+    <td align="center"><b>Trạm xe buýt</b><br>Khách đứng chờ, xe ghé lại, người xuống trước rồi người lên</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/media/vanish.webp" alt="Tan biến"></td>
@@ -113,14 +148,16 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
 </table>
 
 - **Mỗi người một vẻ.** NPC mặc skin ngẫu nhiên trong một thư mục: skin mod tự vẽ, file của bạn, hoặc skin mod tải về. Mod tự nhận ra skin nào wide, skin nào slim
-- **Mỗi người một dáng.** 85 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng, đánh nhau một kiểu, và quay đầu về phía người đang nói với mình
+- **Mỗi người một dáng.** 86 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng, đánh nhau một kiểu, và quay đầu về phía người đang nói với mình
 - **Model của bạn** cũng dùng được. NPC mặc được mọi form của BBS, và bạn chọn animation cho nó
 - **Đường cong** đi qua các điểm, di chuyển điểm bằng gizmo hoặc keyframe. Nhiều đường cắt nhau thì NPC rẽ từ đường này sang đường kia
 - **Các vùng** để NPC ở trong, không được vào (ô vuông hoặc vòng tròn, cỡ nào cũng được), tụ tập, nhìn vào, hoặc bỏ chạy
+- **Biết nhân vật chính là ai.** Chọn một replay: đám đông né đường, ngoái nhìn, bu theo hoặc bỏ chạy, xe thắng lại, và cả một phe đánh nhau có thể nhắm vào nhân vật đó
+- **Trên tay có đồ.** Điện thoại, cà phê, túi xách, cặp, giỏ, đuốc. Trời mưa thì bung dù
 - **Các đám đông để ý tới nhau.** Người ở replay này né hoặc dừng lại nói chuyện với người ở replay khác. Mặc định là tắt
 - **Tách một NPC** thành replay riêng bằng một cú bấm, có sẵn keyframe để chỉnh tiếp
 - **Câu thoại** trên đầu, tự viết được, bật tắt bằng một nút
-- **Biết mặt đất:** đứng trên block, bước lên bậc, không đi xuyên tường
+- **Biết mặt đất:** đứng trên block, bước lên bậc, tự tìm đường vòng qua nhà và tường
 - **Lần nào cũng y hệt** khi tua hay xuất video. Đổi seed là ra đám đông khác
 
 Các đoạn phim trên trang này được xuất bằng chính BBS. Thị trấn chỉ dùng để demo.
@@ -129,13 +166,13 @@ Các đoạn phim trên trang này được xuất bằng chính BBS. Thị tr�
 
 Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng được với BBS CML hay bản BBS gốc.
 
-1. Mở [các bản build mới nhất](https://github.com/krohski2007/BBS-Crowd/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) và bấm vào bản trên cùng. Phải đăng nhập GitHub
-2. Kéo xuống mục **Artifacts** và tải **bbs-crowd**
-3. Giải nén rồi bỏ file `.jar` vào thư mục `mods`
+1. Mở [bản phát hành mới nhất](https://github.com/krohski2007/BBS-Crowd/releases/latest)
+2. Tải file `bbs-crowd-….jar` ở mục **Assets**
+3. Bỏ file đó vào thư mục `mods`
 
 ## Bắt đầu nhanh
 
-1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy một mẫu ở mục *Đám đông*, *Xe cộ* hoặc *Đánh nhau*
+1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy một mẫu ở mục *Đám đông*, *Xe cộ*, *Đánh nhau* hoặc *Rượt đuổi*
 2. Bấm *Chỉnh sửa* và mở tab **Đường đi và vùng**. Thêm điểm và vùng, rồi bấm vào chúng trong khung xem trước để di chuyển
 3. Muốn đổi người thì mở tab **Model**: bỏ skin vào thư mục, tải skin về, hoặc bấm `+` để dùng model của bạn
 
@@ -151,7 +188,8 @@ Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng 
 
 - Mỗi NPC là một model đầy đủ, nên 100 NPC vẫn nặng gần bằng 100 replay, dù khuỷu tay và đầu gối chỉ được nối kín cho người đứng gần. Bị lag thì giảm *Số NPC* hoặc *Khoảng cách hiển thị*
 - NPC chỉ bám mặt đất khi ở trong film. Bảng chỉnh form luôn hiện sàn phẳng
-- NPC không tự tìm đường vòng qua nhà cửa. Hãy vẽ đường ở chỗ bạn muốn chúng đi
+- NPC tự tìm đường vòng trong khoảng 25 block. Xa hơn thì hãy vẽ đường
+- *Theo trời* lấy giờ và thời tiết của thế giới ngay lúc đó cho cả film. Muốn trời tối hay đổ mưa giữa film thì dùng curve của film, hoặc keyframe *Mưa* và *Ban đêm*
 - *Tải skin ngẫu nhiên* lấy các skin công khai mới nhất trên [MineSkin](https://mineskin.org). Ai cũng đăng lên đó được, nên hãy xem qua thư mục trước khi quay
 - Mod chạy được chung với Sodium và Iris. Đã thử với Complementary Reimagined, các shader pack khác thì chưa
 

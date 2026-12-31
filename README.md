@@ -28,7 +28,7 @@
 
 ## What it does
 
-BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole crowd, a road full of cars or a battle is **one replay** in your film: pick it, drag a few points around, and it comes to life. There are 17 of them to start from:
+BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole crowd, a road full of cars or a battle is **one replay** in your film: pick it, drag a few points around, and it comes to life. There are 24 of them to start from:
 
 **Crowds**
 
@@ -36,8 +36,12 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
   <tr>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/street.png" width="84" alt=""><br><b>Street</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/rush.png" width="84" alt=""><br><b>Rush hour</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/evening.png" width="84" alt=""><br><b>Evening street</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/square.png" width="84" alt=""><br><b>Square</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/fans.png" width="84" alt=""><br><b>Fans</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/audience.png" width="84" alt=""><br><b>Audience</b></td>
+  </tr>
+  <tr>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/hall.png" width="84" alt=""><br><b>Hallway</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/queue.png" width="84" alt=""><br><b>Queue</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="84" alt=""><br><b>Parade</b></td>
@@ -46,7 +50,7 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
   </tr>
 </table>
 
-**Traffic and fights**
+**Traffic, fights and chases**
 
 <table>
   <tr>
@@ -54,14 +58,45 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/jam.png" width="84" alt=""><br><b>Traffic jam</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/bikes.png" width="84" alt=""><br><b>Motorbikes</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/highway.png" width="84" alt=""><br><b>Highway</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/crossroads.png" width="84" alt=""><br><b>Crossroads</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/bus_stop.png" width="84" alt=""><br><b>Bus stop</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/accident.png" width="84" alt=""><br><b>Accident</b></td>
+  </tr>
+  <tr>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/battle.png" width="84" alt=""><br><b>Battlefield</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="84" alt=""><br><b>Brawl</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/duel.png" width="84" alt=""><br><b>Duel</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="84" alt=""><br><b>Shootout</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/chase.png" width="84" alt=""><br><b>Chase</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/pursuit.png" width="84" alt=""><br><b>Pursuit</b></td>
   </tr>
 </table>
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/media/fans.webp" alt="Around the main character"></td>
+    <td width="50%"><img src="docs/media/pursuit.webp" alt="Pursuit"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Around the main character</b><br>Pick a replay: people step aside, turn their heads, come running, and hold up their phones</td>
+    <td align="center"><b>Pursuit</b><br>The police go after a replay, or after someone of their own. Traffic pulls over, people jump aside</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/crossroads.webp" alt="Crossroads"></td>
+    <td width="50%"><img src="docs/media/accident.webp" alt="Accident"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Crossroads</b><br>The lights change, cars stop at the line, and people wait for their turn</td>
+    <td align="center"><b>Accident</b><br>One car loses control, the next one runs into it, and the whole street stops to look</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/rain.webp" alt="Rain"></td>
+    <td width="50%"><img src="docs/media/evening.webp" alt="Night"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Rain</b><br>Some put up umbrellas, the others run for a roof</td>
+    <td align="center"><b>Night</b><br>Headlights on the road, lit windows, and fewer people</td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/media/battle.webp" alt="Battlefield"></td>
     <td width="50%"><img src="docs/media/shootout.webp" alt="Shootout"></td>
@@ -72,11 +107,11 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
   </tr>
   <tr>
     <td width="50%"><img src="docs/media/traffic.webp" alt="Traffic"></td>
-    <td width="50%"><img src="docs/media/crossing.webp" alt="Crossing"></td>
+    <td width="50%"><img src="docs/media/stop.webp" alt="Bus stop"></td>
   </tr>
   <tr>
     <td align="center"><b>Traffic</b><br>Vehicles keep their distance and stop for people, and people keep out of their way</td>
-    <td align="center"><b>Crossing</b><br>Drag a second road across the first one. Whoever comes first drives first</td>
+    <td align="center"><b>Bus stop</b><br>People wait, the bus stops, some get off and others get on</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/media/vanish.webp" alt="Vanish"></td>
@@ -113,14 +148,16 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
 </table>
 
 - **Everyone looks different.** NPCs wear random skins out of one folder: the ones painted by the addon, your own files, or skins it downloads for you. Whether a skin is wide or slim is found out by itself
-- **Everyone moves differently.** 85 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
+- **Everyone moves differently.** 86 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
 - **Your own models** work too. NPCs wear any BBS form, and you choose its animations
 - **Curved routes** through points you move with the gizmo or with keyframes. Several routes can cross, and NPCs turn off from one into another
 - **Areas** to stay in, to keep out of (boxes or circles of any size), to gather at, to look at, and to run away from
+- **They know who it's all about.** Pick a replay: crowds step aside, look, come running or run away, cars brake, and one side of a fight can go for it
+- **Things in their hands.** Phones, coffee, handbags, briefcases, baskets and torches. Umbrellas when it rains
 - **Crowds can mind each other.** People of one replay step around those of another, or stop to talk with them. It's off until you turn it on
 - **Take out any NPC** with one click, as a replay of its own with keyframes to go on with
 - **Spoken lines** above their heads, with your own text. You turn them on and off with one switch
-- **They know the ground:** stand on blocks, climb steps, don't walk through walls
+- **They know the ground:** stand on blocks, climb steps, and find their way around houses and walls
 - **The same crowd every time** you scrub or export. Another seed gives another crowd
 
 The clips on this page were exported with BBS itself. The town is only there for the demo.
@@ -129,13 +166,13 @@ The clips on this page were exported with BBS itself. The town is only there for
 
 You need Minecraft **1.20.1**, Fabric, Fabric API and **BBS FS 2.7**. It doesn't work with BBS CML or the original BBS mod.
 
-1. Open the [latest builds](https://github.com/krohski2007/BBS-Crowd/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) and click the top one. You have to be signed in to GitHub
-2. Scroll down to **Artifacts** and download **bbs-crowd**
-3. Unzip it and put the `.jar` into your `mods` folder
+1. Open the [latest release](https://github.com/krohski2007/BBS-Crowd/releases/latest)
+2. Download `bbs-crowd-….jar` under **Assets**
+3. Put it into your `mods` folder
 
 ## Quick start
 
-1. **Add a replay** to your film, press *Pick* and choose one under *Crowd*, *Traffic* or *Fight*
+1. **Add a replay** to your film, press *Pick* and choose one under *Crowd*, *Traffic*, *Fight* or *Chase*
 2. Press *Edit* and open the **Routes and areas** tab. Add points and areas, then click them in the preview to move them
 3. For other people, open the **Models** tab: put skins into the folder, download some, or press `+` for your own models
 
@@ -151,7 +188,8 @@ The [full guide](docs/GUIDE.md) goes through every setting, with pictures.
 
 - Every NPC is a whole model, so 100 of them cost nearly as much as 100 replays, even though elbows and knees are only welded for those close by. If it gets slow, lower *NPCs* or *Render distance*
 - NPCs follow the ground only in a film. The form editor shows them on a flat floor
-- NPCs don't look for a way around buildings. Draw the route where they should go
+- NPCs find their way around things within about 25 blocks. For anything further, draw the route
+- *Go by the sky* takes the time and the weather of the world as they are right now, for the whole film. For a night or a rain that starts in the middle of it, use the film's curves, or keyframe *Rain* and *Night*
 - Skins from *Download random skins* are the latest public ones on [MineSkin](https://mineskin.org). Anyone can upload there, so look through the folder before you film
 - It starts and runs together with Sodium and Iris. It was tested with Complementary Reimagined, but not with other shader packs
 
@@ -179,8 +217,8 @@ Then, in this repository:
 | `./gradlew runSmoke -Pdemo` | Builds the town and films the clips on this page |
 | `./gradlew runSmoke -Pbench` | Measures how long a frame takes with crowds of different sizes |
 | `python3 tools/person.py` | Writes the animations of the random people again after you change them there, and in `tools/fight.py` |
-| `python3 tools/props.py` | Builds the vehicles, the weapons and the things to hide behind |
-| `python3 tools/fighters.py` | Paints the clothes of knights and gunmen |
+| `python3 tools/props.py` | Builds the vehicles, the weapons, and everything else that is held or stands around |
+| `python3 tools/fighters.py` | Paints the clothes of knights, gunmen, thieves and the police |
 
 `runSmoke` needs the model made by `.github/scripts`, see [build.yml](.github/workflows/build.yml).
 
@@ -191,8 +229,8 @@ Then, in this repository:
 
 &nbsp;
 
-- `sim` is the crowd, the traffic and the fight themselves, in plain Java. It goes tick by tick from a seed and keeps a checkpoint every 40 ticks, which is why a crowd is the same however you get to a tick
-- `forms` is what gets saved into a film: the crowd, the traffic and the fight, with points, areas and flags as their body parts
+- `sim` is the crowd, the traffic, the fight and the chase themselves, in plain Java. It goes tick by tick from a seed and keeps a checkpoint every 40 ticks, which is why a crowd is the same however you get to a tick
+- `forms` is what gets saved into a film: all of them, with points, areas, flags and spots as their body parts
 - `client` draws the NPCs, plays their animations, and adds the panels to the editor
 
 </details>

@@ -11,8 +11,10 @@
 5. [Make things happen with keyframes](#5-make-things-happen-with-keyframes)
 6. [Traffic](#6-traffic)
 7. [Fights](#7-fights)
-8. [Take out one NPC](#8-take-out-one-npc)
-9. [When something is off](#when-something-is-off)
+8. [Chases](#8-chases)
+9. [The main character, rain and night](#9-the-main-character-rain-and-night)
+10. [Take out one NPC](#10-take-out-one-npc)
+11. [When something is off](#when-something-is-off)
 
 ## 1. Add a crowd
 
@@ -182,6 +184,9 @@ Traffic is a form of its own, in the **Traffic** category right below *Crowd*:
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/jam.png" width="56" alt=""> | **Traffic jam** | Bumper to bumper, a little at a time |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/bikes.png" width="56" alt=""> | **Motorbikes** | Nearly nothing but motorbikes with riders |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/highway.png" width="56" alt=""> | **Highway** | Four lanes, and fast |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/crossroads.png" width="56" alt=""> | **Crossroads** | Two roads with lights and stripes |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/bus_stop.png" width="56" alt=""> | **Bus stop** | People wait, get on and get off |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/accident.png" width="56" alt=""> | **Accident** | The next car loses control, and the one behind runs into it |
 
 Pick one and drag the points of the road. That's all: vehicles keep their distance, slow down in corners, show their brake lights, and dissolve at the end of the road.
 
@@ -194,11 +199,25 @@ Pick one and drag the points of the road. That's all: vehicles keep their distan
 | *Minds the others* | Vehicles stop for people of a crowd, and people step aside and wait at the curb. The crowd needs *Other crowds* turned on |
 | *Road* | One or both ways, on the right or on the left, the number of lanes, and a loop instead of an end |
 | *Add a road* | The second one crosses the first one. Whoever comes first drives first |
+| *Traffic lights* | Lights and stripes wherever two roads cross. *Green for* is in seconds |
+| *Stops for* | Pick a replay: cars brake when it steps onto the road |
 | *What drives on it* | How common each kind is. 0 for none at all |
 
 **Your own vehicles:** add any BBS model in the *Own vehicles* tab, and write down how long and wide it is. Bones with `wheel` in their name turn, and those with `front` as well steer.
 
 <br clear="right">
+
+### Crosswalks, stops and accidents
+
+Three buttons under *Lights, stops and accidents* add a marker to the road. Drag it to where you want it:
+
+| | |
+|---|---|
+| **Crosswalk** | With a light, cars and people go by the light. Without one they take turns |
+| **Stop** | Put it next to the road, on the side of those who should stop. Buses and taxis always do, cars only if you want them to |
+| **Accident** 🔑 | Put it on a lane and keyframe `enabled`: when it turns on, the next car loses control, and when it turns off, the wrecks are gone. People of a crowd jump back, and then they stand and look |
+
+For people to wait at the lights and to watch, turn on *Minds the others* here, and *Other crowds* in the crowd.
 
 ## 7. Fights
 
@@ -230,11 +249,48 @@ Each side has a flag. Drag the two flags to where the sides start, and the fight
 | *Things to hide behind* | For shootouts. Walls and blocks of the world are used all by themselves |
 | *Minds the others* | People of the crowds watch a brawl, and run from anything with weapons |
 
+**Everyone against one:** under *The main character*, pick a replay and the side that goes for it. Three at a time attack, the others stand around. How the replay takes it is up to your keyframes. Set the other side to 0 people for a whole gang against one.
+
 Another *Seed* is another fight. For models of your own, add them in the *Models* tab and choose whose they are. The addon looks for animations called `attack`, `block`, `dodge`, `hurt`, `death`, `ready`, `aim` and `fire`; without one for falling, the whole body tips over.
 
 <br clear="right">
 
-## 8. Take out one NPC
+## 8. Chases
+
+<img src="media/pursuit.webp" alt="Police cars at night">
+
+The **Chase** category has a *Chase* on foot and a *Pursuit* by car. There are two ways to use them:
+
+- **After a replay of yours.** Pick it under *Who runs away*. The police go exactly the way it has gone, through the same doors and alleys, so they never get stuck
+- **After someone of their own.** Leave *Who runs away* empty, and drag the points of the way
+
+| Setting | |
+|---|---|
+| *Running* 🔑 | While it's off, everyone waits |
+| *Caught* 🔑 | The police surround them with their guns out, and those in the cars get out |
+| *Speed* 🔑, *How far behind* 🔑 | How fast it goes, and how close they get |
+| *On foot*, *Police cars* | How many there are of each |
+| *At the end* | They get away and start over, or they are caught at the last point |
+| *Minds the others* | People jump aside and watch, other traffic pulls over. The others need it turned on as well |
+
+## 9. The main character, rain and night
+
+<img src="media/fans.webp" alt="A crowd around somebody">
+
+**The main character.** In the *Crowd* panel, open *The main character* and pick a replay, or *Everyone who is played*. People step aside and turn their heads. *Surround them* 🔑 and *Run from them* 🔑 can be keyframed, so a whole street can go about its business and then come running just when you want it to.
+
+**In their hands.** This section sets how many carry something, and whether it's from today or from long ago. Those with a phone hold it up when there is something to see.
+
+**Rain and night.** The new presets look at the sky by themselves:
+
+- *Rain*: some put up umbrellas, the others run, or wait below a roof. Cars slow down and turn on their lights
+- *Night*: fewer people are out, cars have headlights, and *Lit windows* lights up the glass of the houses around without changing a block
+
+*Go by the sky* takes the time and the weather of the world as they are right now, for the whole film. If the film has curves for the sun or the weather, it goes by those at every tick. Otherwise, keyframe *Rain* 🔑 and *Night* 🔑.
+
+Nothing changes in films from older versions: all of this is off until you turn it on.
+
+## 10. Take out one NPC
 
 When you want to animate someone in a crowd or in a fight by hand:
 
@@ -251,7 +307,7 @@ That one becomes a replay of its own, with keyframes for its way, its head and i
 | **It's slow** | Lower *NPCs* or *Render distance*. Simple models help a lot, above all those without *welds* at elbows and knees |
 | **There is nobody left in the skin folder** | The addon paints new people the next time it looks into an empty folder |
 | **NPCs only stand there, or slide without moving their legs** | The model has no animation with a name the addon knows. Pick one in the *Models* tab |
-| **NPCs get stuck at a house** | They don't look for a way around. Move the route, or make it narrower |
+| **NPCs get stuck at a house** | They look for a way around within about 25 blocks. If they are still stuck, there is no gap that is a block wide, so move the route |
 | **NPCs float or sink in the form editor** | It shows a flat floor. Look at them in the film instead |
 | **Lines and boxes are in the way** | They show only while the crowd is selected, and never in an exported video. `F8` hides them together with the gizmo |
 
