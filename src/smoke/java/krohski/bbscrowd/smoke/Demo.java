@@ -508,6 +508,276 @@ public class Demo extends Script
         this.add(form, 0D, Town.GROUND, 62D);
     }
 
+    /* What came with 0.4 */
+
+    /** Someone who is played, along the given places: a tick, and where that is. */
+    private Replay hero(double... way)
+    {
+        mchorse.bbs_mod.forms.forms.ModelForm form = new mchorse.bbs_mod.forms.forms.ModelForm();
+        Replay replay = this.film.replays.addReplay();
+
+        form.model.set("player/steve_bends");
+        form.texture.set(new mchorse.bbs_mod.resources.Link("bbscrowd", "textures/fighters/" + (this.film.getId().equals("arrest") ? "thief_2" : "gunman_red_3") + ".png"));
+        replay.form.set(form);
+        replay.label.set("Hero");
+
+        for (int i = 0; i < way.length; i += 3)
+        {
+            replay.keyframes.x.insert((float) way[i], way[i + 1]);
+            replay.keyframes.y.insert((float) way[i], (double) Town.GROUND);
+            replay.keyframes.z.insert((float) way[i], way[i + 2]);
+
+            if (i + 3 >= way.length) continue;
+
+            double dx = way[i + 4] - way[i + 1];
+            double dz = way[i + 5] - way[i + 2];
+
+            if (Math.hypot(dx, dz) < 0.1D) continue;
+
+            double yaw = Math.toDegrees(Math.atan2(-dx, dz));
+
+            for (var channel : List.of(replay.keyframes.bodyYaw, replay.keyframes.yaw, replay.keyframes.headYaw))
+            {
+                channel.insert((float) way[i], yaw);
+                channel.insert((float) way[i + 3] - 1F, yaw);
+            }
+        }
+
+        replay.keyframes.grounded.insert(0F, 1D);
+
+        return replay;
+    }
+
+    /** The street and the square notice somebody. */
+    private void createStar()
+    {
+        CrowdForm street = street(70, -38F, 38F);
+
+        street.star.set("*");
+        street.items.set(0.5F);
+        this.start("star", 400, look(-13, -56.6, 1.6, -22, -58.9, 0), look(27, -56.6, 1.6, 17, -58.9, 0));
+        this.add(street);
+        this.hero(0, -26, 0, 400, 14, 0);
+    }
+
+    private void createFans()
+    {
+        CrowdForm form = square(30);
+
+        form.star.set("*");
+        form.starRange.set(20F);
+        form.items.set(0.75F);
+        form.reactChance.set(0.7F);
+        this.start("fans", 500, look(-3, -54, 4.4, -1, -59, 9.2), look(3, -54, 4.6, 3, -59, 10));
+
+        Replay replay = this.add(form);
+
+        key(replay, form.surround, 0, false);
+        key(replay, form.surround, 90, true);
+        this.hero(0, -14, 5, 120, -5, 8, 240, -1, 9, 330, 3, 10, 500, 3, 10);
+    }
+
+    private static CrowdForm walkers(int count, float width, float[]... ways)
+    {
+        CrowdForm form = new CrowdForm();
+
+        form.count.set(count);
+        form.pathEnds.set(CrowdInput.END_FADE);
+        form.pathWidth.set(width);
+        form.pathCurved.set(false);
+        form.mingle.set(CrowdInput.MINGLE_DODGE);
+        form.talkChance.set(0.15F);
+        form.items.set(0.45F);
+
+        for (int i = 0; i < ways.length; i++)
+        {
+            for (int j = 0; j < ways[i].length; j += 2)
+            {
+                CrowdPointForm point = new CrowdPointForm();
+
+                point.route.set(i);
+                CrowdFormSection.addPart(form, point, ways[i][j], ways[i][j + 1]);
+            }
+        }
+
+        return form;
+    }
+
+    private void createCrossroads()
+    {
+        TrafficForm form = road("crossroads", -44F, 0F, 44F, 0F);
+
+        for (float[] at : new float[][] {{0F, -30F}, {0F, 30F}})
+        {
+            CrowdPointForm point = new CrowdPointForm();
+
+            point.route.set(1);
+            CrowdFormSection.addPart(form, point, at[0], at[1]);
+        }
+
+        form.count.set(16);
+        form.seed.set(6);
+        form.mingle.set(true);
+        form.greenTime.set(6F);
+
+        CrowdForm people = walkers(34, 2.2F, new float[] {-6F, -18F, -6F, 18F}, new float[] {6F, 18F, 6F, -18F}, new float[] {-20F, 6F, 20F, 6F}, new float[] {20F, -6F, -20F, -6F});
+
+        people.switchChance.set(0.2F);
+        people.seed.set(3);
+        this.start("crossroads", 700, look(-14, -51.5, 77.5, 0, -60, 62), look(-11, -51.5, 78.5, 0, -60, 62));
+        this.add(form, 0D, Town.GROUND, 62D);
+        this.add(people, 0D, Town.GROUND, 62D);
+    }
+
+    private void createStop()
+    {
+        TrafficForm form = road("bus_stop", -46F, 0F, 46F, 0F);
+
+        CrowdPresets.addSpot(form, krohski.bbscrowd.sim.TrafficInput.STOP, 0F, 4.6F).people.set(6);
+        form.count.set(7);
+        form.buses.set(6);
+        form.cars.set(3);
+        form.seed.set(4);
+        this.start("stop", 700, look(-6, -56.8, 10.5, 1, -59, 3), look(-5, -56.8, 10.5, 1, -59, 3));
+        this.add(form);
+    }
+
+    private void createAccident()
+    {
+        TrafficForm form = road("accident", -46F, 0F, 46F, 0F);
+        var spot = CrowdPresets.addSpot(form, krohski.bbscrowd.sim.TrafficInput.CRASH, -1F, 1.5F);
+        CrowdForm people = walkers(26, 2F, new float[] {-34F, -5F, 34F, -5F}, new float[] {-34F, 5F, 34F, 5F});
+
+        form.count.set(12);
+        form.seed.set(3);
+        form.mingle.set(true);
+        this.start("accident", 600, look(10.5, -56, 5.6, 1, -59.6, 0), look(9, -56, 5.8, 0, -59.6, 0));
+
+        Replay replay = this.add(form);
+
+        key(replay, spot.enabled, 0, false);
+        key(replay, spot.enabled, 170, true);
+        this.add(people);
+    }
+
+    private void createChase()
+    {
+        krohski.bbscrowd.forms.ChaseForm form = CrowdPresets.createChase("chase");
+        CrowdForm street = street(38, -38F, 38F);
+
+        for (var part : List.copyOf(form.parts.getAllTyped())) form.parts.removeBodyPart(part);
+
+        point(form, -40F, 0F);
+        point(form, -14F, 1.2F);
+        point(form, 12F, -1F);
+        point(form, 40F, 0F);
+        form.mingle.set(true);
+        form.speed.set(5.6F);
+        form.cops.set(5);
+        form.cars.set(0);
+        form.gap.set(4F);
+        street.mingle.set(CrowdInput.MINGLE_TALK);
+        this.start("chase", 200, look(-24.5, -57, -1.6, -32, -59, 0.4), look(32.5, -57, -1.6, 25, -59, 0.4));
+        this.add(form);
+        this.add(street);
+    }
+
+    private void createPursuit()
+    {
+        krohski.bbscrowd.forms.ChaseForm form = CrowdPresets.createChase("pursuit");
+        TrafficForm traffic = road("road", -46F, 0F, 46F, 0F);
+
+        for (var part : List.copyOf(form.parts.getAllTyped())) form.parts.removeBodyPart(part);
+
+        point(form, -46F, 0F);
+        point(form, 0F, 0F);
+        point(form, 46F, 0F);
+        form.mingle.set(true);
+        traffic.mingle.set(true);
+        traffic.count.set(7);
+        traffic.speed.set(5F);
+        traffic.trucks.set(0);
+        traffic.vans.set(0);
+        traffic.buses.set(0);
+        traffic.seed.set(9);
+        traffic.nightShare.set(1F);
+        this.start("pursuit", 200, look(3, -56.8, 5.4, -9, -59, 0), look(5, -56.8, 5.4, -6, -59, 0));
+
+        Replay replay = this.add(form);
+
+        key(replay, form.running, 0, false);
+        key(replay, form.running, 45, true);
+        this.add(traffic);
+        this.add(walkers(18, 2F, new float[] {-34F, -5F, 34F, -5F}, new float[] {-34F, 5F, 34F, 5F}));
+    }
+
+    /** The police goes after a replay, through a gate and around a corner. */
+    private void createArrest()
+    {
+        krohski.bbscrowd.forms.ChaseForm form = new krohski.bbscrowd.forms.ChaseForm();
+
+        this.start("arrest", 500, look(-9, -54.6, 3, -1, -59, 9), look(-7, -54.8, 3, 0, -59, 9.5));
+
+        Replay replay = this.add(form);
+        Replay hero = this.hero(0, -30, 0, 150, -4, 2, 210, 0, 9, 500, 0, 9);
+
+        form.star.set(hero.getId());
+        form.cops.set(6);
+        form.cars.set(1);
+        key(replay, form.caught, 0, false);
+        key(replay, form.caught, 215, true);
+    }
+
+    private void createEvening()
+    {
+        CrowdForm form = street(60, -38F, 38F);
+        TrafficForm traffic = road("road", -46F, 0F, 46F, 0F);
+
+        form = walkers(60, 2.4F, new float[] {-38F, -5F, 38F, -5F}, new float[] {-38F, 5F, 38F, 5F});
+        form.autoSky.set(true);
+        form.windows.set(true);
+        form.nightShare.set(0.6F);
+        traffic.mingle.set(true);
+        traffic.count.set(12);
+        this.start("evening", 500, look(-15, -55, 5.6, 6, -58, -1), look(-12, -55, 5.6, 9, -58, -1));
+        this.add(form);
+        this.add(traffic);
+    }
+
+    private void createRain()
+    {
+        CrowdForm form = walkers(54, 2.4F, new float[] {-38F, -5F, 38F, -5F}, new float[] {-38F, 5F, 38F, 5F});
+        TrafficForm traffic = road("road", -46F, 0F, 46F, 0F);
+
+        form.autoSky.set(true);
+        form.talkChance.set(0.2F);
+        traffic.mingle.set(true);
+        traffic.count.set(8);
+        this.start("rain", 500, look(-9.5, -57, 5.8, 3, -58.9, 1.5), look(-7.5, -57, 5.8, 5, -58.9, 1.5));
+        this.add(form);
+        this.add(traffic);
+    }
+
+    /** A crossing with sidewalks, away from the town. */
+    private static void prepareCorner()
+    {
+        command("fill -48 -61 50 48 -61 74 minecraft:polished_andesite");
+        command("fill -9 -61 30 8 -61 94 minecraft:polished_andesite");
+        command("fill -48 -61 59 48 -61 64 minecraft:gray_concrete");
+        command("fill -3 -61 30 2 -61 94 minecraft:gray_concrete");
+
+        for (int x = -46; x < 48; x += 4) if (Math.abs(x) > 9) command("fill " + x + " -61 61 " + (x + 1) + " -61 61 minecraft:light_gray_concrete");
+    }
+
+    private void sky(String... commands)
+    {
+        this.then(1, () ->
+        {
+            for (String command : commands) command(command);
+        });
+        this.then(30, () -> {});
+    }
+
     private static void prepare()
     {
         /* Asphalt with a line in the middle */
@@ -698,7 +968,7 @@ public class Demo extends Script
     {
         this.then(5, () -> BBSSettings.language.set(language));
 
-        for (String preset : List.of("road", "jam", "battle", "shootout", "brawl", "village"))
+        for (String preset : List.of("road", "crossroads", "bus_stop", "battle", "shootout", "village", "fans", "chase", "pursuit"))
         {
             this.then(5, () -> this.edit(CrowdPresets.createAny(preset), preset.equals("brawl") ? 12F : 26F));
             this.then(70, () -> shot("tab_" + preset + "_" + language));
@@ -767,6 +1037,23 @@ public class Demo extends Script
         this.scene(only, "traffic", this::createTraffic, 100, 260);
         this.scene(only, "jam", this::createJam, 160, 280);
         this.scene(only, "bikes", this::createBikes, 100, 220);
+
+        this.scene(only, "star", this::createStar, 120, 280);
+        this.scene(only, "fans", this::createFans, 90, 290);
+        this.scene(only, "stop", this::createStop, 100, 330);
+        this.scene(only, "accident", this::createAccident, 170, 370);
+        this.scene(only, "chase", this::createChase, 25, 165);
+        this.scene(only, "arrest", this::createArrest, 110, 290);
+        this.sky("weather rain", "time set 4000");
+        this.scene(only, "rain", this::createRain, 120, 270);
+        this.sky("weather clear", "time set 15500");
+        this.then(1, () -> MinecraftClient.getInstance().options.getGamma().setValue(0.45D));
+        this.scene(only, "evening", this::createEvening, 120, 270);
+        this.scene(only, "pursuit", this::createPursuit, 25, 145);
+        this.sky("time set 4000");
+        this.then(1, () -> MinecraftClient.getInstance().options.getGamma().setValue(1D));
+        this.then(1, Demo::prepareCorner);
+        this.scene(only, "crossroads", this::createCrossroads, 100, 400);
 
         if (Boolean.getBoolean("bbscrowd.stills")) return;
 

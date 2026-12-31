@@ -417,11 +417,14 @@ public class SmokeTest extends Script
         for (String preset : CrowdPresets.ALL) this.then(1, () -> check(CrowdPresets.create(preset)));
         for (String preset : CrowdPresets.TRAFFIC) this.then(1, () -> check(CrowdPresets.createAny(preset)));
         for (String preset : CrowdPresets.FIGHTS) this.then(1, () -> check(CrowdPresets.createAny(preset)));
+        for (String preset : CrowdPresets.CHASES) this.then(1, () -> check(CrowdPresets.createAny(preset)));
 
         this.then(1, () -> this.look(-7, -56.5, -8, 140F, 20F));
         this.extract("street", () -> smaller(CrowdPresets.create("street"), 14), 120, 5);
         this.extract("village", () -> smaller(CrowdPresets.create("village"), 10), 120, 3);
         this.extract("battle", () -> smaller(CrowdPresets.createFight("battle"), 6), 120, 2);
+
+        this.extract("chase", () -> CrowdPresets.createChase("chase"), 100, 1002);
 
         /* The button, and a click */
         this.then(1, () -> this.look(-6, -57, -6, 135F, 16F));
@@ -458,7 +461,7 @@ public class SmokeTest extends Script
         /* Everything new with a shader pack or without one */
         this.then(1, () -> this.look(-9, -55.5, -9, 135F, 20F));
 
-        for (String preset : List.of("shootout", "road", "brawl", "battle"))
+        for (String preset : List.of("shootout", "road", "brawl", "battle", "crossroads", "bus_stop", "accident", "chase", "pursuit", "evening"))
         {
             this.then(1, () -> this.show(CrowdPresets.createAny(preset)));
             this.then(5, () -> panel().setCursor(120));
@@ -466,6 +469,56 @@ public class SmokeTest extends Script
             this.then(30, () -> shot("new_" + preset));
             this.then(1, () -> panel().togglePlayback());
         }
+
+        this.star();
+    }
+
+    /** Someone who walks through a crowd, and the panel to pick them with. */
+    private void star()
+    {
+        this.then(1, () ->
+        {
+            CrowdForm form = CrowdPresets.create("fans");
+            Replay hero = this.film.replays.addReplay();
+
+            hero.form.set(model("player/steve"));
+            hero.keyframes.x.insert(0F, -9D);
+            hero.keyframes.x.insert(200F, 4D);
+            hero.keyframes.y.insert(0F, -60D);
+            hero.keyframes.z.insert(0F, 0D);
+            this.show(form);
+            panel().replayEditor.replaysList.replays.refreshReplayList();
+            panel().replayEditor.setReplay(this.replay);
+        });
+        this.then(10, () -> panel().setCursor(180));
+        this.then(30, () ->
+        {
+            shot("new_star");
+
+            StageRenderer<?, ?> renderer = CrowdFilms.find(panel().getController().editorController, this.replay);
+            People people = (People) renderer;
+            int near = 0;
+            double x = this.film.replays.getList().get(1).keyframes.x.interpolate(300);
+
+            for (People.Person person : people.getPeople(renderer.getAct(300))) if (Math.hypot(person.agent().x - x, person.agent().z) < 6D) near += 1;
+
+            System.out.println("[smoke] " + near + " around the star");
+
+            if (near < 14) throw new IllegalStateException("Nobody comes to the star");
+        });
+        this.then(1, () -> command("weather rain"));
+        this.then(1, () -> command("time set 16000"));
+        this.then(60, () -> shot("new_rain"));
+        this.then(1, () -> command("weather clear"));
+        this.then(1, () -> command("time set noon"));
+        this.then(1, () ->
+        {
+            this.palette = UIFormPalette.open(panel(), true, this.replay.form.get(), (form) -> {});
+            this.palette.updatable();
+        });
+        this.then(30, () -> shot("new_panel"));
+        this.then(1, () -> this.palette.exit());
+        this.then(1, () -> this.palette.removeFromParent());
     }
 
     private int found;
