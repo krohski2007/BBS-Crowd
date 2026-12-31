@@ -150,13 +150,14 @@ public class Carried
         PoseTransform elbow = this.holder.pose.get().getOrCreate("right_elbow");
         PoseTransform head = this.holder.pose.get().getOrCreate("head");
 
+        /* Forward is positive here: BBS turns X and Y around when it reads animations, but not in poses */
         arm.fix = smooth * this.item.hold;
-        arm.rotate.set(rad(-raise * smooth), rad(-this.item.in * smooth), rad(this.item.out * smooth * this.item.hold));
+        arm.rotate.set(rad(raise * smooth), rad(this.item.in * smooth), rad(this.item.out * smooth * this.item.hold));
         elbow.fix = smooth * this.item.hold;
-        elbow.rotate.set(rad(-bend * smooth), 0F, 0F);
+        elbow.rotate.set(rad(bend * smooth), 0F, 0F);
         this.part.transform.get().rotate.x = getTilt(this.item, raise, bend);
 
-        if (this.item == Item.PHONE) head.rotate.x = up ? 0F : rad(24F * smooth);
+        if (this.item == Item.PHONE) head.rotate.x = up ? 0F : rad(-24F * smooth);
     }
 
     public void hide()
@@ -178,10 +179,10 @@ public class Carried
 
     private boolean away;
 
-    /** Against the turn of the arm. Phones lean back a bit, towards the eyes. */
+    /** Against the turn of the arm. The top of a phone leans away from the face, more so when they look down at it. */
     private static float getTilt(Item item, float raise, float bend)
     {
-        return -rad(raise + bend - (item == Item.PHONE ? 34F : 0F));
+        return rad(raise + bend + (item != Item.PHONE ? 0F : raise > item.raise ? 6F : 32F));
     }
 
     private static float rad(float degrees)
