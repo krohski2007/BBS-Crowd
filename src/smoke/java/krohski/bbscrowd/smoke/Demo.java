@@ -116,12 +116,23 @@ public class Demo extends Script
         return new Position((float) x, (float) y, (float) z, (float) (Math.toDegrees(Math.atan2(dx, -dz)) + 360D) % 360F, (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
     }
 
+    private static float nearest(float yaw, float last)
+    {
+        while (yaw - last > 180F) yaw -= 360F;
+        while (yaw - last < -180F) yaw += 360F;
+
+        return yaw;
+    }
+
     private void start(String id, int to, Position... camera)
     {
         PathClip clip = new PathClip();
 
         for (Position position : camera)
         {
+            /* The short way around */
+            if (clip.points.size() > 0) position.angle.yaw = nearest(position.angle.yaw, clip.points.get(clip.points.size() - 1).angle.yaw);
+
             clip.points.add(position);
         }
 
@@ -580,6 +591,7 @@ public class Demo extends Script
         form.star.set("*");
         form.starRange.set(20F);
         form.items.set(0.75F);
+        form.version.set(1);
         form.reactChance.set(0.7F);
         this.start("fans", 500, look(-3, -54, 4.4, -1, -59, 9.2), look(3, -54, 4.6, 3, -59, 10));
 
@@ -722,6 +734,128 @@ public class Demo extends Script
         key(replay, form.running, 45, true);
         this.add(traffic);
         this.add(walkers(18, 2F, new float[] {-34F, -5F, 34F, -5F}, new float[] {-34F, 5F, 34F, 5F}));
+    }
+
+    /** Several cars at once, and somebody who has nowhere left to go. */
+    private void createRoundup(String name, boolean wide)
+    {
+        krohski.bbscrowd.forms.ChaseForm form = CrowdPresets.createChase("pursuit");
+        float z = wide ? 62F : 0F;
+
+        for (var part : List.copyOf(form.parts.getAllTyped())) form.parts.removeBodyPart(part);
+
+        if (wide)
+        {
+            for (float x : new float[] {-46F, -30F, -16F, 0F, 18F, 32F, 46F}) point(form, x, Math.round(x < -16 ? (-16 - x) / 28F * 8F : x > 18 ? -(x - 18) / 26F * 9F : 0F));
+        }
+        else for (float x : new float[] {-40F, -14F, 12F, 40F}) point(form, x, 0F);
+
+        form.drives.set(wide);
+        form.speed.set(wide ? 11F : 6.5F);
+        form.cars.set(wide ? 5 : 4);
+        form.cops.set(wide ? 0 : 3);
+        form.guns.set(true);
+        form.seed.set(3);
+
+        if (wide) this.start(name, 500, look(-6, -53, 73, 7, -59, 61), look(2, -53, 74, 12, -59, 61));
+        else this.start(name, 500, look(-5, -54, 3.4, 5, -59, 0), look(-1, -54, 4.4, 9, -59, 0));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, z);
+        int caught = wide ? 45 : 50;
+
+        key(replay, form.caught, 0, false);
+        key(replay, form.caught, caught, true);
+    }
+
+    /** Pairs all over the place, and people who come to watch. */
+    private void createSpread(String name, boolean spread)
+    {
+        FightForm form = fight("brawl", -3F, 0F, 3F, 0F);
+        CrowdForm square = square(22);
+
+        form.seed.set(5);
+        form.sides[0].count.set(5);
+        form.sides[1].count.set(5);
+        form.spread.set(spread);
+        form.mingle.set(true);
+        square.version.set(1);
+        square.items.set(0.5F);
+        square.mingle.set(CrowdInput.MINGLE_TALK);
+        this.start(name, 700, look(-1.5, -55.4, 2.6, -0.5, -59.4, 9), look(1.8, -55.4, 2.8, 0.5, -59.4, 9));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 9D);
+
+        key(replay, form.fighting, 0, false);
+        key(replay, form.fighting, 60, true);
+        this.add(square);
+    }
+
+    /** The police puts an end to it. */
+    private void createRaid()
+    {
+        FightForm form = fight("brawl", -3F, 0F, 3F, 0F);
+
+        form.seed.set(4);
+        form.sides[0].count.set(5);
+        form.sides[1].count.set(5);
+        this.start("raid", 900, look(-6, -54, 71.5, 1, -59.4, 62), look(-2, -54, 72, 2, -59.4, 62));
+
+        for (float x : new float[] {-46F, -30F, -16F, 0F, 18F, 32F, 46F}) point(form, x, Math.round(x < -16 ? (-16 - x) / 28F * 8F : x > 18 ? -(x - 18) / 26F * 9F : 0F));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 62D);
+
+        key(replay, form.police, 0, 0F);
+        key(replay, form.police, 119, 0F);
+        key(replay, form.police, 120, 1F);
+    }
+
+    /** Somebody nobody wants to be close to. */
+    private void createFear(String name, boolean all)
+    {
+        CrowdForm form = square(26);
+        CrowdAreaForm area = CrowdPresets.addArea(form, CrowdArea.FEAR, true, 6F, 0F, 0F);
+
+        form.version.set(1);
+        form.surrender.set(all ? 1 : 0);
+        area.radius.set(5.5F);
+        this.start(name, 500, look(-5, -54.2, 2.5, 0, -59, 10), look(5, -54.2, 2.5, 1, -59, 10));
+        this.add(form);
+
+        Replay hero = this.hero(0, -14, 2, 90, -8, 5, 190, -1, 9, 260, 4, 10, 500, 4, 10);
+
+        area.follow.set(hero.getId());
+    }
+
+    /** Hardly anybody at first. Then the doors open. */
+    private void createDoors()
+    {
+        CrowdForm form = hall();
+
+        form.version.set(1);
+        form.autoDoors.set(true);
+        form.leaveChance.set(0.35F);
+        form.count.set(38);
+        this.start("doors", 700, look(-20.5, -57.2, Town.getHall(-20.5D) + 0.5D, -8, -58.6, Town.getHall(-8D) + 0.5D), look(-16, -57.3, Town.getHall(-16D) + 0.5D, -4, -58.6, Town.getHall(-4D) + 0.5D));
+
+        Replay replay = this.add(form);
+
+        key(replay, form.density, 0, 0F);
+        key(replay, form.density, 50, 0.1F);
+        key(replay, form.density, 170, 1F);
+    }
+
+    /** A shop somebody keeps going into. */
+    private void createShops()
+    {
+        CrowdForm form = street(46, -38F, 38F);
+
+        form.version.set(1);
+        form.pathWidth.set(9F);
+        form.autoDoors.set(true);
+        form.leaveChance.set(0.5F);
+        form.items.set(0.4F);
+        this.start("shops", 500, look(-6, -56.5, 2.5, 1, -59, -7), look(0, -56.7, 2.5, 7, -59, -7));
+        this.add(form);
     }
 
     /** The police goes after a replay, through a gate and around a corner. */
@@ -976,6 +1110,109 @@ public class Demo extends Script
         this.then(1, () -> this.palette.removeFromParent());
     }
 
+    /** What is new in the panels. */
+    private void news(String language)
+    {
+        this.then(5, () -> BBSSettings.language.set(language));
+
+        FightForm brawl = CrowdPresets.createFight("brawl");
+        FightForm old = CrowdPresets.createFight("brawl");
+        CrowdForm hall = CrowdPresets.create("hall");
+        CrowdForm before = CrowdPresets.create("street");
+
+        this.then(1, () ->
+        {
+            brawl.police.set(0.5F);
+            old.version.set(0);
+            old.spread.set(false);
+            before.version.set(0);
+            CrowdFormSection.addPart(hall, new krohski.bbscrowd.forms.CrowdDoorForm(), 3F, 2F);
+            CrowdPresets.addArea(hall, CrowdArea.FEAR, true, 6F, 0F, -4F);
+        });
+
+        for (Form form : List.of(brawl, old, before, hall))
+        {
+            String name = form == brawl ? "brawl" : form == old ? "old_brawl" : form == before ? "old_street" : "hall";
+
+            this.then(5, () -> this.edit(form, form == brawl || form == old ? 14F : 22F));
+            this.then(60, () -> shot("new_" + name + "_" + language));
+
+            if (form == brawl)
+            {
+                this.then(1, () -> ((UIFormPanel) this.palette.editor.editor.panels.get(0)).options.scroll.setScroll(100000));
+                this.then(20, () -> shot("new_police_" + language));
+            }
+
+
+            if (form == hall)
+            {
+                this.then(1, () -> this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(2)));
+                this.then(30, () -> shot("new_places_" + language));
+                this.then(1, () -> this.pick(krohski.bbscrowd.forms.CrowdDoorForm.class));
+                this.then(20, () -> shot("new_door_" + language));
+                this.then(1, () -> this.pick(krohski.bbscrowd.forms.CrowdAreaForm.class));
+                this.then(20, () -> shot("new_fear_" + language));
+            }
+
+            this.then(1, () -> this.close());
+        }
+    }
+
+    private void pick(Class<?> type)
+    {
+        for (int i = 0; i < this.palette.editor.formsList.getList().size(); i++)
+        {
+            Form form = this.palette.editor.formsList.getList().get(i).getForm();
+
+            if (!type.isInstance(form)) continue;
+
+            this.palette.editor.formsList.setIndex(i);
+            this.palette.editor.switchEditor(form);
+            this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(0));
+
+            return;
+        }
+    }
+
+    /** The police comes through a door. */
+    private void createIndoors()
+    {
+        FightForm form = CrowdPresets.createFight("brawl");
+        double z = Town.getHall(0D) + 0.5D;
+
+        for (int i = 0; i < 2; i++) form.parts.getAllTyped().get(i).transform.get().translate.set(i * 4F - 2F, 0F, 0F);
+
+        form.seed.set(6);
+        form.width.set(3F);
+        CrowdFormSection.addPart(form, new krohski.bbscrowd.forms.CrowdDoorForm(), 10F, 2F);
+        this.start("indoors", 900, look(-8, -57.4, Town.getHall(-8D) + 0.5D, 0, -59, z), look(-6.5, -57.4, Town.getHall(-6.5D) + 0.5D, 1, -59, z));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, z);
+
+        key(replay, form.police, 0, 0F);
+        key(replay, form.police, 99, 0F);
+        key(replay, form.police, 100, 1F);
+    }
+
+    /** People who look the way somebody else has made them. */
+    private void createOwn()
+    {
+        CrowdForm form = walkers(16, 3F, new float[] {-20F, -1F, 20F, -1F});
+
+        for (String model : new String[] {"player/steve", "player/alex_bends_3d"})
+        {
+            CrowdVariant variant = form.variants.addVariant();
+            mchorse.bbs_mod.forms.forms.ModelForm look = new mchorse.bbs_mod.forms.forms.ModelForm();
+
+            look.model.set(model);
+            variant.setForm(look);
+        }
+
+        form.items.set(1F);
+        this.start("own", 400, look(-3, -57.8, 3.5, 0, -59, -1), look(-1, -57.8, 3.5, 2, -59, -1));
+        this.add(form);
+    }
+
     /** The panels of traffic and fights. */
     private void features(String language)
     {
@@ -1065,6 +1302,18 @@ public class Demo extends Script
         this.scene(only, "accident", this::createAccident, 170, 370);
         this.scene(only, "chase", this::createChase, 25, 165);
         this.scene(only, "arrest", this::createArrest, 110, 290);
+        this.scene(only, "roundup", () -> this.createRoundup("roundup", true), 20, 200);
+        this.scene(only, "roundup_street", () -> this.createRoundup("roundup_street", false), 25, 205);
+        this.scene(only, "spread", () -> this.createSpread("spread", true), 40, 340);
+        this.scene(only, "heap", () -> this.createSpread("heap", false), 60, 240);
+        this.scene(only, "raid", this::createRaid, 110, 510);
+        this.scene(only, "fear", () -> this.createFear("fear", false), 60, 300);
+        this.scene(only, "fear_all", () -> this.createFear("fear_all", true), 60, 300);
+        this.scene(only, "doors", this::createDoors, 70, 370);
+        this.scene(only, "indoors", this::createIndoors, 80, 480);
+
+        if (only.contains("own")) this.scene(only, "own", this::createOwn, 80, 180);
+        this.scene(only, "shops", this::createShops, 100, 300);
         this.sky("weather rain", "time set 4000");
         this.scene(only, "rain", this::createRain, 120, 270);
         this.sky("weather clear", "time set 15500");
@@ -1077,6 +1326,14 @@ public class Demo extends Script
         this.scene(only, "crossroads", this::createCrossroads, 100, 400);
 
         if (Boolean.getBoolean("bbscrowd.stills")) return;
+
+        if (only.isEmpty() || only.contains("news"))
+        {
+            this.news("vi_vn");
+            this.news("en_us");
+        }
+
+        if (!only.isEmpty() && !only.contains("panels")) return;
 
         this.features("vi_vn");
 
