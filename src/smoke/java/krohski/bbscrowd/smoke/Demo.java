@@ -1139,7 +1139,7 @@ public class Demo extends Script
 
             if (form == brawl)
             {
-                this.then(1, () -> this.palette.editor.editor.panels.get(0).options.scroll.setScroll(100000));
+                this.then(1, () -> ((UIFormPanel) this.palette.editor.editor.panels.get(0)).options.scroll.setScroll(100000));
                 this.then(20, () -> shot("new_police_" + language));
             }
 
