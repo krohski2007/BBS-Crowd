@@ -53,14 +53,34 @@ public final class TrafficSimulation implements Act<TrafficInput>
         }
     }
 
-    private record State(List<TrafficCar> cars, int[] holders, int[] since)
+    private record State(List<TrafficCar> cars, int[] holders, int[] since, List<CrowdAgent> people)
     {}
 
-    /** Someone on the road: how far along the route, how far to the side, and where that is going to be */
-    private record Person(double at, double side, double next)
+    /** Someone on the road, or a wreck: how far along the route, how far to the side, where that is going to be, and its size */
+    private record Person(double at, double side, double next, double length, double width)
     {}
+
+    /**
+     * Stripes to cross a road on.
+     *
+     * @param dirX the way the route goes, together with {@code dirZ}
+     * @param entry the way someone drives who has to stop in front of it; 0 for both
+     * @param crossing the crossing it belongs to, or -1 when it's on its own
+     * @param lit whether it has a light
+     */
+    public record Zebra(int route, double at, double x, double y, double z, double dirX, double dirZ, int entry, int crossing, boolean lit)
+    {}
+
+    /** How long cars wait for people without a light, in ticks */
+    private static final int PATIENCE = 80;
+
+    /** Half of how wide the stripes are, and how far in front of them cars stop */
+    public static final double STRIPES = 1.4D;
+    public static final double STOP_LINE = 1D;
 
     public List<TrafficCar> cars = new ArrayList<>();
+    public final TrafficStops stops = new TrafficStops();
+    public final List<Zebra> zebras = new ArrayList<>();
 
     /** Which route may use a crossing, or -1, and since when */
     private int[] holders = new int[0];
@@ -74,8 +94,7 @@ public final class TrafficSimulation implements Act<TrafficInput>
     private Ground ground;
     private int tick;
 
-    private List<Obstacle> obstacles = List.of();
-    private List<CrowdArea> areas = List.of();
+    private Surroundings surroundings = Surroundings.NONE;
 
     private List<Crossing> crossings = new ArrayList<>();
     private double[] crossingKey = new double[0];
@@ -90,14 +109,13 @@ public final class TrafficSimulation implements Act<TrafficInput>
     }
 
     @Override
-    public void meet(List<Obstacle> obstacles, List<CrowdArea> areas)
+    public void meet(Surroundings surroundings)
     {
-        this.obstacles = obstacles;
-        this.areas = areas;
+        this.surroundings = surroundings;
     }
 
     @Override
-    public void addObstacles(List<Obstacle> out)
+    public void introduce(Surroundings out)
     {
         for (TrafficCar car : this.cars)
         {
@@ -106,30 +124,49 @@ public final class TrafficSimulation implements Act<TrafficInput>
             TrafficInput.Kind kind = this.getKind(car);
             double yaw = Math.toRadians(car.yaw);
 
-            out.add(new Obstacle(car.x, car.y, car.z, -Math.sin(yaw), Math.cos(yaw), kind.length() / 2D, kind.width() / 2D, car.speed, true));
+            out.obstacles.add(new Obstacle(car.x, car.y, car.z, -Math.sin(yaw), Math.cos(yaw), kind.length() / 2D, kind.width() / 2D, car.speed, true));
+
+            if (car.isWreck() && !car.towed)
+            {
+                /* First they jump back, and then they come to have a look */
+                if (this.tick - car.wreckTick < 25) out.areas.add(new CrowdArea(CrowdArea.DANGER, car.x, car.y, car.z, 1D, 1D, 1D, 0D, 6D, true));
+                else out.areas.add(new CrowdArea(CrowdArea.FOCUS, car.x, car.y + 1D, car.z, 1D, 1D, 1D, 0D, 18D, true));
+            }
         }
+
+        if (this.input == null) return;
+
+        for (Zebra zebra : this.zebras)
+        {
+            out.signals.add(new Signal(zebra.x(), zebra.y(), zebra.z(), -zebra.dirZ(), zebra.dirX(), this.input.getHalfWidth(), STRIPES, this.mayWalk(zebra, this.tick)));
+        }
+
+        this.stops.introduce(out);
     }
 
     @Override
     public void log(int tick)
-    {}
+    {
+        this.stops.log(tick);
+    }
 
     @Override
     public void clear()
     {
         this.cars.clear();
-        this.obstacles = List.of();
-        this.areas = List.of();
+        this.surroundings = Surroundings.NONE;
         this.holders = new int[0];
         this.since = new int[0];
         this.crossingKey = new double[0];
         this.crossings.clear();
+        this.zebras.clear();
+        this.stops.clear();
     }
 
     @Override
     public Object save()
     {
-        return new State(copy(this.cars), this.holders.clone(), this.since.clone());
+        return new State(copy(this.cars), this.holders.clone(), this.since.clone(), CrowdAct.copy(this.stops.people));
     }
 
     @Override
@@ -140,6 +177,7 @@ public final class TrafficSimulation implements Act<TrafficInput>
         this.cars = copy(saved.cars());
         this.holders = saved.holders().clone();
         this.since = saved.since().clone();
+        this.stops.people = CrowdAct.copy(saved.people());
     }
 
     private static List<TrafficCar> copy(List<TrafficCar> cars)
@@ -159,7 +197,10 @@ public final class TrafficSimulation implements Act<TrafficInput>
         this.ground = ground;
         this.tick = 0;
         this.findCrossings();
+        this.findZebras();
         this.resize();
+
+        if (!input.paths.isEmpty()) this.stops.step(0, input, ground, this.cars);
     }
 
     @Override
@@ -169,19 +210,11 @@ public final class TrafficSimulation implements Act<TrafficInput>
         this.ground = ground;
         this.tick = tick;
         this.findCrossings();
+        this.findZebras();
 
         for (TrafficCar car : this.cars)
         {
-            car.prevX = car.x;
-            car.prevY = car.y;
-            car.prevZ = car.z;
-            car.prevYaw = car.yaw;
-            car.prevPitch = car.pitch;
-            car.prevRoll = car.roll;
-            car.prevWay = car.way;
-            car.prevSteer = car.steer;
-            car.prevBrake = car.brake;
-            car.prevFade = car.fade;
+            car.keep();
         }
 
         this.resize();
@@ -190,6 +223,7 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
         this.findPeople();
         this.takeTurns();
+        this.haveAccidents();
 
         double[] wishes = new double[this.cars.size()];
 
@@ -206,6 +240,8 @@ public final class TrafficSimulation implements Act<TrafficInput>
             if (car.hiddenUntil != 0) this.arrive(car);
             else this.drive(car, wishes[i]);
         }
+
+        this.stops.step(tick, input, ground, this.cars);
     }
 
     /* Coming and going */
@@ -223,6 +259,15 @@ public final class TrafficSimulation implements Act<TrafficInput>
             car.index = this.cars.size();
             car.random = CrowdAgent.mix(this.input.seed * 0x9E3779B97F4A7C15L + car.index * 0xD1B54A32D192ED03L + 11L);
             this.roll(car);
+
+            if (this.isAway(car))
+            {
+                car.fade = car.prevFade = 0F;
+                car.hiddenUntil = this.tick + 1 + car.index % 40;
+                this.cars.add(car);
+
+                continue;
+            }
 
             /* Spread over the whole road, as if they had been driving for a while */
             boolean found = false;
@@ -310,12 +355,25 @@ public final class TrafficSimulation implements Act<TrafficInput>
         car.drift = car.random(-1D, 1D) * (this.getKind(car).bike() ? room : Math.min(0.12D, room));
     }
 
+    /** Whether it's one of those that stay in the garage at night. */
+    private boolean isAway(TrafficCar car)
+    {
+        return this.input.night && (CrowdAgent.mix(car.index * 0x9E3779B97F4A7C15L + this.input.seed + 733L) >>> 40) / (double) (1 << 24) >= this.input.nightShare;
+    }
+
     /** Somebody else drives in from the end of the road, as soon as there is room. */
     private void arrive(TrafficCar car)
     {
         car.fade = car.prevFade = 0F;
 
         if (this.tick < car.hiddenUntil) return;
+
+        if (this.isAway(car))
+        {
+            car.hiddenUntil = this.tick + 30;
+
+            return;
+        }
 
         /* Not this lane? Then maybe another one */
         this.pickLane(car);
@@ -342,12 +400,15 @@ public final class TrafficSimulation implements Act<TrafficInput>
         car.speed = speed;
         car.way = 0D;
         car.waiting = 0;
+        car.aside = 0F;
+        this.forget(car);
         this.put(car, true);
     }
 
     private void leave(TrafficCar car)
     {
         car.fade = 0F;
+        this.forget(car);
         car.generation += 1;
         this.roll(car);
         /* One tick longer than it takes, for the last bit of it to go */
@@ -392,7 +453,7 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
     private double getTopSpeed(TrafficCar car)
     {
-        return Math.max(0D, this.input.speed * car.pace);
+        return Math.max(0D, this.input.speed * car.pace * (this.input.rain ? 0.78D : 1D));
     }
 
     /** To the right of the way the route goes. */
@@ -401,25 +462,20 @@ public final class TrafficSimulation implements Act<TrafficInput>
         int lanes = Math.max(1, this.input.lanes);
         int lane = Math.min(car.lane, lanes - 1);
 
-        if (this.input.oneWay) return (lane - (lanes - 1) / 2D) * this.input.laneWidth + car.drift;
+        /* Over to the edge for those with a siren */
+        double aside = car.aside * (Math.max(0D, this.input.laneWidth - this.getKind(car).width()) / 2D + 0.7D);
 
-        double offset = (lane + 0.5D) * this.input.laneWidth + car.drift;
+        if (this.input.oneWay)
+        {
+            double middle = (lane - (lanes - 1) / 2D) * this.input.laneWidth;
+
+            return middle + car.drift * (1D - car.aside) + aside * (middle < 0D ? -1D : 1D);
+        }
+
+        double offset = (lane + 0.5D) * this.input.laneWidth + car.drift * (1D - car.aside) + aside;
 
         /* Those who come the other way have their right on the other side */
         return offset * car.direction * (this.input.keepLeft ? -1D : 1D);
-    }
-
-    /** A place along a route, which goes straight on past its ends. */
-    private static void sampleBeyond(CrowdPath path, double at, double[] out)
-    {
-        path.sample(at, out);
-
-        if (path.closed) return;
-
-        double over = at < 0D ? at : at > path.getLength() ? at - path.getLength() : 0D;
-
-        out[0] += out[3] * over;
-        out[2] += out[4] * over;
     }
 
     /** How fast the corner at this place can be taken, in blocks per second. */
@@ -427,8 +483,8 @@ public final class TrafficSimulation implements Act<TrafficInput>
     {
         CrowdPath path = this.getPath(car);
 
-        sampleBeyond(path, at - 1.6D, this.sample);
-        sampleBeyond(path, at + 1.6D, this.other);
+        Driving.sampleBeyond(path, at - 1.6D, this.sample);
+        Driving.sampleBeyond(path, at + 1.6D, this.other);
 
         double turn = Math.abs(Math.atan2(this.sample[3] * this.other[4] - this.sample[4] * this.other[3], this.sample[3] * this.other[3] + this.sample[4] * this.other[4]));
 
@@ -453,7 +509,7 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
         for (TrafficCar other : this.cars)
         {
-            if (other == car || other.hiddenUntil != 0 || !this.isSameLane(car, other)) continue;
+            if (other == car || other.hiddenUntil != 0 || other.isWreck() || !this.isSameLane(car, other)) continue;
 
             double distance = (other.distance - car.distance) * car.direction;
 
@@ -490,7 +546,13 @@ public final class TrafficSimulation implements Act<TrafficInput>
         double half = this.getKind(car).length() / 2D;
         CrowdPath path = this.getPath(car);
 
+        if (car.isWreck()) return 0D;
         if (this.input.stop) return Math.max(-BRAKING * 1.6D, -speed * 20D);
+
+        /* Looks at the phone, or whatever it is that keeps it from braking */
+        if (car.rams) return 0D;
+
+        if (this.isPassed(car)) top *= 0.3D;
 
         /* Corners: slow enough in time */
         double look = Math.min(40D, speed * speed / (2D * BRAKING * 0.6D) + 3D);
@@ -507,7 +569,7 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
         /* People on the road */
         double side = this.getOffset(car);
-        double reach = this.getKind(car).width() / 2D + 0.45D;
+        double reach = this.getKind(car).width() / 2D + 0.15D;
 
         for (Person person : this.people.get(car.route))
         {
@@ -515,10 +577,10 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
             if (path.closed && ahead < 0D) ahead += path.getLength();
 
-            ahead -= half;
+            ahead -= half + person.length();
 
-            if (ahead < -half || ahead > 30D) continue;
-            if (Math.abs(person.side() - side) > reach && Math.abs(person.next() - side) > reach) continue;
+            if (ahead < -half - person.length() || ahead > 30D) continue;
+            if (Math.abs(person.side() - side) > reach + person.width() && Math.abs(person.next() - side) > reach + person.width()) continue;
 
             result = Math.min(result, follow(speed, top, Math.max(0.05D, ahead), 0D, 1.3D));
         }
@@ -532,13 +594,16 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
             double line = this.getLine(crossing, car);
 
-            if (line < -0.2D || line > 40D || this.mayPass(i, car, line, speed)) continue;
+            if (this.input.lights || line < -0.2D || line > 40D || this.mayPass(i, car, line, speed)) continue;
 
             result = Math.min(result, follow(speed, top, Math.max(0.05D, line), 0D, 0.8D));
         }
 
+        result = Math.min(result, this.mindStripes(car, speed, top));
+        result = Math.min(result, this.letPeopleOff(car, speed, top));
+
         /* Nobody drives into an explosion */
-        for (List<CrowdArea> areas : List.of(this.input.areas, this.areas))
+        for (List<CrowdArea> areas : List.of(this.input.areas, this.surroundings.areas))
         {
             for (CrowdArea area : areas)
             {
@@ -557,6 +622,476 @@ public final class TrafficSimulation implements Act<TrafficInput>
         }
 
         return result;
+    }
+
+    /* Lights, stripes and stops */
+
+    public TrafficInput getInput()
+    {
+        return this.input;
+    }
+
+    /** The height of the floor, for whatever stands next to the road. */
+    public double findFloor(double x, double y, double z)
+    {
+        double floor = this.ground == null ? Double.NaN : this.ground.find(x, y, z);
+
+        return Double.isNaN(floor) || Math.abs(floor - y) > 4D ? y : floor;
+    }
+
+    /** Where the stripes are: around crossings with lights, and wherever somebody has put them. */
+    private void findZebras()
+    {
+        this.zebras.clear();
+
+        if (this.input.lights)
+        {
+            for (int i = 0; i < this.crossings.size(); i++)
+            {
+                Crossing crossing = this.crossings.get(i);
+
+                for (int route : new int[] {crossing.a, crossing.b})
+                {
+                    this.addZebra(route, crossing.from(route) - STRIPES - 0.3D, 1, i, true);
+                    this.addZebra(route, crossing.to(route) + STRIPES + 0.3D, -1, i, true);
+                }
+            }
+        }
+
+        for (TrafficInput.Spot spot : this.input.spots)
+        {
+            if (spot.type() == TrafficInput.CROSSWALK && spot.active() && spot.route() < this.input.paths.size()) this.addZebra(spot.route(), spot.at(), 0, -1, spot.option());
+        }
+    }
+
+    private void addZebra(int route, double at, int entry, int crossing, boolean lit)
+    {
+        CrowdPath path = this.input.paths.get(route);
+
+        if (!path.closed && (at < STRIPES || at > path.getLength() - STRIPES)) return;
+
+        path.sample(at, this.sample);
+        this.zebras.add(new Zebra(route, path.wrap(at), this.sample[0], this.sample[1], this.sample[2], this.sample[3], this.sample[4], entry, crossing, lit));
+    }
+
+    /** The light for those who drive: one of those in {@link Lights}, or -1 when there is none. */
+    public int getLight(Zebra zebra, int tick)
+    {
+        if (!zebra.lit()) return -1;
+        if (zebra.crossing() < 0) return Lights.getSingle(tick, this.input.greenTicks);
+        if (zebra.crossing() >= this.crossings.size()) return Lights.GREEN;
+
+        return Lights.get(tick, this.input.greenTicks, this.crossings.get(zebra.crossing()).a == zebra.route());
+    }
+
+    public boolean mayWalk(Zebra zebra, int tick)
+    {
+        if (!zebra.lit()) return this.isSafe(zebra);
+        if (zebra.crossing() < 0) return Lights.mayWalkSingle(tick, this.input.greenTicks);
+
+        return zebra.crossing() < this.crossings.size() && Lights.mayWalk(tick, this.input.greenTicks, this.crossings.get(zebra.crossing()).a == zebra.route());
+    }
+
+    /** From the front of the car to where it has to stop. */
+    private double getStopLine(Zebra zebra, TrafficCar car)
+    {
+        CrowdPath path = this.getPath(car);
+        double line = (zebra.at() - car.distance) * car.direction;
+
+        if (path.closed && line < -path.getLength() / 2D) line += path.getLength();
+
+        return line - STRIPES - STOP_LINE - this.getKind(car).length() / 2D;
+    }
+
+    /** No light: only when everyone who comes has stopped, or is far enough away to do that. */
+    private boolean isSafe(Zebra zebra)
+    {
+        for (TrafficCar car : this.cars)
+        {
+            if (car.hiddenUntil != 0 || car.route != zebra.route() || car.isWreck()) continue;
+
+            double line = this.getStopLine(zebra, car);
+
+            /* It has been waiting for long enough, so now it's its turn */
+            if ((car.waiting > PATIENCE - 10 || this.tick < car.goUntil) && line > -STRIPES * 2D - this.getKind(car).length() && line < 1.5D) return false;
+            if (car.speed < 0.03D) continue;
+
+            double speed = car.speed * 20D;
+
+            if (line > -this.getKind(car).length() - STRIPES * 2D - STOP_LINE && line < speed * speed / 6D + speed * 0.3D) return false;
+        }
+
+        return true;
+    }
+
+    /** Whether somebody wants to cross there, or is at it. */
+    private boolean isUsed(Zebra zebra, boolean waiting)
+    {
+        double half = this.input.getHalfWidth();
+
+        for (List<Obstacle> obstacles : List.of(this.surroundings.obstacles, this.input.obstacles))
+        {
+            for (Obstacle other : obstacles)
+            {
+                if (other.vehicle()) continue;
+
+                double dx = other.x() - zebra.x();
+                double dz = other.z() - zebra.z();
+                double along = Math.abs(dx * zebra.dirX() + dz * zebra.dirZ());
+                double across = Math.abs(dx * -zebra.dirZ() + dz * zebra.dirX());
+
+                if (along < STRIPES + 0.8D && across < half + (waiting ? 2D : 0.1D) && Math.abs(other.y() - zebra.y()) < 3D) return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Red lights, and people at the stripes. */
+    private double mindStripes(TrafficCar car, double speed, double top)
+    {
+        double result = Double.MAX_VALUE;
+
+        for (Zebra zebra : this.zebras)
+        {
+            if (zebra.route() != car.route || zebra.entry() != 0 && zebra.entry() != car.direction) continue;
+
+            double line = this.getStopLine(zebra, car);
+
+            if (line < -0.7D || line > 45D) continue;
+
+            boolean stops;
+
+            if (!zebra.lit())
+            {
+                boolean committed = line < speed * speed / (EMERGENCY * 0.9D);
+
+                /* It has let enough people go first */
+                if (car.waiting >= PATIENCE && !this.isUsed(zebra, false)) car.goUntil = this.tick + 70;
+
+                stops = this.tick >= car.goUntil && this.isUsed(zebra, car.waiting < PATIENCE) && (!committed || speed < 0.5D) || this.tick < car.goUntil && speed < 0.5D && this.isUsed(zebra, false);
+            }
+            else
+            {
+                int light = this.getLight(zebra, this.tick);
+
+                stops = light == Lights.RED || light == Lights.YELLOW && line > speed * speed / (BRAKING * 1.7D);
+
+                if (!stops && zebra.crossing() >= 0) stops = !this.isCleared(this.crossings.get(zebra.crossing()), car, line);
+            }
+
+            if (stops) result = Math.min(result, follow(speed, top, Math.max(0.05D, line), 0D, 0.35D));
+        }
+
+        return result;
+    }
+
+    /** Green alone isn't enough: the others have to be gone, and there has to be a way out again. */
+    private boolean isCleared(Crossing crossing, TrafficCar car, double line)
+    {
+        double speed = car.speed * 20D;
+
+        if (speed > 1D && line < speed * speed / (EMERGENCY * 0.8D)) return true;
+
+        for (TrafficCar other : this.cars)
+        {
+            if (other.route != car.route && this.isOn(crossing, other)) return false;
+        }
+
+        TrafficCar leader = this.getLeader(car);
+
+        if (leader != null && leader.speed < 0.05D)
+        {
+            double size = crossing.to(car.route) - crossing.from(car.route) + STRIPES * 4D + STOP_LINE + 0.6D;
+
+            return this.getGap(car, leader) > line + size + this.getKind(car).length() || this.getGap(car, leader) < line;
+        }
+
+        return true;
+    }
+
+    private boolean isOnSide(TrafficCar car, TrafficInput.Spot spot)
+    {
+        return this.input.oneWay || this.getOffset(car) * spot.side() >= 0D;
+    }
+
+    /** Stop where people wait, for as long as it takes them. */
+    private double letPeopleOff(TrafficCar car, double speed, double top)
+    {
+        if (car.dwellUntil != 0)
+        {
+            if (this.tick < car.dwellUntil) return Math.max(-BRAKING, -speed * 20D);
+
+            car.dwellUntil = 0;
+        }
+
+        double result = Double.MAX_VALUE;
+        int carries = this.getKind(car).carries();
+
+        if (carries == TrafficInput.NOBODY || car.fade < 1F) return result;
+
+        for (int i = 0; i < this.input.spots.size(); i++)
+        {
+            TrafficInput.Spot spot = this.input.spots.get(i);
+
+            if (spot.type() != TrafficInput.STOP || spot.route() != car.route || !this.isOnSide(car, spot)) continue;
+
+            double line = (spot.at() - car.distance) * car.direction;
+
+            if (this.getPath(car).closed && line < -this.getPath(car).getLength() / 2D) line += this.getPath(car).getLength();
+
+            if (car.served == i + 1)
+            {
+                if (Math.abs(line) > 16D) car.served = 0;
+
+                continue;
+            }
+
+            if (!spot.active() || line < -0.8D || line > 45D || carries == TrafficInput.SOMEONE && !(spot.option() && car.getTrait(17) < 0.45D)) continue;
+            if (line < speed * speed / (EMERGENCY * 0.8D) - 0.3D && speed > 1D) continue;
+
+            result = Math.min(result, follow(speed, top, Math.max(0.05D, line + 0.25D), 0D, 0.25D));
+
+            if (line < 0.9D && speed < 0.4D)
+            {
+                car.served = i + 1;
+                car.dwellFrom = this.tick;
+                car.dwellUntil = this.tick + Math.max(20, spot.ticks());
+            }
+        }
+
+        return result;
+    }
+
+    /** Whether someone with a siren is right behind it, or comes the other way. */
+    private boolean isPassed(TrafficCar car)
+    {
+        boolean passed = false;
+        double yaw = Math.toRadians(car.yaw);
+
+        for (List<Obstacle> obstacles : List.of(this.surroundings.obstacles, this.input.obstacles))
+        {
+            for (Obstacle other : obstacles)
+            {
+                if (!other.siren() || other.speed() < 0.05D) continue;
+
+                double dx = other.x() - car.x;
+                double dz = other.z() - car.z;
+                double along = dx * -Math.sin(yaw) + dz * Math.cos(yaw);
+                double across = dx * Math.cos(yaw) + dz * Math.sin(yaw);
+                double same = other.dirX() * -Math.sin(yaw) + other.dirZ() * Math.cos(yaw);
+                /* Until it's past, which it is on the other end when it comes the other way */
+                boolean near = same > 0D ? along > -34D && along < 7D : along < 34D && along > -7D;
+
+                if (near && Math.abs(across) < this.input.getHalfWidth() * 2D + 2D && Math.abs(same) > 0.5D) passed = true;
+            }
+        }
+
+        car.aside += ((passed ? 1F : 0F) - car.aside) * 0.07F;
+
+        if (car.aside < 0.002F) car.aside = 0F;
+
+        return passed;
+    }
+
+    /* Accidents */
+
+    private void forget(TrafficCar car)
+    {
+        car.crash = 0;
+        car.rams = false;
+        car.wreckTick = 0;
+        car.towed = false;
+        car.slideX = car.slideZ = 0D;
+        car.spin = 0F;
+        car.served = 0;
+        car.dwellUntil = 0;
+        car.goUntil = 0;
+    }
+
+    private double getAhead(TrafficCar car, double at)
+    {
+        CrowdPath path = this.getPath(car);
+        double ahead = (at - car.distance) * car.direction;
+
+        if (path.closed && ahead < 0D) ahead += path.getLength();
+
+        return ahead - this.getKind(car).length() / 2D;
+    }
+
+    /** Someone gets it at every spot that is on, and the next one doesn't brake in time. */
+    private void haveAccidents()
+    {
+        for (TrafficCar car : this.cars)
+        {
+            if (car.crash == 0) continue;
+
+            TrafficInput.Spot spot = car.crash <= this.input.spots.size() ? this.input.spots.get(car.crash - 1) : null;
+
+            if (spot != null && spot.type() == TrafficInput.CRASH && spot.active()) continue;
+
+            if (car.isWreck()) car.towed = true;
+            else this.forget(car);
+        }
+
+        for (int i = 0; i < this.input.spots.size(); i++)
+        {
+            TrafficInput.Spot spot = this.input.spots.get(i);
+
+            if (spot.type() != TrafficInput.CRASH || !spot.active()) continue;
+
+            TrafficCar first = null;
+            double best = 200D;
+
+            for (TrafficCar car : this.cars)
+            {
+                if (car.crash == i + 1 && car.hiddenUntil == 0 && !car.rams && !car.towed)
+                {
+                    first = car;
+                    best = -1D;
+                }
+                else if (best >= 0D && car.crash == 0 && car.hiddenUntil == 0 && car.route == spot.route() && car.speed > 0.08D && car.dwellUntil == 0 && this.isOnSide(car, spot))
+                {
+                    double ahead = this.getAhead(car, spot.at());
+
+                    if (ahead > 0.5D && ahead / car.speed < best)
+                    {
+                        best = ahead / car.speed;
+                        first = car;
+                    }
+                }
+            }
+
+            if (first == null || first.isWreck()) continue;
+
+            first.crash = i + 1;
+
+            double ahead = this.getAhead(first, spot.at());
+
+            if (ahead > 0.4D && ahead < 60D && first.speed > 0.02D) continue;
+
+            /* Bang */
+            TrafficCar next = null;
+            double closest = 22D;
+
+            for (TrafficCar car : this.cars)
+            {
+                if (car == first || car.hiddenUntil != 0 || car.isWreck() || car.speed < 0.06D || !this.isSameLane(car, first)) continue;
+
+                double gap = this.getGap(car, first);
+
+                if (gap >= 0D && gap < closest)
+                {
+                    closest = gap;
+                    next = car;
+                }
+            }
+
+            if (next != null)
+            {
+                next.crash = i + 1;
+                next.rams = true;
+            }
+
+            double sign = first.getTrait(31) < 0.5D ? -1D : 1D;
+
+            this.wreck(first, first.speed, (float) (sign * (4D + first.getTrait(32) * 6D)), sign * 0.25D);
+        }
+
+        /* Those who hit something, on purpose or because it slides into them */
+        for (TrafficCar car : this.cars)
+        {
+            if (car.hiddenUntil != 0 || car.isWreck()) continue;
+
+            for (TrafficCar other : this.cars)
+            {
+                if (!other.isWreck() || other.towed || other.fade < 0.9F) continue;
+
+                boolean slides = Math.hypot(other.slideX, other.slideZ) > 0.03D;
+
+                if (!car.rams && !slides || !this.touch(car, other, 0.02D)) continue;
+
+                double yaw = Math.toRadians(car.yaw);
+                double sign = other.spin < 0F ? 1D : -1D;
+
+                /* What one of them loses, the other one gets */
+                other.slideX += -Math.sin(yaw) * car.speed * 0.45D;
+                other.slideZ += Math.cos(yaw) * car.speed * 0.45D;
+                other.spin += (float) (-sign * car.speed * 14D);
+                car.crash = other.crash;
+                this.wreck(car, car.speed * 0.4D, (float) (sign * car.speed * 9D), sign * 0.1D);
+
+                break;
+            }
+
+            if (car.rams && car.speed < 0.02D) car.rams = false;
+        }
+    }
+
+    private boolean touch(TrafficCar a, TrafficCar b, double margin)
+    {
+        TrafficInput.Kind ka = this.getKind(a);
+        TrafficInput.Kind kb = this.getKind(b);
+
+        return Driving.touch(a, ka.length(), ka.width(), b, kb.length(), kb.width(), margin);
+    }
+
+    /** @param aside how much of its speed it goes off to the side with */
+    private void wreck(TrafficCar car, double speed, float spin, double aside)
+    {
+        double yaw = Math.toRadians(car.yaw);
+
+        car.wreckTick = Math.max(1, this.tick);
+        car.rams = false;
+        car.dwellUntil = 0;
+        car.slideX = (-Math.sin(yaw) + Math.cos(yaw) * aside) * speed;
+        car.slideZ = (Math.cos(yaw) + Math.sin(yaw) * aside) * speed;
+        car.spin = spin;
+        car.speed = 0D;
+    }
+
+    /** Slides on until it lies still. */
+    private void slide(TrafficCar car)
+    {
+        double speed = Math.hypot(car.slideX, car.slideZ);
+        CrowdPath path = this.getPath(car);
+
+        car.x += car.slideX;
+        car.z += car.slideZ;
+        car.way += speed * 0.3D;
+        car.yaw += car.spin;
+        car.slideX *= 0.89D;
+        car.slideZ *= 0.89D;
+        car.spin *= 0.89F;
+
+        if (speed < 0.004D) car.slideX = car.slideZ = 0D;
+        if (Math.abs(car.spin) < 0.05F) car.spin = 0F;
+
+        car.distance = path.project(car.x, car.z);
+        path.sample(car.distance, this.sample);
+
+        double floor = Driving.getFloor(this.ground, car.x, car.y, car.z, this.ground == Ground.FLAT ? car.y : this.sample[1]);
+
+        car.y += Math.max(-0.3D, Math.min(0.3D, floor - car.y)) * 0.5D;
+
+        /* It jumps when it's hit, and stays down on one side */
+        double jolt = Math.max(0D, 1D - (this.tick - car.wreckTick) / 9D);
+
+        car.pitch += (float) ((-jolt * 5D + (car.getTrait(33) < 0.5D ? -1.6D : 0.8D)) - car.pitch) * 0.4F;
+        car.roll += (float) ((car.spin * 0.7D + (car.getTrait(34) - 0.5D) * 5D) - car.roll) * 0.3F;
+        car.steer += (float) ((car.getTrait(35) - 0.5D) * 50D - car.steer) * 0.3F;
+        car.brake = this.tick / 8 % 2 == 0 ? 1F : 0F;
+
+        if (car.towed)
+        {
+            car.fade = Math.max(0F, car.fade - 1F / Math.max(1, this.input.fadeTicks));
+
+            if (car.fade <= 0F) this.leave(car);
+        }
+        else
+        {
+            car.fade = Math.min(1F, car.fade + 0.1F);
+        }
     }
 
     /* Crossings */
@@ -836,7 +1371,7 @@ public final class TrafficSimulation implements Act<TrafficInput>
             List<Person> list = new ArrayList<>();
             double reach = this.input.getHalfWidth() + 1.5D;
 
-            for (List<Obstacle> obstacles : List.of(this.obstacles, this.input.obstacles))
+            for (List<Obstacle> obstacles : List.of(this.surroundings.obstacles, this.input.obstacles))
             {
                 for (Obstacle obstacle : obstacles)
                 {
@@ -849,11 +1384,37 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
                     if (Math.hypot(dx, dz) > reach || Math.abs(obstacle.y() - this.sample[1]) > 4D) continue;
 
+                    /* Those with a siren go past, so only the ones that cross are in the way */
+                    if (obstacle.siren() && Math.abs(obstacle.dirX() * this.sample[3] + obstacle.dirZ() * this.sample[4]) > 0.6D) continue;
+
                     double side = dx * -this.sample[4] + dz * this.sample[3];
                     double going = (obstacle.dirX() * -this.sample[4] + obstacle.dirZ() * this.sample[3]) * obstacle.speed();
 
-                    list.add(new Person(at, side, side + going * 14D));
+                    list.add(new Person(at, side, side + going * 14D, obstacle.vehicle() ? obstacle.halfWidth() : 0D, obstacle.vehicle() ? obstacle.halfLength() : 0.3D));
                 }
+            }
+
+            /* Wrecks take up more than their lane */
+            for (TrafficCar car : this.cars)
+            {
+                if (!car.isWreck() || car.hiddenUntil != 0) continue;
+
+                double at = path.project(car.x, car.z);
+
+                path.sample(at, this.sample);
+
+                double dx = car.x - this.sample[0];
+                double dz = car.z - this.sample[2];
+                double yaw = Math.toRadians(car.yaw);
+                double length = this.getKind(car).length() / 2D;
+                double width = this.getKind(car).width() / 2D;
+                double along = Math.abs(-Math.sin(yaw) * this.sample[3] + Math.cos(yaw) * this.sample[4]);
+                double across = Math.sqrt(Math.max(0D, 1D - along * along));
+                double side = dx * -this.sample[4] + dz * this.sample[3];
+
+                if (Math.hypot(dx, dz) > reach + length) continue;
+
+                list.add(new Person(at, side, side, length * along + width * across + 0.3D, length * across + width * along));
             }
 
             this.people.add(list);
@@ -869,6 +1430,13 @@ public final class TrafficSimulation implements Act<TrafficInput>
 
     private void drive(TrafficCar car, double acceleration)
     {
+        if (car.isWreck())
+        {
+            this.slide(car);
+
+            return;
+        }
+
         double before = car.speed;
 
         car.speed = Math.max(0D, car.speed + acceleration / 400D);
@@ -917,88 +1485,10 @@ public final class TrafficSimulation implements Act<TrafficInput>
         car.fade = fade;
     }
 
-    /** Put it on the road where it has got to, on all of its wheels. */
     private void put(TrafficCar car, boolean fresh)
     {
-        CrowdPath path = this.getPath(car);
         TrafficInput.Kind kind = this.getKind(car);
-        double axle = kind.length() * 0.31D;
-        double side = this.getOffset(car);
 
-        this.getPlace(path, car.distance + axle * car.direction, side, this.place);
-
-        double frontX = this.place[0];
-        double frontZ = this.place[2];
-        double front = this.place[1];
-
-        this.getPlace(path, car.distance - axle * car.direction, side, this.place);
-
-        double backX = this.place[0];
-        double backZ = this.place[2];
-        double back = this.place[1];
-
-        front = this.getFloor(frontX, fresh ? front : car.frontY, frontZ, front);
-        back = this.getFloor(backX, fresh ? back : car.backY, backZ, back);
-
-        car.frontY = fresh ? front : car.frontY + Math.max(-0.35D, Math.min(0.35D, front - car.frontY)) * 0.6D;
-        car.backY = fresh ? back : car.backY + Math.max(-0.35D, Math.min(0.35D, back - car.backY)) * 0.6D;
-
-        float yaw = (float) Math.toDegrees(Math.atan2(-(frontX - backX), frontZ - backZ));
-
-        car.x = (frontX + backX) / 2D;
-        car.y = (car.frontY + car.backY) / 2D;
-        car.z = (frontZ + backZ) / 2D;
-        car.pitch = (float) Math.toDegrees(Math.atan2(car.frontY - car.backY, axle * 2D));
-
-        /* How sharp the corner is, looking a bit further than the front wheels */
-        sampleBeyond(path, car.distance + (axle + 1.2D) * car.direction, this.sample);
-
-        double ahead = Math.toDegrees(Math.atan2(-this.sample[3] * car.direction, this.sample[4] * car.direction));
-        float turn = (float) Math.max(-32D, Math.min(32D, wrap(ahead - yaw) * 1.5D));
-        double rate = fresh ? 0D : Math.toRadians(wrap(yaw - car.yaw)) * 20D;
-        double force = rate * car.speed * 20D;
-        float roll = (float) (kind.bike() ? Math.toDegrees(Math.atan2(force, 9.8D)) * 1.1D : -force * 0.7D);
-
-        car.steer += (turn - car.steer) * (fresh ? 1F : 0.3F);
-        car.roll += (Math.max(-38F, Math.min(38F, roll)) - car.roll) * 0.25F;
-        /* Kept from jumping from one end of the circle to the other, as it is blended with the last one */
-        car.yaw = fresh ? yaw : car.yaw + (float) wrap(yaw - car.yaw);
-
-        if (fresh)
-        {
-            car.prevX = car.x;
-            car.prevY = car.y;
-            car.prevZ = car.z;
-            car.prevYaw = car.yaw;
-            car.prevPitch = car.pitch;
-            car.prevRoll = car.roll = 0F;
-            car.prevSteer = car.steer;
-            car.prevWay = car.way;
-        }
-    }
-
-    private void getPlace(CrowdPath path, double at, double side, double[] out)
-    {
-        sampleBeyond(path, path.closed ? path.wrap(at) : at, out);
-
-        out[0] += -out[4] * side;
-        out[2] += out[3] * side;
-    }
-
-    private double getFloor(double x, double from, double z, double fallback)
-    {
-        if (this.ground == Ground.FLAT) return fallback;
-
-        /* What the route says counts when the road goes over or under something */
-        double floor = this.ground.find(x, Math.abs(from - fallback) > 2.5D ? fallback : from, z);
-
-        return Double.isNaN(floor) || Math.abs(floor - fallback) > 4D ? fallback : floor;
-    }
-
-    private static double wrap(double angle)
-    {
-        angle = (angle + 180D) % 360D;
-
-        return angle < 0D ? angle + 180D : angle - 180D;
+        Driving.place(car, this.getPath(car), this.getOffset(car), kind.length(), kind.bike(), this.ground, fresh, this.place);
     }
 }

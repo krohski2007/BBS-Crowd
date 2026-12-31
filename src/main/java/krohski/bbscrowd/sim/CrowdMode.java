@@ -9,9 +9,13 @@ public enum CrowdMode
 
     /* Fighting. What these look like depends on the weapon */
     READY("ready", false), STEP("step", true), CHARGE("charge", true), CHEER("cheer", false), CROUCH("crouch", false), AIM("aim", false), FIRE("fire", false),
-    ATTACK("attack", false, true), SHOOT("shoot", false, true), BLOCK("block", false, true), DODGE("dodge", false, true), HURT("hurt", false, true), FALL("fall", false, true), RISE("rise", false, true);
+    ATTACK("attack", false, true), SHOOT("shoot", false, true), BLOCK("block", false, true), DODGE("dodge", false, true), HURT("hurt", false, true), FALL("fall", false, true), RISE("rise", false, true),
+
+    /** Hands up */
+    SURRENDER("surrender", false);
 
     public static final List<CrowdMode> PEOPLE = List.of(IDLE, WALK, RUN, TALK, PANIC, WATCH, REACT, STROLL);
+    public static final List<CrowdMode> CHASERS = List.of(IDLE, RUN, PANIC, READY, AIM, SURRENDER);
     public static final List<CrowdMode> FIGHTERS = List.of(IDLE, READY, STEP, CHARGE, ATTACK, BLOCK, DODGE, HURT, FALL, RISE, CHEER, SHOOT, CROUCH, AIM, FIRE);
 
     /** The key its animation is stored under. */

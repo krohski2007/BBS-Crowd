@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Everything the simulation is told for one tick. Distances are in blocks, speeds in blocks per second. */
-public class CrowdInput
+public class CrowdInput extends StageInput
 {
     /** Follow the routes, or wander when there are none */
     public static final int WALK = 0;
@@ -91,6 +91,19 @@ public class CrowdInput
     public double walkers = 0.3D;
     public double aloneChance = 0.2D;
 
+    /* The ones it's all about */
+    public boolean starLook = true;
+    /** Everyone comes and surrounds them, or runs away from them */
+    public boolean starFollow;
+    public boolean starFlee;
+    /** From how far away they are noticed */
+    public double starRange = 12D;
+
+    /** How many have an umbrella with them when it rains, from 0 to 1 */
+    public double umbrellas = 0.55D;
+    /** How many are still around at night, from 0 to 1 */
+    public double nightShare = 0.4D;
+
     /** The crowd's own position, and how far around it NPCs are when no area says otherwise */
     public double x;
     public double y;
@@ -99,8 +112,9 @@ public class CrowdInput
 
     public final List<CrowdPath> paths = new ArrayList<>();
     public final List<CrowdArea> areas = new ArrayList<>();
-    /** Cars and fighters around, see {@link Act#meet} */
+    /** Cars and fighters around, and where to cross the road, see {@link Act#meet} */
     public final List<Obstacle> obstacles = new ArrayList<>();
+    public final List<Signal> signals = new ArrayList<>();
     /** Places along the routes to stop at: the route, the distance along it, and the chance */
     public final List<double[]> stops = new ArrayList<>();
 }

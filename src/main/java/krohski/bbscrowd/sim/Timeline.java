@@ -126,35 +126,27 @@ public class Timeline
     {
         if (this.acts.size() < 2) return;
 
-        List<List<Obstacle>> obstacles = new ArrayList<>();
-        List<List<CrowdArea>> areas = new ArrayList<>();
+        List<Surroundings> all = new ArrayList<>();
 
         for (Act<Object> act : this.acts)
         {
-            List<Obstacle> taken = new ArrayList<>();
-            List<CrowdArea> noticed = new ArrayList<>();
+            Surroundings own = new Surroundings();
 
-            act.addObstacles(taken);
-            act.addAreas(noticed);
-            obstacles.add(taken);
-            areas.add(noticed);
+            act.introduce(own);
+            all.add(own);
         }
 
         for (int i = 0; i < this.acts.size(); i++)
         {
-            List<Obstacle> taken = new ArrayList<>();
-            List<CrowdArea> noticed = new ArrayList<>();
+            Surroundings others = new Surroundings();
 
             for (int j = 0; j < this.acts.size(); j++)
             {
                 /* Crowds know each other better than that */
-                if (i == j || isCrowd(this.acts.get(i)) && isCrowd(this.acts.get(j))) continue;
-
-                taken.addAll(obstacles.get(j));
-                noticed.addAll(areas.get(j));
+                if (i != j && !(isCrowd(this.acts.get(i)) && isCrowd(this.acts.get(j)))) others.add(all.get(j));
             }
 
-            this.acts.get(i).meet(taken, noticed);
+            this.acts.get(i).meet(others);
         }
     }
 

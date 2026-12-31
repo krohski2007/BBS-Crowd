@@ -15,6 +15,8 @@ public class Fighter extends CrowdAgent
     /** The number of the one it goes after on the other side, or -1 */
     public int foe = -1;
     public int refoe;
+    /** Goes for the star */
+    public boolean hunts;
     /** Busy with what it's doing until then */
     public int until;
     public int nextAttack;

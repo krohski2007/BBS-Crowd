@@ -19,6 +19,8 @@ public final class CrowdSimulation
     private static final int PANICKING = 3;
     private static final int GOING_HOME = 4;
     private static final int MARCHING = 5;
+    private static final int SURROUNDING = 6;
+    private static final int SHELTERING = 7;
 
     private static final double BODY = 0.3D;
     private static final int MODE_HOLD = 6;
@@ -58,6 +60,8 @@ public final class CrowdSimulation
     private final double[] pair = new double[2];
     private final CrowdSpots spots = new CrowdSpots();
     private final CrowdHall hall = new CrowdHall();
+    private final Wayfinder wayfinder = new Wayfinder();
+    private final double[] corner = new double[2];
 
     private CrowdInput input;
     private Ground ground;
@@ -148,11 +152,13 @@ public final class CrowdSimulation
             agent.prevHeadYaw = agent.headYaw;
             agent.prevHeadPitch = agent.headPitch;
             agent.prevFade = agent.fade;
+            agent.prevCover = agent.cover;
         }
 
         for (CrowdAgent agent : this.agents)
         {
             this.comeAndGo(agent);
+            this.holdUmbrella(agent);
         }
 
         this.prepare(size);
@@ -179,6 +185,9 @@ public final class CrowdSimulation
             if (agent.hiddenUntil != 0) continue;
 
             if (!this.input.obstacles.isEmpty()) this.mind(i, agent);
+            if (!this.input.signals.isEmpty()) this.waitToCross(i, agent);
+
+            for (Star star : this.input.stars) this.makeWay(i, agent, star.x(), star.y(), star.z(), star.velocityX(), star.velocityZ());
 
             this.move(i, agent);
             this.look(i, agent);
@@ -207,6 +216,9 @@ public final class CrowdSimulation
                     this.wishX[i] += dx / distance * push;
                     this.wishZ[i] += dz / distance * push;
                 }
+
+                /* Those who run right through the middle of everything */
+                if (other.speed() > 0.14D) this.makeWay(i, agent, other.x(), other.y(), other.z(), other.dirX() * other.speed(), other.dirZ() * other.speed());
 
                 continue;
             }
@@ -260,6 +272,119 @@ public final class CrowdSimulation
         }
     }
 
+    /** Let someone through who isn't going to walk around anybody. */
+    private void makeWay(int i, CrowdAgent agent, double x, double y, double z, double velocityX, double velocityZ)
+    {
+        double dx = agent.x - x;
+        double dz = agent.z - z;
+        double distance = Math.hypot(dx, dz);
+        double speed = Math.hypot(velocityX, velocityZ);
+
+        if (distance > 1.2D + speed * 22D || Math.abs(agent.y - y) > 2.5D) return;
+
+        double stepX = 0D;
+        double stepZ = 0D;
+
+        if (distance < 0.95D)
+        {
+            double push = (0.95D - distance) * 0.3D;
+
+            stepX = (distance < 0.01D ? 1D : dx / distance) * push;
+            stepZ = (distance < 0.01D ? 0D : dz / distance) * push;
+        }
+
+        if (speed > 0.03D)
+        {
+            double dirX = velocityX / speed;
+            double dirZ = velocityZ / speed;
+            double along = dx * dirX + dz * dirZ;
+            double side = dx * -dirZ + dz * dirX;
+
+            if (along > -0.2D && along < 1D + speed * 20D && Math.abs(side) < 0.95D)
+            {
+                /* To the side it is on already, unless it's right in the middle */
+                double sign = Math.abs(side) < 0.12D ? (CrowdAgent.mix(agent.index + 5L) & 1L) * 2D - 1D : Math.signum(side);
+                double hurry = Math.max(this.input.walkSpeed / 20D, speed * 0.75D) * Math.min(1D, (0.95D - Math.abs(side)) * 2.5D);
+
+                stepX += -dirZ * sign * hurry;
+                stepZ += dirX * sign * hurry;
+
+                /* And not towards it at the same time */
+                double against = this.wishX[i] * dirX + this.wishZ[i] * dirZ;
+
+                if (against < 0D)
+                {
+                    this.wishX[i] -= dirX * against * 0.8D;
+                    this.wishZ[i] -= dirZ * against * 0.8D;
+                }
+            }
+        }
+
+        double step = Math.hypot(stepX, stepZ);
+
+        if (step < 0.004D) return;
+
+        this.exact[i] = false;
+        this.wishX[i] += stepX;
+        this.wishZ[i] += stepZ;
+
+        double wish = Math.hypot(this.wishX[i], this.wishZ[i]);
+        double max = Math.max(this.limit[i], Math.max(this.input.walkSpeed / 20D, speed));
+
+        if (wish > max)
+        {
+            this.wishX[i] *= max / wish;
+            this.wishZ[i] *= max / wish;
+        }
+
+        if (step > 0.03D && !this.wishMode[i].moving)
+        {
+            this.limit[i] = Math.max(0.03D, Math.min(max, wish));
+            this.wishMode[i] = step > this.input.walkSpeed / 20D * 1.6D ? CrowdMode.RUN : CrowdMode.WALK;
+        }
+    }
+
+    /** At the stripes, until it's their turn. */
+    private void waitToCross(int i, CrowdAgent agent)
+    {
+        for (Signal signal : this.input.signals)
+        {
+            double dx = agent.x - signal.x();
+            double dz = agent.z - signal.z();
+            double along = dx * signal.dirX() + dz * signal.dirZ();
+            double side = dx * -signal.dirZ() + dz * signal.dirX();
+
+            if (Math.abs(side) > signal.halfWidth() + 1.5D || Math.abs(along) > signal.halfLength() + 3D || Math.abs(agent.y - signal.y()) > 3D) continue;
+
+            double inward = -(this.wishX[i] * signal.dirX() + this.wishZ[i] * signal.dirZ()) * Math.signum(along);
+            double wish = Math.hypot(this.wishX[i], this.wishZ[i]);
+
+            if (Math.abs(along) <= signal.halfLength())
+            {
+                /* On the road already: get off it before the cars come */
+                if (!signal.walk() && this.wishMode[i] == CrowdMode.WALK && wish > 1.0E-4D)
+                {
+                    this.limit[i] = this.input.runSpeed / 20D * 0.8D * agent.pace;
+                    this.wishX[i] *= this.limit[i] / wish;
+                    this.wishZ[i] *= this.limit[i] / wish;
+                    this.wishMode[i] = CrowdMode.RUN;
+                }
+
+                continue;
+            }
+
+            /* Those who come later stop behind the others */
+            double line = signal.halfLength() + 0.35D + agent.getTrait(7) * 1.5D;
+
+            if (signal.walk() || this.wishMode[i] == CrowdMode.PANIC || Math.abs(along) > line || inward < wish * 0.35D || wish < 1.0E-4D) continue;
+
+            this.wishX[i] = 0D;
+            this.wishZ[i] = 0D;
+            this.wishMode[i] = CrowdMode.IDLE;
+            this.face[i] = getYaw(-signal.dirX() * Math.signum(along), -signal.dirZ() * Math.signum(along));
+        }
+    }
+
     /* Setting up */
 
     private void resize()
@@ -310,6 +435,14 @@ public final class CrowdSimulation
 
             if (agent.friend >= 0) this.join(agent, this.agents.get(agent.friend));
         }
+
+        if (this.isAway(agent))
+        {
+            agent.fade = agent.prevFade = 0F;
+            agent.hiddenUntil = this.tick + 1;
+        }
+
+        if (this.input.rain && this.hasUmbrella(agent)) agent.cover = agent.prevCover = 1F;
 
         return agent;
     }
@@ -457,10 +590,38 @@ public final class CrowdSimulation
 
     /* Coming and going */
 
+    /** Whether it's one of those who stay at home at night. */
+    private boolean isAway(CrowdAgent agent)
+    {
+        return this.input.night && this.input.behavior != CrowdInput.QUEUE && this.input.behavior != CrowdInput.PARADE
+            && (CrowdAgent.mix((agent.index >> 1) * 0x9E3779B97F4A7C15L + this.input.seed + 401L) >>> 40) / (double) (1 << 24) >= this.input.nightShare;
+    }
+
+    private boolean hasUmbrella(CrowdAgent agent)
+    {
+        return this.input.behavior != CrowdInput.PARADE && agent.getTrait(5) < this.input.umbrellas;
+    }
+
+    private void holdUmbrella(CrowdAgent agent)
+    {
+        boolean wanted = this.input.rain && this.hasUmbrella(agent) && !this.isCovered(agent.x, agent.y, agent.z);
+
+        if (wanted ? agent.cover < 1F : agent.cover > 0F) agent.cover = Math.max(0F, Math.min(1F, agent.cover + (wanted ? 0.12F : -0.12F)));
+    }
+
+    private boolean isCovered(double x, double y, double z)
+    {
+        return this.ground.isCovered(x, y, z);
+    }
+
     private void comeAndGo(CrowdAgent agent)
     {
+        boolean away = this.isAway(agent);
+
         if (agent.hiddenUntil != 0)
         {
+            if (away) return;
+
             CrowdAgent friend = agent.friend < 0 || agent.friend >= this.agents.size() ? null : this.agents.get(agent.friend);
 
             /* Friends come together */
@@ -477,6 +638,9 @@ public final class CrowdSimulation
 
         float step = 1F / Math.max(1, this.input.fadeTicks);
 
+        /* Not all of them at once */
+        if (away && !agent.leaving && (this.tick * 7 + agent.index * 31) % 160 < 7) agent.leaving = true;
+
         if (agent.leaving)
         {
             agent.fade = Math.max(0F, agent.fade - step);
@@ -484,6 +648,7 @@ public final class CrowdSimulation
             if (agent.fade <= 0F)
             {
                 agent.leaving = false;
+                agent.way = null;
                 agent.purpose = 0;
                 agent.hasTarget = false;
                 agent.group = 0;
@@ -1105,6 +1270,14 @@ public final class CrowdSimulation
             {
                 this.march(i, agent);
             }
+            else if (this.surround(i, agent))
+            {
+                /* It's them! */
+            }
+            else if (!this.input.gather && this.shelter(i, agent))
+            {
+                /* Out of the rain */
+            }
             else if (!this.input.gather && this.stands(agent) && agent.purpose != GOING_HOME && !this.goHome(i, agent))
             {
                 this.hangOut(i, agent);
@@ -1157,6 +1330,22 @@ public final class CrowdSimulation
     private boolean findDanger(CrowdAgent agent)
     {
         double best = Double.MAX_VALUE;
+
+        if (this.input.starFlee)
+        {
+            for (Star star : this.input.stars)
+            {
+                double distance = Math.hypot(agent.x - star.x(), agent.z - star.z());
+
+                if (distance < this.input.starRange && distance < best && Math.abs(agent.y - star.y()) < 6D)
+                {
+                    best = distance;
+                    agent.fleeX = star.x();
+                    agent.fleeZ = star.z();
+                    agent.flees = true;
+                }
+            }
+        }
 
         for (CrowdArea area : this.input.areas)
         {
@@ -1276,6 +1465,152 @@ public final class CrowdSimulation
         this.chatter(i, agent);
     }
 
+    private Star getStar(double x, double y, double z, double range)
+    {
+        Star found = null;
+
+        for (Star star : this.input.stars)
+        {
+            double distance = Math.hypot(x - star.x(), z - star.z());
+
+            if (distance < range && Math.abs(y - star.y()) < 6D)
+            {
+                range = distance;
+                found = star;
+            }
+        }
+
+        return found;
+    }
+
+    /** Come running to someone famous, and stay around them wherever they go. */
+    private boolean surround(int i, CrowdAgent agent)
+    {
+        /* Those who have come don't give up that easily */
+        Star star = !this.input.starFollow || agent.leaving ? null : this.getStar(agent.x, agent.y, agent.z, this.input.starRange * (agent.purpose == SURROUNDING ? 1.6D : 1D));
+
+        if (star == null)
+        {
+            if (agent.purpose == SURROUNDING) this.backToWork(agent);
+
+            return false;
+        }
+
+        if (agent.purpose != SURROUNDING)
+        {
+            this.leaveGroup(agent);
+            agent.purpose = SURROUNDING;
+            agent.stuck = 0;
+        }
+
+        double dx = agent.x - star.x();
+        double dz = agent.z - star.z();
+        double distance = Math.max(0.01D, Math.hypot(dx, dz));
+        /* The more there are, the further back some of them stand */
+        double place = 2D + Math.sqrt(agent.getTrait(9)) * Math.sqrt(this.agents.size()) * 0.55D;
+
+        if (distance > place + (agent.mode.moving ? 0.15D : 0.8D) && agent.stuck < 12)
+        {
+            boolean runs = distance > place + 2.5D || star.speed() * 20D > this.input.walkSpeed * 0.9D;
+
+            this.goTo(i, agent, star.x() + dx / distance * place, star.z() + dz / distance * place, runs ? Math.max(this.input.runSpeed, star.speed() * 22D) : this.input.walkSpeed, runs ? CrowdMode.RUN : CrowdMode.WALK);
+
+            return true;
+        }
+
+        if (distance > place + 2.5D) agent.stuck = 0;
+
+        this.wishMode[i] = CrowdMode.WATCH;
+        this.face[i] = getYaw(-dx, -dz);
+        this.chatter(i, agent);
+
+        return true;
+    }
+
+    /** Whatever it was, it's over. */
+    private void backToWork(CrowdAgent agent)
+    {
+        agent.purpose = 0;
+        agent.hasTarget = false;
+        agent.way = null;
+
+        if (this.follows()) agent.distance = this.getPath(agent).project(agent.x, agent.z);
+    }
+
+    /** Wait below a roof until the rain is over; only for those without an umbrella. */
+    private boolean shelter(int i, CrowdAgent agent)
+    {
+        if (agent.purpose == SHELTERING)
+        {
+            if (!this.input.rain)
+            {
+                this.backToWork(agent);
+                agent.idleUntil = this.tick + (int) agent.random(5D, 60D);
+
+                return false;
+            }
+
+            double left = Math.hypot(agent.targetX - agent.x, agent.targetZ - agent.z);
+
+            if (left > (agent.mode.moving ? 0.3D : 0.8D))
+            {
+                if (agent.stuck > 20 || this.tick > agent.leaveUntil)
+                {
+                    this.backToWork(agent);
+                    agent.shelterAfter = this.tick + 300;
+
+                    return false;
+                }
+
+                this.goTo(i, agent, agent.targetX, agent.targetZ, this.input.runSpeed, CrowdMode.RUN);
+            }
+            else
+            {
+                this.chatter(i, agent);
+            }
+
+            return true;
+        }
+
+        int behavior = this.input.behavior;
+
+        if (!this.input.rain || this.ground == Ground.FLAT || this.tick < agent.shelterAfter || agent.leaving || behavior != CrowdInput.WALK && behavior != CrowdInput.WANDER && behavior != CrowdInput.STAND || this.hasUmbrella(agent)) return false;
+
+        /* Many of those who are on their way somewhere just go on */
+        agent.shelterAfter = this.tick + 40 + (int) agent.random(0D, 60D);
+
+        if (behavior == CrowdInput.WALK && agent.getTrait(6) < 0.45D) return false;
+
+        double best = Double.MAX_VALUE;
+
+        for (int j = 0; j < 14; j++)
+        {
+            double angle = agent.random(0D, Math.PI * 2D);
+            double distance = agent.random(0D, behavior == CrowdInput.WALK ? 8D : 14D);
+            double x = agent.x + Math.cos(angle) * distance;
+            double z = agent.z + Math.sin(angle) * distance;
+
+            if (distance >= best) continue;
+
+            double floor = this.ground.find(x, agent.y, z);
+
+            if (Double.isNaN(floor) || Math.abs(floor - agent.y) > 1.2D || !this.isCovered(x, floor, z) || !this.isInBounds(x, z) || this.isAvoided(x, z, BODY) || this.getClearance(agent, x, z) < 0.7D) continue;
+
+            best = distance;
+            agent.targetX = x;
+            agent.targetZ = z;
+        }
+
+        if (best == Double.MAX_VALUE) return false;
+
+        this.leaveGroup(agent);
+        agent.purpose = SHELTERING;
+        agent.leaveUntil = this.tick + 200;
+        agent.stuck = 0;
+
+        return true;
+    }
+
     /** The closest free spot, the ones in front first. */
     private int pickSpot(CrowdAgent agent)
     {
@@ -1329,6 +1664,13 @@ public final class CrowdSimulation
                 best = distance;
                 focus = area;
             }
+        }
+
+        if (this.input.starLook)
+        {
+            Star star = this.getStar(x, this.input.y, z, Math.min(best, this.input.starRange));
+
+            if (star != null) focus = star.toFocus(this.input.starRange);
         }
 
         return focus;
@@ -1418,7 +1760,7 @@ public final class CrowdSimulation
 
     private boolean isHurried(CrowdAgent agent)
     {
-        return this.input.run || agent.haste < this.input.hurry;
+        return this.input.run || agent.haste < this.input.hurry || this.input.rain && !this.hasUmbrella(agent) && this.input.behavior != CrowdInput.STAND;
     }
 
     /** Whether someone has just run into it. */
@@ -1759,7 +2101,15 @@ public final class CrowdSimulation
 
         if (this.tick < agent.idleUntil)
         {
-            if (agent.stares) this.face[i] = agent.stareYaw;
+            Star star = this.input.starLook ? this.getStar(agent.x, agent.y, agent.z, Math.min(7D, this.input.starRange)) : null;
+
+            if (star != null)
+            {
+                /* Turns around for that */
+                this.face[i] = getYaw(star.x() - agent.x, star.z() - agent.z);
+                this.wishMode[i] = CrowdMode.WATCH;
+            }
+            else if (agent.stares) this.face[i] = agent.stareYaw;
 
             return;
         }
@@ -1775,6 +2125,80 @@ public final class CrowdSimulation
 
         if (this.follows()) this.follow(i, agent);
         else this.wander(i, agent);
+    }
+
+    /** Around whatever stands on the route; returns whether it's doing that. */
+    private boolean goRound(int i, CrowdAgent agent, CrowdPath path)
+    {
+        if (this.ground == Ground.FLAT) return false;
+
+        Wayfinder.Blocked avoid = this.getBlocked();
+
+        if (agent.way != null && !agent.detour) agent.way = null;
+
+        if (agent.detour)
+        {
+            if (this.wayfinder.follow(agent, this.ground, avoid, this.corner))
+            {
+                this.headFor(i, agent, this.corner[0], this.corner[1], this.getCruise(agent), this.getCruiseMode(agent));
+
+                return true;
+            }
+
+            agent.distance = path.project(agent.x, agent.z);
+        }
+
+        if (this.tick < agent.wayCheck || agent.leaving) return false;
+
+        agent.wayCheck = this.tick + 7 + agent.index % 4;
+
+        double lane = agent.lane * this.input.pathWidth / 2D * agent.direction;
+        double length = path.getLength();
+        double left = path.closed ? length : agent.direction > 0 ? length - agent.distance : agent.distance;
+
+        path.sample(agent.distance + agent.direction * Math.min(3D, left), this.sample);
+
+        if (this.wayfinder.isFree(agent.x, agent.y, agent.z, this.sample[0] - this.sample[4] * lane, this.sample[2] + this.sample[3] * lane, this.ground, avoid)) return false;
+
+        /* Where it's free again, in its own lane or at least in the middle */
+        for (double ahead = 3D; ahead < Math.min(25D, left); ahead += 1D)
+        {
+            for (double offset : new double[] {lane, 0D})
+            {
+                path.sample(agent.distance + agent.direction * ahead, this.sample);
+
+                double x = this.sample[0] - this.sample[4] * offset;
+                double z = this.sample[2] + this.sample[3] * offset;
+                double floor = this.ground.find(x, this.sample[1], z);
+
+                if (Double.isNaN(floor) || Math.abs(floor - this.sample[1]) > 2D || avoid != null && avoid.test(x, z)) continue;
+
+                path.sample(agent.distance + agent.direction * Math.min(left, ahead + 1.5D), this.sample);
+
+                if (!this.wayfinder.isFree(x, floor, z, this.sample[0] - this.sample[4] * offset, this.sample[2] + this.sample[3] * offset, this.ground, avoid)) continue;
+
+                if (this.wayfinder.look(agent, this.tick, x, z, this.ground, avoid, true) && this.wayfinder.follow(agent, this.ground, avoid, this.corner))
+                {
+                    this.headFor(i, agent, this.corner[0], this.corner[1], this.getCruise(agent), this.getCruiseMode(agent));
+
+                    return true;
+                }
+
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private Wayfinder.Blocked getBlocked()
+    {
+        for (CrowdArea area : this.input.areas)
+        {
+            if (area.type == CrowdArea.AVOID) return (x, z) -> this.isAvoided(x, z, BODY);
+        }
+
+        return null;
     }
 
     private void follow(int i, CrowdAgent agent)
@@ -1830,6 +2254,8 @@ public final class CrowdSimulation
             }
         }
 
+        if (this.goRound(i, agent, path)) return;
+
         double ahead = agent.distance + agent.direction * (1.2D + this.getCruise(agent) * 0.25D);
 
         if (agent.leaving) this.sampleBeyond(path, ahead);
@@ -1844,7 +2270,7 @@ public final class CrowdSimulation
 
         double offset = agent.lane * this.input.pathWidth / 2D * agent.direction;
 
-        this.goTo(i, agent, this.sample[0] - this.sample[4] * offset, this.sample[2] + this.sample[3] * offset, this.getCruise(agent), this.getCruiseMode(agent));
+        this.headFor(i, agent, this.sample[0] - this.sample[4] * offset, this.sample[2] + this.sample[3] * offset, this.getCruise(agent), this.getCruiseMode(agent));
 
         if (this.input.company > 0D && agent.index % 2 == 0 && agent.index + 1 < this.agents.size() && this.wishMode[i] == CrowdMode.WALK)
         {
@@ -2006,7 +2432,14 @@ public final class CrowdSimulation
         return this.isHurried(agent) ? CrowdMode.RUN : CrowdMode.WALK;
     }
 
+    /** Get to a place, around whatever is in between. */
     private void goTo(int i, CrowdAgent agent, double x, double z, double speed, CrowdMode mode)
+    {
+        this.wayfinder.steer(agent, this.tick, x, z, this.ground, this.getBlocked(), this.corner);
+        this.headFor(i, agent, this.corner[0], this.corner[1], speed, mode);
+    }
+
+    private void headFor(int i, CrowdAgent agent, double x, double z, double speed, CrowdMode mode)
     {
         double dx = x - agent.x;
         double dz = z - agent.z;
@@ -2587,6 +3020,14 @@ public final class CrowdSimulation
         else
         {
             CrowdArea focus = agent.mode == CrowdMode.PANIC || agent.group != 0 || agent.stares ? null : this.getFocus(agent.x, agent.z);
+
+            if (focus == null && this.input.starLook && agent.mode != CrowdMode.PANIC && agent.getTrait(11) < 0.8D && Math.floorMod(this.tick / 40 + agent.index, 4) != 0)
+            {
+                /* That's worth a glance even in the middle of a talk */
+                Star star = this.getStar(agent.x, agent.y, agent.z, Math.min(8D, this.input.starRange));
+
+                if (star != null) focus = star.toFocus(8D);
+            }
 
             /* Not everyone who walks by cares, and nobody looks all the time */
             if (focus == null || agent.mode.moving && ((CrowdAgent.mix(agent.index + agent.generation * 313L) >>> 20 & 3L) == 0L || Math.floorMod(this.tick / 30 + agent.index, 4) == 0))

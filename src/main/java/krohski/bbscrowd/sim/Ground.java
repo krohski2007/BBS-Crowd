@@ -28,6 +28,12 @@ public interface Ground
         return 0D;
     }
 
+    /** Whether there is something overhead that keeps the rain off. */
+    public default boolean isCovered(double x, double y, double z)
+    {
+        return false;
+    }
+
     /** The floor closest to {@code y} at this spot, for placing an NPC; NaN when there is none around. */
     public double find(double x, double y, double z);
 }

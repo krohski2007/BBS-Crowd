@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Everything a fight is told for one tick. Distances are in blocks, speeds in blocks per second. */
-public class FightInput
+public class FightInput extends StageInput
 {
     /** Two armies with swords, spears and bows */
     public static final int BATTLE = 0;
@@ -48,6 +48,9 @@ public class FightInput
     /** Things to hide behind that come with the fight */
     public int covers;
     public boolean mingle;
+
+    /** Which side goes for the ones it's all about, from 1 to 2; 0 for neither */
+    public int against;
 
     public final Side[] sides = {new Side(), new Side()};
     public final List<CrowdArea> areas = new ArrayList<>();

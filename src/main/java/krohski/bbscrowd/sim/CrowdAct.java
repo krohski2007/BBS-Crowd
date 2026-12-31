@@ -9,8 +9,7 @@ public class CrowdAct implements Act<CrowdInput>
     public final CrowdSimulation simulation;
 
     private final List<ModeLog> logs = new ArrayList<>();
-    private List<Obstacle> obstacles = List.of();
-    private List<CrowdArea> areas = List.of();
+    private Surroundings surroundings = Surroundings.NONE;
 
     public CrowdAct(int id)
     {
@@ -56,7 +55,7 @@ public class CrowdAct implements Act<CrowdInput>
     }
 
     @Override
-    public void addObstacles(List<Obstacle> out)
+    public void introduce(Surroundings out)
     {
         for (CrowdAgent agent : this.simulation.agents)
         {
@@ -64,21 +63,21 @@ public class CrowdAct implements Act<CrowdInput>
 
             double speed = Math.hypot(agent.velocityX, agent.velocityZ);
 
-            out.add(new Obstacle(agent.x, agent.y, agent.z, speed < 1.0E-4D ? 1D : agent.velocityX / speed, speed < 1.0E-4D ? 0D : agent.velocityZ / speed, 0.3D, 0.3D, speed, false));
+            out.obstacles.add(new Obstacle(agent.x, agent.y, agent.z, speed < 1.0E-4D ? 1D : agent.velocityX / speed, speed < 1.0E-4D ? 0D : agent.velocityZ / speed, 0.3D, 0.3D, speed, false));
         }
     }
 
     @Override
-    public void meet(List<Obstacle> obstacles, List<CrowdArea> areas)
+    public void meet(Surroundings surroundings)
     {
-        this.obstacles = obstacles;
-        this.areas = areas;
+        this.surroundings = surroundings;
     }
 
     private CrowdInput complete(CrowdInput input)
     {
-        input.obstacles.addAll(this.obstacles);
-        input.areas.addAll(this.areas);
+        input.obstacles.addAll(this.surroundings.obstacles);
+        input.areas.addAll(this.surroundings.areas);
+        input.signals.addAll(this.surroundings.signals);
 
         return input;
     }
@@ -92,7 +91,7 @@ public class CrowdAct implements Act<CrowdInput>
     @Override
     public void step(int tick, CrowdInput input, Ground ground)
     {
-        this.simulation.step(tick, this.obstacles.isEmpty() && this.areas.isEmpty() ? input : this.complete(input), ground);
+        this.simulation.step(tick, this.surroundings.isEmpty() ? input : this.complete(input), ground);
     }
 
     @Override
@@ -118,8 +117,7 @@ public class CrowdAct implements Act<CrowdInput>
     {
         this.simulation.agents.clear();
         this.logs.clear();
-        this.obstacles = List.of();
-        this.areas = List.of();
+        this.surroundings = Surroundings.NONE;
     }
 
     @Override

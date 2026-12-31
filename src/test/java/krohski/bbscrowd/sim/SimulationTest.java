@@ -32,6 +32,7 @@ public class SimulationTest
 
         checks += TrafficTest.run();
         checks += FightTest.run();
+        checks += StageTest.run();
         System.out.println("All " + checks + " checks passed");
     }
 

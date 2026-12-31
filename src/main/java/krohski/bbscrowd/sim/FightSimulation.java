@@ -2,6 +2,7 @@ package krohski.bbscrowd.sim;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -28,6 +29,9 @@ public final class FightSimulation implements Act<FightInput>
     private static final int BLOCK_LEAD = 4;
     private static final int DODGE_LEAD = 5;
 
+    /** How many go for someone at once */
+    private static final int HUNTERS = 3;
+
     private static final double BODY = 0.3D;
     private static final int FOREVER = Integer.MAX_VALUE / 2;
 
@@ -52,6 +56,9 @@ public final class FightSimulation implements Act<FightInput>
     private double wishX, wishZ, limit, face;
     private CrowdMode wishMode;
 
+    private final Wayfinder wayfinder = new Wayfinder();
+    private final double[] corner = new double[2];
+
     /* Everyone who stands, in cells of the size they keep their distance in */
     private final List<Fighter> all = new ArrayList<>();
     private int[] heads = new int[0];
@@ -66,20 +73,21 @@ public final class FightSimulation implements Act<FightInput>
     }
 
     @Override
-    public void addObstacles(List<Obstacle> out)
+    public void introduce(Surroundings out)
     {
         for (List<Fighter> side : this.sides)
         {
             for (Fighter fighter : side)
             {
-                if (fighter.hiddenUntil == 0) out.add(new Obstacle(fighter.x, fighter.y, fighter.z, 1D, 0D, 0.4D, 0.4D, 0D, false));
+                if (fighter.hiddenUntil == 0) out.obstacles.add(new Obstacle(fighter.x, fighter.y, fighter.z, 1D, 0D, 0.4D, 0.4D, 0D, false));
             }
         }
-    }
 
-    @Override
-    public void addAreas(List<CrowdArea> out)
-    {
+        if (this.input != null && this.input.fighting && this.input.against != 0)
+        {
+            for (Star star : this.input.stars) out.areas.add(star.toFocus(14D));
+        }
+
         if (this.input == null || !this.input.fighting || this.standing[0] == 0 || this.standing[1] == 0) return;
 
         FightInput.Side a = this.input.sides[0];
@@ -90,8 +98,8 @@ public final class FightSimulation implements Act<FightInput>
         double distance = Math.hypot(a.x - b.x, a.z - b.z);
 
         /* A brawl is something to watch, anything with weapons is something to run from */
-        if (this.input.style == FightInput.BRAWL) out.add(new CrowdArea(CrowdArea.FOCUS, x, y + 1.4D, z, 1D, 1D, 1D, 0D, 14D, true));
-        else out.add(new CrowdArea(CrowdArea.DANGER, x, y, z, 1D, 1D, 1D, 0D, distance / 2D + this.input.width / 2D + 7D, true));
+        if (this.input.style == FightInput.BRAWL) out.areas.add(new CrowdArea(CrowdArea.FOCUS, x, y + 1.4D, z, 1D, 1D, 1D, 0D, 14D, true));
+        else out.areas.add(new CrowdArea(CrowdArea.DANGER, x, y, z, 1D, 1D, 1D, 0D, distance / 2D + this.input.width / 2D + 7D, true));
     }
 
     public ModeLog getLog(int side, int index)
@@ -191,6 +199,7 @@ public final class FightSimulation implements Act<FightInput>
         }
 
         this.count();
+        this.pickHunters();
 
         for (List<Fighter> side : this.sides)
         {
@@ -600,6 +609,7 @@ public final class FightSimulation implements Act<FightInput>
         }
 
         FightInput.Side own = this.input.sides[fighter.side];
+        Star star = this.input.against == fighter.side + 1 ? this.getStar(fighter) : null;
 
         if (own.retreat)
         {
@@ -608,6 +618,10 @@ public final class FightSimulation implements Act<FightInput>
         else if (!this.input.fighting)
         {
             this.wait(fighter);
+        }
+        else if (star != null && this.input.style != FightInput.SHOOTOUT && (fighter.hunts || this.standing[1 - fighter.side] == 0))
+        {
+            this.goAfter(fighter, star);
         }
         else if (this.standing[1 - fighter.side] == 0 || this.input.sides[1 - fighter.side].retreat && this.areTheyGone(fighter))
         {
@@ -620,6 +634,97 @@ public final class FightSimulation implements Act<FightInput>
         else
         {
             this.fight(fighter);
+        }
+    }
+
+    private Star getStar(Fighter fighter)
+    {
+        Star found = null;
+        double best = Double.MAX_VALUE;
+
+        for (Star star : this.input.stars)
+        {
+            double distance = Math.hypot(star.x() - fighter.x, star.z() - fighter.z);
+
+            if (distance < best)
+            {
+                best = distance;
+                found = star;
+            }
+        }
+
+        return found;
+    }
+
+    /** A few at a time go for the one it's all about; those who are at it already keep going. */
+    private void pickHunters()
+    {
+        for (List<Fighter> side : this.sides)
+        {
+            int left = this.input.stars.isEmpty() || side.isEmpty() || this.input.against != side.get(0).side + 1 ? 0 : HUNTERS * this.input.stars.size();
+            List<Fighter> able = new ArrayList<>();
+
+            for (Fighter fighter : side)
+            {
+                if (left > 0 && fighter.hiddenUntil == 0 && !fighter.down && !fighter.leaving && fighter.weapon != Weapon.BOW) able.add(fighter);
+                else fighter.hunts = false;
+            }
+
+            if (able.isEmpty()) continue;
+
+            able.sort(Comparator.comparingDouble((Fighter fighter) ->
+            {
+                Star star = this.getStar(fighter);
+
+                return Math.hypot(star.x() - fighter.x, star.z() - fighter.z) - (fighter.hunts ? 2.5D : 0D);
+            }).thenComparingInt((fighter) -> fighter.index));
+
+            for (int i = 0; i < able.size(); i++) able.get(i).hunts = i < left;
+        }
+    }
+
+    /** What the star does about it is up to its keyframes, so nobody here waits for an answer. */
+    private void goAfter(Fighter fighter, Star star)
+    {
+        double dx = star.x() - fighter.x;
+        double dz = star.z() - fighter.z;
+        double distance = Math.max(0.01D, Math.hypot(dx, dz));
+        /* The others stand around them, and wait for their turn */
+        double reach = fighter.hunts ? Math.min(fighter.weapon.reach, 1.7D) : 2.9D + fighter.getTrait(4) * 1.6D;
+
+        fighter.phase = LOOKING;
+        fighter.covered = false;
+        this.face = getYaw(dx, dz);
+
+        if (distance > reach + (fighter.mode.moving ? 0.1D : 0.45D))
+        {
+            boolean far = distance > reach + 2D || star.speed() > 0.12D;
+
+            this.goTo(star.x() - dx / distance * reach * 0.9D, star.z() - dz / distance * reach * 0.9D, fighter, far ? Math.max(this.input.runSpeed, star.speed() * 21D) : this.input.walkSpeed, far ? CrowdMode.CHARGE : CrowdMode.STEP);
+
+            return;
+        }
+
+        if (distance < reach - 0.4D)
+        {
+            this.wishX = -dx / distance * 0.06D;
+            this.wishZ = -dz / distance * 0.06D;
+        }
+
+        if (fighter.hunts && this.tick >= fighter.nextAttack && distance < fighter.weapon.reach + 0.6D && fighter.weapon != Weapon.PISTOL && fighter.weapon != Weapon.RIFLE)
+        {
+            fighter.opponent = -1;
+            this.begin(fighter, CrowdMode.ATTACK, (int) (fighter.random() * fighter.weapon.takes), fighter.weapon.length);
+            this.wishMode = CrowdMode.ATTACK;
+            fighter.nextAttack = fighter.until + 6 + (int) (fighter.random(6D, 44D) * (1.6D - this.getPace()));
+        }
+        else
+        {
+            double way = (CrowdAgent.mix(fighter.index * 31L + this.tick / 40) & 1L) == 0L ? 1D : -1D;
+            double drift = Math.floorMod(this.tick + fighter.index * 7, 40) < 16 ? 0.025D : 0D;
+
+            this.wishX += -dz / distance * way * drift;
+            this.wishZ += dx / distance * way * drift;
         }
     }
 
@@ -677,6 +782,13 @@ public final class FightSimulation implements Act<FightInput>
 
     private void goTo(double x, double z, Fighter fighter, double speed, CrowdMode mode)
     {
+        if (Math.hypot(x - fighter.x, z - fighter.z) > 1.5D)
+        {
+            this.wayfinder.steer(fighter, this.tick, x, z, this.ground, null, this.corner);
+            x = this.corner[0];
+            z = this.corner[1];
+        }
+
         double dx = x - fighter.x;
         double dz = z - fighter.z;
         double distance = Math.hypot(dx, dz);
@@ -1364,6 +1476,19 @@ public final class FightSimulation implements Act<FightInput>
                     }
                 }
             }
+        }
+
+        for (Star star : this.input.stars)
+        {
+            /* Nobody walks through the star */
+            double dx = fighter.x - star.x();
+            double dz = fighter.z - star.z();
+            double distance = Math.hypot(dx, dz);
+
+            if (distance > 0.9D || distance < 1.0E-4D || Math.abs(fighter.y - star.y()) > 1.8D) continue;
+
+            pushX += dx / distance * (0.9D - distance) * 0.3D;
+            pushZ += dz / distance * (0.9D - distance) * 0.3D;
         }
 
         this.wishX += pushX;

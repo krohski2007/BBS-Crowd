@@ -1,7 +1,5 @@
 package krohski.bbscrowd.sim;
 
-import java.util.List;
-
 /**
  * Something that is simulated along a film, one tick after another: a crowd, the traffic, a fight.
  *
@@ -13,16 +11,12 @@ public interface Act <I>
     public default void tell(I input)
     {}
 
-    /** What takes up space here, for the others to mind. */
-    public default void addObstacles(List<Obstacle> out)
+    /** What the others have to know about it: what takes up space here, and what there is to see. */
+    public default void introduce(Surroundings out)
     {}
 
-    /** What the others notice about it: something to look at, or to run away from. */
-    public default void addAreas(List<CrowdArea> out)
-    {}
-
-    /** What the others take up, as it was a tick ago. Empty when it keeps to itself. */
-    public default void meet(List<Obstacle> obstacles, List<CrowdArea> areas)
+    /** What the others are up to, as it was a tick ago. Empty when it keeps to itself. */
+    public default void meet(Surroundings surroundings)
     {}
 
     /** Place everyone for the very first tick. */

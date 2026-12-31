@@ -92,6 +92,19 @@ public class CrowdAgent implements Cloneable
     public boolean flees;
     public int stuck;
 
+    /* Around walls, see Wayfinder. The corners are never changed, so copies can share them */
+    public double[] way;
+    public int wayAt;
+    public int wayCheck;
+    public double wayX, wayZ;
+    /** Back to its route, wherever it's told to go otherwise */
+    public boolean detour;
+
+    /* Rain */
+    /** How far its umbrella is up, from 0 to 1 */
+    public float cover, prevCover;
+    public int shelterAfter;
+
     /* Talking: 0 is nobody, otherwise the number of the group */
     public int group;
     public double groupX, groupZ;
@@ -107,6 +120,12 @@ public class CrowdAgent implements Cloneable
         {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Something about this one that never changes, from 0 to 1: whether it carries an umbrella, for example. */
+    public double getTrait(int which)
+    {
+        return (mix(this.index * 0x632BE59BD9B4E019L + this.generation * 0x2545F4914F6CDD1DL + this.crowd * 77L + which * 0x9E3779B97F4A7C15L) >>> 11) * 0x1.0p-53D;
     }
 
     /** SplitMix64: small, and the same on every machine. */

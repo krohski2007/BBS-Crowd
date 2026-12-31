@@ -40,6 +40,56 @@ public class TrafficCar implements Cloneable
     /** For how long it has been standing */
     public int waiting;
 
+    /** How far it has pulled over for someone with a siren, from 0 to 1 */
+    public float aside;
+
+    /** Its turn at the stripes until then */
+    public int goUntil;
+
+    /* Letting people on and off */
+    /** The spot it has been to last, counted from 1 */
+    public int served;
+    public int dwellFrom;
+    /** Stands there until then; 0 when it doesn't */
+    public int dwellUntil;
+
+    /* An accident */
+    /** The spot it's going to happen at, counted from 1 */
+    public int crash;
+    /** Doesn't see what has just happened in front of it */
+    public boolean rams;
+    /** Since when it's a wreck; 0 when it isn't */
+    public int wreckTick;
+    public double slideX, slideZ;
+    public float spin;
+    public boolean towed;
+
+    public boolean isWreck()
+    {
+        return this.wreckTick != 0;
+    }
+
+    /** Something about this one that never changes, from 0 to 1. */
+    public double getTrait(int which)
+    {
+        return (CrowdAgent.mix(this.index * 0x632BE59BD9B4E019L + this.generation * 0x2545F4914F6CDD1DL + which * 0x9E3779B97F4A7C15L + 5L) >>> 11) * 0x1.0p-53D;
+    }
+
+    /** Where it is now is where it comes from. */
+    public void keep()
+    {
+        this.prevX = this.x;
+        this.prevY = this.y;
+        this.prevZ = this.z;
+        this.prevYaw = this.yaw;
+        this.prevPitch = this.pitch;
+        this.prevRoll = this.roll;
+        this.prevWay = this.way;
+        this.prevSteer = this.steer;
+        this.prevBrake = this.brake;
+        this.prevFade = this.fade;
+    }
+
     public TrafficCar copy()
     {
         try
