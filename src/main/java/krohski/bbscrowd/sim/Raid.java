@@ -115,7 +115,7 @@ final class Raid
             else if (this.called == 0)
             {
                 /* Told to come right now, or they come when somebody has called them */
-                boolean now = this.last >= 0D && this.last <= luck && this.brawl.isOn();
+                boolean now = this.last >= 0D && this.last <= luck;
 
                 this.called = now ? this.tick() : this.brawl.from + 150 + (int) (Math.abs(CrowdAgent.mix(input.seed * 31L + 17L)) % 130L);
             }
