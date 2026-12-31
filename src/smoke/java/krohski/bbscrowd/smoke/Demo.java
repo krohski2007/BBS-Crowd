@@ -834,14 +834,14 @@ public class Demo extends Script
         form.version.set(1);
         form.autoDoors.set(true);
         form.leaveChance.set(0.35F);
-        form.count.set(30);
+        form.count.set(38);
         this.start("doors", 700, look(-20.5, -57.2, Town.getHall(-20.5D) + 0.5D, -8, -58.6, Town.getHall(-8D) + 0.5D), look(-16, -57.3, Town.getHall(-16D) + 0.5D, -4, -58.6, Town.getHall(-4D) + 0.5D));
 
         Replay replay = this.add(form);
 
         key(replay, form.density, 0, 0F);
-        key(replay, form.density, 100, 0.1F);
-        key(replay, form.density, 260, 1F);
+        key(replay, form.density, 50, 0.1F);
+        key(replay, form.density, 170, 1F);
     }
 
     /** A shop somebody keeps going into. */
@@ -1309,7 +1309,7 @@ public class Demo extends Script
         this.scene(only, "raid", this::createRaid, 110, 510);
         this.scene(only, "fear", () -> this.createFear("fear", false), 60, 300);
         this.scene(only, "fear_all", () -> this.createFear("fear_all", true), 60, 300);
-        this.scene(only, "doors", this::createDoors, 60, 340);
+        this.scene(only, "doors", this::createDoors, 70, 370);
         this.scene(only, "indoors", this::createIndoors, 80, 480);
 
         if (only.contains("own")) this.scene(only, "own", this::createOwn, 80, 180);
