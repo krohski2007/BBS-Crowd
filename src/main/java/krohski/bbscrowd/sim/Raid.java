@@ -47,6 +47,8 @@ final class Raid
     private double last;
     private boolean here;
     private boolean noticed;
+    /** The door they come through, when there is one */
+    private Door entry;
 
     private final double[] sample = new double[5];
 
@@ -56,7 +58,7 @@ final class Raid
         this.brawl = brawl;
     }
 
-    record State(List<Fighter> officers, List<TrafficCar> cars, int called, double last, boolean here, boolean noticed)
+    record State(List<Fighter> officers, List<TrafficCar> cars, int called, double last, boolean here, boolean noticed, Door entry)
     {}
 
     State save()
@@ -65,7 +67,7 @@ final class Raid
 
         for (TrafficCar car : this.cars) cars.add(car.copy());
 
-        return new State(CrowdAct.copy(this.officers), cars, this.called, this.last, this.here, this.noticed);
+        return new State(CrowdAct.copy(this.officers), cars, this.called, this.last, this.here, this.noticed, this.entry);
     }
 
     void restore(State state)
@@ -79,6 +81,7 @@ final class Raid
         this.last = state.last();
         this.here = state.here();
         this.noticed = state.noticed();
+        this.entry = state.entry();
     }
 
     void start()
@@ -88,6 +91,7 @@ final class Raid
         this.called = 0;
         this.last = -1D;
         this.here = this.noticed = false;
+        this.entry = null;
     }
 
     private int tick()
@@ -265,7 +269,8 @@ final class Raid
                 if (distance < best)
                 {
                     best = distance;
-                    from = new double[] {door.x() - door.dirX() * 0.4D, door.y(), door.z() - door.dirZ() * 0.4D};
+                    this.entry = door;
+                    from = new double[] {door.backX(), door.y(), door.backZ()};
                 }
             }
         }
@@ -284,10 +289,40 @@ final class Raid
 
         for (Fighter officer : this.officers)
         {
-            if (officer.hiddenUntil != 0 && this.tick() > officer.hiddenUntil - 14 && door.isClose(officer.x, officer.z) || officer.hiddenUntil == 0 && this.tick() < officer.born + 30 && door.isClose(officer.x, officer.z)) return true;
+            if (officer.phase == COMING && this.tick() > officer.hiddenUntil - 14) return this.isEntry(door);
         }
 
         return false;
+    }
+
+    private boolean isEntry(Door door)
+    {
+        return this.entry != null && Math.hypot(door.x() - this.entry.x(), door.z() - this.entry.z()) < 0.5D;
+    }
+
+    /** What's in the way there is the door itself, so it goes straight through. */
+    private void passDoor(Fighter officer)
+    {
+        double dx = this.entry.frontX() - officer.x;
+        double dz = this.entry.frontZ() - officer.z;
+        double distance = Math.hypot(dx, dz);
+        double step = Math.min(distance, this.fight.input.runSpeed / 20D * 0.8D);
+
+        if (distance > 1.0E-4D)
+        {
+            officer.x += dx / distance * step;
+            officer.z += dz / distance * step;
+            officer.yaw = officer.headYaw = (float) FightSimulation.getYaw(dx, dz);
+        }
+
+        officer.y = this.entry.y();
+        officer.headPitch = 0F;
+        officer.velocityX = officer.x - officer.prevX;
+        officer.velocityZ = officer.z - officer.prevZ;
+        this.fight.wishMode = CrowdMode.RUN;
+        this.fight.updateMode(officer);
+
+        if (distance - step < 0.05D) officer.phase = GOING;
     }
 
     private void put(Fighter officer, double x, double y, double z, double yaw)
@@ -295,7 +330,7 @@ final class Raid
         double floor = this.fight.ground.find(x, y, z);
 
         officer.x = officer.prevX = x;
-        officer.y = officer.prevY = Double.isNaN(floor) ? y : floor;
+        officer.y = officer.prevY = Double.isNaN(floor) || Math.abs(floor - y) > 1.6D ? y : floor;
         officer.z = officer.prevZ = z;
         officer.yaw = officer.prevYaw = officer.headYaw = officer.prevHeadYaw = (float) yaw;
     }
@@ -552,6 +587,14 @@ final class Raid
             if (officer.hiddenUntil != 0 && !this.getOut(officer)) continue;
 
             officer.fade = Math.min(1F, officer.fade + 0.2F);
+
+            if (officer.phase == COMING)
+            {
+                this.passDoor(officer);
+
+                continue;
+            }
+
             this.fight.wishX = this.fight.wishZ = 0D;
             this.fight.limit = this.fight.input.walkSpeed / 20D;
             this.fight.face = Double.NaN;
@@ -591,7 +634,7 @@ final class Raid
         }
 
         officer.hiddenUntil = 0;
-        officer.phase = GOING;
+        officer.phase = this.cars.isEmpty() && this.entry != null ? COMING : GOING;
         officer.born = officer.modeStart = this.tick();
         officer.mode = CrowdMode.READY;
 

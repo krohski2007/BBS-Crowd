@@ -74,6 +74,7 @@ public class BrawlTest
         }
 
         roads();
+        door();
         fear();
     }
 
@@ -147,6 +148,69 @@ public class BrawlTest
             SimulationTest.check(hit < 5 && closest > 3D, "a police car drives through the fight");
             SimulationTest.check(caught > 2, "the police doesn't get there");
         }
+    }
+
+    /** Out of a room with a door that is shut, as far as the ground knows. */
+    private static void door()
+    {
+        Ground hall = new Ground()
+        {
+            private boolean isFree(double x, double z)
+            {
+                return Math.abs(z) < 3D || Math.abs(x - 9.5D) < 1.5D && z > 4D && z < 7D;
+            }
+
+            @Override
+            public double step(double x, double y, double z)
+            {
+                return this.isFree(x, z) ? y : Double.NaN;
+            }
+
+            @Override
+            public double find(double x, double y, double z)
+            {
+                return this.isFree(x, z) ? 0D : 6D;
+            }
+
+            @Override
+            public boolean isCovered(double x, double y, double z)
+            {
+                return true;
+            }
+        };
+        FightSimulation fight = new FightSimulation();
+        Timeline timeline = new Timeline(List.of(fight));
+        int open = 0;
+
+        for (int tick = 0; tick <= 700; tick++)
+        {
+            timeline.seek(tick, (t) ->
+            {
+                FightInput input = create(4, 4, 6);
+
+                input.police = t >= 100 ? 1D : 0D;
+                input.doors.add(new Door(9.5D, 0D, 3.5D, 0D, 1D, 1.5D, true));
+
+                return input;
+            }, hall);
+
+            if (fight.isOpen(0)) open += 1;
+
+            for (Fighter officer : fight.raid.officers)
+            {
+                if (officer.hiddenUntil != 0) continue;
+
+                SimulationTest.check(officer.y == 0D, "an officer on the roof");
+                SimulationTest.check(Math.hypot(officer.x - officer.prevX, officer.z - officer.prevZ) < 0.5D, "an officer jumps");
+            }
+        }
+
+        int inside = 0;
+
+        for (Fighter officer : fight.raid.officers) if (Math.abs(officer.z) < 3D) inside += 1;
+
+        System.out.println("police through a door: " + fight.raid.cars.size() + " cars, " + inside + " of " + fight.raid.officers.size() + " got in, open for " + open + " ticks");
+        SimulationTest.check(fight.raid.cars.isEmpty() && inside == fight.raid.officers.size() && open > 20 && open < 150, "the police can't get through a door");
     }
 
     /** Somebody frightening walks into a fight, and away again. */
