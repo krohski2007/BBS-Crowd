@@ -347,8 +347,10 @@ CARRY = {
 
 def carry(name, gait):
     """The arms and the chest of a pose on the legs of somebody who walks or runs."""
+    import brawl
+
     length, legs = gait
-    base = {**REST, **CARRY[name]}
+    base = {**REST, **(CARRY.get(name) or brawl.CARRY[name])}
 
     def pose(tick):
         o = legs(tick / 20)
@@ -373,9 +375,11 @@ def carry(name, gait):
 
 def build(walk, run):
     """All of them, as {name: (length in ticks, bones(tick), loop)}."""
-    animations = dict(ANIMATIONS)
+    import brawl
 
-    for name in CARRY: animations[name] = carry(name, run if name.endswith("charge") else walk)
+    animations = {**ANIMATIONS, **brawl.ANIMATIONS}
+
+    for name in {**CARRY, **brawl.CARRY}: animations[name] = carry(name, run if name.endswith("charge") else walk)
 
     out = {}
 

@@ -22,7 +22,7 @@ public final class ChaseSimulation implements Act<ChaseInput>
     private static final int FOLLOWING = 0;
     private static final int SURROUNDING = 1;
 
-    private record State(List<CrowdAgent> runners, List<CrowdAgent> cops, List<TrafficCar> cars, TrafficCar getaway, double progress, double speed, int caughtAt, int restartAt)
+    private record State(List<CrowdAgent> runners, List<CrowdAgent> cops, List<TrafficCar> cars, TrafficCar getaway, double progress, double speed, int caughtAt, int restartAt, boolean parked)
     {}
 
     public List<CrowdAgent> runners = new ArrayList<>();
@@ -45,6 +45,8 @@ public final class ChaseSimulation implements Act<ChaseInput>
     private double speed;
     private int caughtAt;
     private int restartAt;
+    /** Whether the cars have been told where to stop */
+    private boolean parked;
 
     /* Act */
 
@@ -130,7 +132,7 @@ public final class ChaseSimulation implements Act<ChaseInput>
 
         for (TrafficCar car : this.cars) cars.add(car.copy());
 
-        return new State(CrowdAct.copy(this.runners), CrowdAct.copy(this.cops), cars, this.getaway == null ? null : this.getaway.copy(), this.progress, this.speed, this.caughtAt, this.restartAt);
+        return new State(CrowdAct.copy(this.runners), CrowdAct.copy(this.cops), cars, this.getaway == null ? null : this.getaway.copy(), this.progress, this.speed, this.caughtAt, this.restartAt, this.parked);
     }
 
     @Override
@@ -146,6 +148,7 @@ public final class ChaseSimulation implements Act<ChaseInput>
         this.speed = saved.speed();
         this.caughtAt = saved.caughtAt();
         this.restartAt = saved.restartAt();
+        this.parked = saved.parked();
 
         for (TrafficCar car : saved.cars()) this.cars.add(car.copy());
     }
@@ -162,6 +165,7 @@ public final class ChaseSimulation implements Act<ChaseInput>
         this.tick = 0;
         this.speed = 0D;
         this.caughtAt = this.restartAt = 0;
+        this.parked = false;
 
         if (input.path == null) return;
 
@@ -205,8 +209,17 @@ public final class ChaseSimulation implements Act<ChaseInput>
 
         for (CrowdAgent agent : this.cops) this.pursue(agent);
 
+        this.park();
+
         for (TrafficCar car : this.cars)
         {
+            if (car.detour != null)
+            {
+                this.leaveRoad(car);
+
+                continue;
+            }
+
             double base = this.getCarGap() + input.carLength / 2D + car.index * (input.carLength + 2D);
 
             this.drive(car, this.progress - base, this.getSway(car.index, 0.35D), input.carLength, 0.35D);
@@ -367,6 +380,7 @@ public final class ChaseSimulation implements Act<ChaseInput>
                 for (CrowdAgent agent : this.cops) this.back(agent, way);
                 for (TrafficCar car : this.cars)
                 {
+                    car.detour = null;
                     car.distance += way;
                     this.place(car, 0D, this.input.carLength, true);
                 }
@@ -654,10 +668,29 @@ public final class ChaseSimulation implements Act<ChaseInput>
         double radius = (this.getaway != null ? this.input.runnerLength / 2D + 1.4D : 2.4D) + agent.index % 3 * 0.35D;
         double x = runner[0] + Math.cos(back + turn) * radius;
         double z = runner[2] + Math.sin(back + turn) * radius;
+        TrafficCar shield = this.getShield(agent);
+
+        if (shield != null)
+        {
+            /* Behind the car it came in, over the hood */
+            double yaw = Math.toRadians(shield.yaw);
+            double side = (runner[0] - shield.x) * Math.cos(yaw) + (runner[2] - shield.z) * Math.sin(yaw) > 0D ? -1D : 1D;
+            double out = this.input.carWidth / 2D + 0.5D;
+            double coverX = shield.x + Math.cos(yaw) * side * out - Math.sin(yaw) * 0.9D;
+            double coverZ = shield.z + Math.sin(yaw) * side * out + Math.cos(yaw) * 0.9D;
+
+            if (!Double.isNaN(this.ground.step(coverX, agent.y, coverZ)))
+            {
+                x = coverX;
+                z = coverZ;
+                radius = 0D;
+            }
+        }
+
         double dx = x - agent.x;
         double dz = z - agent.z;
         double left = Math.hypot(dx, dz);
-        boolean near = left < (agent.mode.moving ? 0.25D : 0.7D);
+        boolean near = left < (agent.mode.moving ? 0.25D : 0.7D) || agent.stuck > 30;
         double pace = near ? 0D : Math.min(left, distance > 5D ? 0.27D : 0.14D);
 
         if (!near)
@@ -698,11 +731,22 @@ public final class ChaseSimulation implements Act<ChaseInput>
             this.move(agent, agent.x, agent.y, agent.z);
         }
 
+        agent.stuck = near ? agent.stuck : Math.hypot(agent.velocityX, agent.velocityZ) < pace * 0.35D ? agent.stuck + 1 : 0;
         this.setMode(agent, near ? CrowdMode.AIM : getMode(pace), pace);
 
         double yaw = Driving.getYaw(toX, toZ);
 
         this.turn(agent, near ? yaw : Driving.getYaw(agent.velocityX, agent.velocityZ), yaw);
+    }
+
+    /** The car someone hides behind: every other one who gets out of a car does, once those stand all over the place. */
+    private TrafficCar getShield(CrowdAgent agent)
+    {
+        int officer = agent.index - Math.min(MAX_COPS, this.input.cops);
+
+        if (officer < 0 || officer % OFFICERS == 0 || this.input.scatter <= 0D || officer / OFFICERS >= this.cars.size()) return null;
+
+        return this.cars.get(officer / OFFICERS);
     }
 
     private double pushX;
@@ -764,5 +808,75 @@ public final class ChaseSimulation implements Act<ChaseInput>
 
         car.brake += ((change < -0.8D || car.speed < 0.01D ? 1F : 0F) - car.brake) * 0.4F;
         car.pitch += (float) Math.max(-3.5D, Math.min(2.4D, change * 0.32D));
+    }
+
+    /* Where the cars stop */
+
+    /** Around whoever has been caught, as soon as it's clear where that is. */
+    private void park()
+    {
+        if (this.input.scatter <= 0D || !this.isCaught())
+        {
+            if (this.parked && !this.isCaught()) this.unpark();
+
+            this.parked = false;
+
+            return;
+        }
+
+        /* A replay stops wherever it stops */
+        if (this.parked || this.input.hasTrail() && this.speed > 0.04D && this.tick < this.caughtAt + 40) return;
+
+        double brakes = (this.input.drives ? 0.012D : 0.03D) * 1.6D;
+        double at = this.progress + (this.input.hasTrail() ? 0D : this.speed * this.speed / brakes / 2D);
+        double keep = this.getaway != null ? this.input.runnerLength / 2D + 2.4D : 3.7D;
+        Parking parking = new Parking(this.input.path, at, keep, this.input.carLength, this.input.carWidth, this.input.scatter, this.input.seed, this.ground);
+
+        this.parked = true;
+
+        for (TrafficCar car : this.cars)
+        {
+            if (car.detour != null) continue;
+
+            CrowdPath way = parking.find(car);
+
+            if (way == null) continue;
+
+            car.detour = way;
+            car.detourFrom = car.distance;
+            car.detourTo = Double.NaN;
+            car.distance = 0D;
+        }
+    }
+
+    /** It goes on after all. */
+    private void unpark()
+    {
+        Parking parking = new Parking(this.input.path, this.progress, 0D, this.input.carLength, this.input.carWidth, this.input.scatter, this.input.seed, this.ground);
+
+        for (TrafficCar car : this.cars)
+        {
+            if (car.detour == null) continue;
+
+            car.detourFrom = this.input.path.project(car.x, car.z);
+            car.detourTo = parking.goBack(car);
+            car.distance = 0D;
+        }
+    }
+
+    private void leaveRoad(TrafficCar car)
+    {
+        boolean back = !Double.isNaN(car.detourTo);
+
+        Driving.rush(car, this.cars, this.input.carLength, this.input.carWidth, back ? Math.max(0.2D, this.speed * 1.2D) : 0D, this.ground, this.sample);
+        car.fade = this.getFade(car.detourFrom + car.distance, Math.max(car.speed, 0.1D), car.fade);
+
+        if (back && car.detour.getLength() - car.distance <= 0.05D)
+        {
+            /* And on along the road */
+            car.distance = car.detourTo;
+            car.drift = 0D;
+            car.detour = null;
+        }
     }
 }

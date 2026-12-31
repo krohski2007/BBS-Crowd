@@ -105,6 +105,26 @@ public class CrowdAgent implements Cloneable
     public float cover, prevCover;
     public int shelterAfter;
 
+    /* Through a door */
+    /** Which one, counted from 1 */
+    public int door;
+    /** On the way in, which is out of sight */
+    public boolean doorOut;
+    /** Doesn't care about walls for a moment, as the door is still closed for everybody else */
+    public boolean through;
+    /** Has been kept away until now */
+    public boolean waited;
+    /** When it goes, once it's not wanted any more */
+    public int goAt;
+    /** Walks on past the end of the route until then */
+    public int outro;
+
+    /* Afraid of somebody, see Fear */
+    public int fear;
+    public int fearSince;
+    public int fearUntil;
+    public double fearX, fearZ;
+
     /* Talking: 0 is nobody, otherwise the number of the group */
     public int group;
     public double groupX, groupZ;

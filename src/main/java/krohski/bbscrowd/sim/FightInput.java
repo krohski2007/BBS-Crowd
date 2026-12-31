@@ -49,6 +49,19 @@ public class FightInput extends StageInput
     public int covers;
     public boolean mingle;
 
+    /** The new kind of brawl, which films from before 0.5 don't have */
+    public boolean moves;
+    /** Whether a brawl falls apart into pairs, or stays on one heap */
+    public boolean spread;
+    /** What those do who are afraid or arrested, see {@link Fear} */
+    public int surrender;
+    /** How likely it is that the police comes, from 0 to 1 */
+    public double police;
+    /** The way the police takes, or null for the best one there is; it ends where the brawl is */
+    public CrowdPath road;
+    /** Where the police may come from */
+    public final List<Door> doors = new ArrayList<>();
+
     /** Which side goes for the ones it's all about, from 1 to 2; 0 for neither */
     public int against;
 

@@ -40,6 +40,11 @@ public class TrafficCar implements Cloneable
     /** For how long it has been standing */
     public int waiting;
 
+    /** Off the road, see {@link Parking}: {@link #distance} is along this one then. Never changed, so copies can share it */
+    public CrowdPath detour;
+    /** Where on the road it has left, and where it gets back; NaN when it stays */
+    public double detourFrom, detourTo;
+
     /** How far it has pulled over for someone with a siren, from 0 to 1 */
     public float aside;
 

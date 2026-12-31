@@ -33,10 +33,13 @@ public class SimulationTest
         checks += TrafficTest.run();
         checks += FightTest.run();
         checks += StageTest.run();
+        ParkingTest.run();
+        BrawlTest.run();
+        DoorTest.run();
         System.out.println("All " + checks + " checks passed");
     }
 
-    private static void check(boolean condition, String message)
+    static void check(boolean condition, String message)
     {
         checks += 1;
 
