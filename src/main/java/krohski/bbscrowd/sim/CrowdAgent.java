@@ -105,6 +105,12 @@ public class CrowdAgent implements Cloneable
     public float cover, prevCover;
     public int shelterAfter;
 
+    /* Afraid of somebody, see Fear */
+    public int fear;
+    public int fearSince;
+    public int fearUntil;
+    public double fearX, fearZ;
+
     /* Talking: 0 is nobody, otherwise the number of the group */
     public int group;
     public double groupX, groupZ;

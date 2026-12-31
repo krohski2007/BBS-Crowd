@@ -13,6 +13,8 @@ public class CrowdArea
     public static final int DANGER = 3;
     /** NPCs look at it */
     public static final int FOCUS = 4;
+    /** NPCs are afraid of whoever this belongs to, see {@link Fear} */
+    public static final int FEAR = 5;
 
     public final int type;
     public final double x;

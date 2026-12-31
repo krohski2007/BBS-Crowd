@@ -34,6 +34,7 @@ public class SimulationTest
         checks += FightTest.run();
         checks += StageTest.run();
         ParkingTest.run();
+        BrawlTest.run();
         System.out.println("All " + checks + " checks passed");
     }
 

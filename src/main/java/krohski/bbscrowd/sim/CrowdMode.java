@@ -12,7 +12,14 @@ public enum CrowdMode
     ATTACK("attack", false, true), SHOOT("shoot", false, true), BLOCK("block", false, true), DODGE("dodge", false, true), HURT("hurt", false, true), FALL("fall", false, true), RISE("rise", false, true),
 
     /** Hands up */
-    SURRENDER("surrender", false);
+    SURRENDER("surrender", false),
+
+    /* A brawl, see Brawl. What two of them do together is as long for one as for the other */
+    ARGUE("argue", false), SHOVE("shove", false, true), STUMBLE("stumble", false, true), GRAB("grab", false, true), GRABBED("grabbed", false, true), THROW("throw", false, true), THROWN("thrown", false, true),
+    HOLD("hold", false), HELD("held", false), HELD_HURT("held_hurt", false, true),
+
+    /* Afraid of someone, and arrested */
+    STARTLE("startle", false, true), SCARED("scared", false), BACK_OFF("scared_step", true), CUFF("cuff", false), CUFFED("cuffed", false), LED("led", true), ESCORT("escort", true), GUARD("guard", false);
 
     public static final List<CrowdMode> PEOPLE = List.of(IDLE, WALK, RUN, TALK, PANIC, WATCH, REACT, STROLL);
     public static final List<CrowdMode> CHASERS = List.of(IDLE, RUN, PANIC, READY, AIM, SURRENDER);

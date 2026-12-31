@@ -35,6 +35,27 @@ public class Fighter extends CrowdAgent
     public double pushX, pushZ;
     public int pushFrom, pushUntil;
 
+    /* Together with somebody else, see Brawl */
+    /** What the two of them do, and until when */
+    public int bond;
+    public int bondFrom, bondUntil;
+    /** The side and the number of the other one */
+    public int mateSide = -1, mate = -1;
+    /** The one who decides about it */
+    public boolean leads;
+    /** Two against one: this is the second one */
+    public boolean helper;
+    /** For how long this one has nobody to fight with */
+    public int idle;
+    /** Has had enough */
+    public boolean gaveUp;
+
+    /* The police, see Raid */
+    public int arrest;
+    public int arrestAt;
+    public int officer = -1;
+    public boolean escaped;
+
     public boolean down;
     public int downAt;
     public int falls;

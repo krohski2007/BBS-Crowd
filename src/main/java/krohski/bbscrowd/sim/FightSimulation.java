@@ -40,31 +40,38 @@ public final class FightSimulation implements Act<FightInput>
 
     private final List<List<ModeLog>> logs = List.of(new ArrayList<>(), new ArrayList<>());
 
-    private FightInput input;
-    private Ground ground;
-    private int tick;
+    FightInput input;
+    Ground ground;
+    int tick;
 
     /** From the first side to the second one */
-    private double dirX = 1D, dirZ;
-    private double distance = 1D;
+    double dirX = 1D, dirZ;
+    double distance = 1D;
 
-    private final int[] standing = new int[2];
+    final int[] standing = new int[2];
     private int[][] attackers = new int[2][0];
     private int[][] places = new int[2][0];
 
     /* The wish of the one who is being moved */
-    private double wishX, wishZ, limit, face;
-    private CrowdMode wishMode;
+    double wishX, wishZ, limit, face;
+    CrowdMode wishMode;
 
     private final Wayfinder wayfinder = new Wayfinder();
     private final double[] corner = new double[2];
 
     /* Everyone who stands, in cells of the size they keep their distance in */
-    private final List<Fighter> all = new ArrayList<>();
+    final List<Fighter> all = new ArrayList<>();
     private int[] heads = new int[0];
     private int[] nexts = new int[0];
 
     /* Act */
+
+    private final Brawl brawl = new Brawl(this);
+
+    private boolean isBrawl()
+    {
+        return this.input.style == FightInput.BRAWL && this.input.moves;
+    }
 
     @Override
     public void tell(FightInput input)
@@ -121,7 +128,7 @@ public final class FightSimulation implements Act<FightInput>
             {
                 Fighter fighter = side.get(j);
 
-                logs.get(j).put(tick, fighter.mode, fighter.stride, fighter.mode.once ? fighter.take : -1);
+                logs.get(j).put(tick, fighter.mode, fighter.stride, fighter.mode.once || fighter.mode == CrowdMode.SURRENDER ? fighter.take : -1);
             }
         }
     }
@@ -141,16 +148,20 @@ public final class FightSimulation implements Act<FightInput>
     @Override
     public Object save()
     {
-        return List.of(CrowdAct.copy(this.sides.get(0)), CrowdAct.copy(this.sides.get(1)));
+        return new State(CrowdAct.copy(this.sides.get(0)), CrowdAct.copy(this.sides.get(1)), this.brawl.save());
     }
 
+    private record State(List<Fighter> a, List<Fighter> b, Brawl.State brawl)
+    {}
+
     @Override
-    @SuppressWarnings("unchecked")
     public void restore(Object state)
     {
-        List<List<Fighter>> saved = (List<List<Fighter>>) state;
+        State saved = (State) state;
 
-        for (int i = 0; i < 2; i++) this.sides.set(i, CrowdAct.copy(saved.get(i)));
+        this.sides.set(0, CrowdAct.copy(saved.a()));
+        this.sides.set(1, CrowdAct.copy(saved.b()));
+        this.brawl.restore(saved.brawl());
     }
 
     @Override
@@ -161,6 +172,7 @@ public final class FightSimulation implements Act<FightInput>
         this.input = input;
         this.ground = ground;
         this.tick = -input.warmup;
+        this.brawl.start();
         this.prepare();
 
         /* What happened before the film started */
@@ -200,6 +212,8 @@ public final class FightSimulation implements Act<FightInput>
 
         this.count();
         this.pickHunters();
+
+        if (this.isBrawl()) this.brawl.prepare();
 
         for (List<Fighter> side : this.sides)
         {
@@ -285,6 +299,13 @@ public final class FightSimulation implements Act<FightInput>
         fighter.shotTick = -1000;
         fighter.shotsLeft = 0;
         fighter.pushUntil = 0;
+        fighter.bond = Brawl.FREE;
+        fighter.mate = fighter.mateSide = -1;
+        fighter.leads = fighter.helper = fighter.gaveUp = fighter.escaped = false;
+        fighter.idle = 0;
+        fighter.fear = Fear.NONE;
+        fighter.arrest = 0;
+        fighter.officer = -1;
         fighter.velocityX = fighter.velocityZ = 0D;
         fighter.born = this.tick;
     }
@@ -322,17 +343,17 @@ public final class FightSimulation implements Act<FightInput>
         }
     }
 
-    private double getDirX(int side)
+    double getDirX(int side)
     {
         return side == 0 ? this.dirX : -this.dirX;
     }
 
-    private double getDirZ(int side)
+    double getDirZ(int side)
     {
         return side == 0 ? this.dirZ : -this.dirZ;
     }
 
-    private double[] getPlace(Fighter fighter)
+    double[] getPlace(Fighter fighter)
     {
         FightInput.Side own = this.input.sides[fighter.side];
         List<Fighter> side = this.sides.get(fighter.side);
@@ -464,7 +485,7 @@ public final class FightSimulation implements Act<FightInput>
     }
 
     /** How many times someone has to be knocked down to stay there. */
-    private int getLastFall(Fighter fighter)
+    int getLastFall(Fighter fighter)
     {
         if (this.input.style != FightInput.BRAWL) return 1;
 
@@ -533,9 +554,11 @@ public final class FightSimulation implements Act<FightInput>
         return (x * 73856093 ^ z * 19349663) & this.heads.length - 1;
     }
 
-    private boolean isStanding(Fighter fighter)
+    boolean isStanding(Fighter fighter)
     {
         /* Those who are about to get up again still count */
+        if (fighter.gaveUp || fighter.escaped || fighter.arrest != 0) return false;
+
         return fighter.hiddenUntil == 0 && !fighter.leaving && (!fighter.down || fighter.falls < this.getLastFall(fighter)) || fighter.hiddenUntil != 0 && fighter.hiddenUntil < FOREVER;
     }
 
@@ -553,7 +576,7 @@ public final class FightSimulation implements Act<FightInput>
     /* Who falls */
 
     /** Whether one more of this side may fall now, from 0 to 1. */
-    private double getLuck(int side)
+    double getLuck(int side)
     {
         int outcome = this.input.outcome;
 
@@ -580,7 +603,7 @@ public final class FightSimulation implements Act<FightInput>
         return spare >= others ? 1D : Math.pow(spare / Math.max(0.01D, others), 2D);
     }
 
-    private double getPace()
+    double getPace()
     {
         return Math.max(0D, Math.min(1D, this.input.pace));
     }
@@ -589,7 +612,7 @@ public final class FightSimulation implements Act<FightInput>
 
     private void decide(Fighter fighter)
     {
-        if (fighter.reaction != null && this.tick >= fighter.reactAt)
+        if (fighter.reaction != null && this.tick >= fighter.reactAt && fighter.bond != Brawl.HOLDING)
         {
             this.react(fighter);
         }
@@ -597,6 +620,15 @@ public final class FightSimulation implements Act<FightInput>
         if (fighter.down)
         {
             this.lie(fighter);
+
+            return;
+        }
+
+        if (this.isAfraid(fighter)) return;
+
+        if (this.isBrawl())
+        {
+            this.brawl.decide(fighter);
 
             return;
         }
@@ -637,7 +669,91 @@ public final class FightSimulation implements Act<FightInput>
         }
     }
 
-    private Star getStar(Fighter fighter)
+    /* Afraid */
+
+    /** Whether it has seen something that matters more than the fight. */
+    private boolean isAfraid(Fighter fighter)
+    {
+        if (fighter.gaveUp) return false;
+
+        CrowdArea area = Fear.find(this.input.areas, fighter.x, fighter.y, fighter.z);
+
+        if (area == null && fighter.fear == Fear.NONE) return false;
+
+        Fear.update(fighter, this.tick, area, this.input.surrender);
+
+        if (fighter.fear < Fear.STARTLED) return false;
+
+        if (fighter.fearSince == this.tick && fighter.fear == Fear.STARTLED)
+        {
+            /* Whatever it was up to, that's over */
+            this.brawl.letGo(fighter);
+            fighter.reaction = null;
+            fighter.phase = LOOKING;
+            fighter.covered = false;
+            fighter.foe = -1;
+            this.begin(fighter, CrowdMode.STARTLE, 0, Fear.STARTLE);
+        }
+
+        this.cower(fighter);
+
+        return true;
+    }
+
+    /** What someone does who is afraid or has given up, see {@link Fear}. */
+    void cower(Fighter fighter)
+    {
+        double dx = fighter.x - fighter.fearX;
+        double dz = fighter.z - fighter.fearZ;
+        double distance = Math.max(0.05D, Math.hypot(dx, dz));
+
+        this.face = getYaw(-dx, -dz);
+
+        switch (fighter.fear)
+        {
+            case Fear.STARTLED -> this.wishMode = CrowdMode.STARTLE;
+            case Fear.HANDS_UP, Fear.KNEEL, Fear.SIT ->
+            {
+                this.wishMode = CrowdMode.SURRENDER;
+                fighter.take = Fear.getTake(fighter);
+            }
+            case Fear.BACK_OFF ->
+            {
+                if (this.tick < fighter.fearSince + 34 + (int) (fighter.getTrait(36) * 30D))
+                {
+                    /* Backwards, without looking where */
+                    this.wishMode = CrowdMode.BACK_OFF;
+                    this.limit = 0.06D;
+                    this.wishX = dx / distance * this.limit;
+                    this.wishZ = dz / distance * this.limit;
+                }
+                else this.wishMode = CrowdMode.SCARED;
+            }
+            case Fear.FLEE ->
+            {
+                this.goTo(fighter.x + dx / distance * 6D, fighter.z + dz / distance * 6D, fighter, this.input.runSpeed * 1.1D, fighter.getTrait(37) < 0.5D ? CrowdMode.PANIC : CrowdMode.RUN);
+                this.face = Double.NaN;
+
+                if (distance > 13D + fighter.getTrait(38) * 5D)
+                {
+                    fighter.leaving = true;
+                    fighter.escaped = true;
+                }
+            }
+            default ->
+            {
+                /* Nothing to see here */
+                double turn = fighter.getTrait(39) < 0.5D ? 0.6D : -0.6D;
+                double awayX = dx / distance * Math.cos(turn) - dz / distance * Math.sin(turn);
+                double awayZ = dz / distance * Math.cos(turn) + dx / distance * Math.sin(turn);
+
+                this.goTo(fighter.x + awayX * 4D, fighter.z + awayZ * 4D, fighter, this.input.walkSpeed * 0.75D, CrowdMode.WALK);
+                this.face = Double.NaN;
+            }
+        }
+    }
+
+    Star getStar(Fighter fighter)
     {
         Star found = null;
         double best = Double.MAX_VALUE;
@@ -684,7 +800,7 @@ public final class FightSimulation implements Act<FightInput>
     }
 
     /** What the star does about it is up to its keyframes, so nobody here waits for an answer. */
-    private void goAfter(Fighter fighter, Star star)
+    void goAfter(Fighter fighter, Star star)
     {
         double dx = star.x() - fighter.x;
         double dz = star.z() - fighter.z;
@@ -728,7 +844,7 @@ public final class FightSimulation implements Act<FightInput>
         }
     }
 
-    private void retreat(Fighter fighter)
+    void retreat(Fighter fighter)
     {
         FightInput.Side own = this.input.sides[fighter.side];
         double dirX = this.getDirX(fighter.side);
@@ -743,7 +859,7 @@ public final class FightSimulation implements Act<FightInput>
         this.goTo(fighter.x - dirX * 5D, fighter.z - dirZ * 5D, fighter, this.input.runSpeed, CrowdMode.CHARGE);
     }
 
-    private boolean areTheyGone(Fighter fighter)
+    boolean areTheyGone(Fighter fighter)
     {
         for (Fighter other : this.sides.get(1 - fighter.side))
         {
@@ -769,7 +885,7 @@ public final class FightSimulation implements Act<FightInput>
         }
     }
 
-    private void celebrate(Fighter fighter)
+    void celebrate(Fighter fighter)
     {
         fighter.phase = LOOKING;
         fighter.covered = false;
@@ -780,7 +896,7 @@ public final class FightSimulation implements Act<FightInput>
         this.wishMode = this.tick % 90 > (mixed >>> 40) % 50L && (mixed & 3L) != 0L ? CrowdMode.CHEER : CrowdMode.READY;
     }
 
-    private void goTo(double x, double z, Fighter fighter, double speed, CrowdMode mode)
+    void goTo(double x, double z, Fighter fighter, double speed, CrowdMode mode)
     {
         if (Math.hypot(x - fighter.x, z - fighter.z) > 1.5D)
         {
@@ -983,7 +1099,7 @@ public final class FightSimulation implements Act<FightInput>
     }
 
     /** Decide on what the other one does when the blow, the arrow or the bullet arrives. */
-    private void answer(Fighter fighter, Fighter foe, CrowdMode reaction, int contact, double dx, double dz)
+    void answer(Fighter fighter, Fighter foe, CrowdMode reaction, int contact, double dx, double dz)
     {
         int lead = reaction == CrowdMode.BLOCK ? BLOCK_LEAD : reaction == CrowdMode.DODGE ? DODGE_LEAD : 0;
 
@@ -1011,6 +1127,7 @@ public final class FightSimulation implements Act<FightInput>
         return switch (mode)
         {
             case BLOCK, DODGE -> 14;
+            case STUMBLE -> 24;
             case HURT -> 12;
             case FALL, RISE -> 24;
             default -> 10;
@@ -1018,7 +1135,7 @@ public final class FightSimulation implements Act<FightInput>
     }
 
     /** @param x how far in total */
-    private void push(Fighter fighter, double x, double z, int from, int ticks)
+    void push(Fighter fighter, double x, double z, int from, int ticks)
     {
         ticks = Math.max(1, ticks);
         fighter.pushX = x / ticks;
@@ -1027,7 +1144,7 @@ public final class FightSimulation implements Act<FightInput>
         fighter.pushUntil = from + ticks;
     }
 
-    private void begin(Fighter fighter, CrowdMode mode, int take, int length)
+    void begin(Fighter fighter, CrowdMode mode, int take, int length)
     {
         fighter.mode = mode;
         fighter.take = take;
@@ -1036,7 +1153,7 @@ public final class FightSimulation implements Act<FightInput>
         fighter.until = this.tick + length;
     }
 
-    private void react(Fighter fighter)
+    void react(Fighter fighter)
     {
         CrowdMode reaction = fighter.reaction;
 
@@ -1057,7 +1174,7 @@ public final class FightSimulation implements Act<FightInput>
     }
 
     /** Busy with a blow, given or taken. */
-    private void act(Fighter fighter)
+    void act(Fighter fighter)
     {
         List<Fighter> others = this.sides.get(1 - fighter.side);
 
@@ -1073,7 +1190,7 @@ public final class FightSimulation implements Act<FightInput>
         if (fighter.mode == CrowdMode.SHOOT && this.tick == fighter.modeStart + 18) this.loose(fighter);
     }
 
-    private void lie(Fighter fighter)
+    void lie(Fighter fighter)
     {
         this.wishMode = CrowdMode.FALL;
 
@@ -1418,10 +1535,10 @@ public final class FightSimulation implements Act<FightInput>
 
     /* Moving */
 
-    private void keepDistance(Fighter fighter)
+    void keepDistance(Fighter fighter)
     {
         boolean moving = this.wishMode.moving;
-        boolean busy = this.tick < fighter.until && fighter.phase == LOOKING;
+        boolean busy = this.tick < fighter.until && fighter.phase == LOOKING || fighter.bond != Brawl.FREE;
 
         if (busy) return;
 
@@ -1504,7 +1621,7 @@ public final class FightSimulation implements Act<FightInput>
         }
     }
 
-    private void move(Fighter fighter)
+    void move(Fighter fighter)
     {
         double grip = this.wishMode.moving ? 0.35D : 0.5D;
 
@@ -1581,7 +1698,7 @@ public final class FightSimulation implements Act<FightInput>
         fighter.stuck = this.wishMode.moving && moved < this.limit * 0.3D ? fighter.stuck + 1 : 0;
     }
 
-    private void updateMode(Fighter fighter)
+    void updateMode(Fighter fighter)
     {
         CrowdMode mode = this.wishMode;
 
@@ -1602,9 +1719,9 @@ public final class FightSimulation implements Act<FightInput>
         if (fighter.mode.moving && this.limit > 0D) fighter.stride = Math.round(this.limit * 200D) / 200F;
     }
 
-    private void look(Fighter fighter)
+    void look(Fighter fighter)
     {
-        if (fighter.down) return;
+        if (fighter.down || this.brawl.turn(fighter)) return;
 
         double speed = Math.hypot(fighter.velocityX, fighter.velocityZ);
         double target = fighter.yaw;
@@ -1628,12 +1745,12 @@ public final class FightSimulation implements Act<FightInput>
         fighter.headPitch += (float) ((Math.max(-40D, Math.min(40D, pitch)) - fighter.headPitch) * 0.25D);
     }
 
-    private static double getYaw(double dx, double dz)
+    static double getYaw(double dx, double dz)
     {
         return Math.toDegrees(Math.atan2(-dx, dz));
     }
 
-    private static double wrap(double angle)
+    static double wrap(double angle)
     {
         angle = (angle + 180D) % 360D;
 
