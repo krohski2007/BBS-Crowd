@@ -177,7 +177,7 @@ def wheel(model, name, x, y, z, radius, width, side):
         model.box(bone, (x - w, y - r * b, z - r * a), (x + w, y + r * b, z + r * a), paint)
 
 
-def car(name, taxi=False):
+def car(name, taxi=False, police=False):
     m = Model(name)
     X, Z = 15, 33
 
@@ -191,6 +191,7 @@ def car(name, taxi=False):
             if z in (24, 38, 51) and v > 0: return mix(c, (15, 15, 18), 0.45)
             if v == 3 and z in (34, 35, 47, 48): return CHROME
             if v == 5: return mix(c, (255, 255, 255), 0.12)
+            if police and 24 <= z <= 51 and v < h - 1: return mix(rgb(0xe9e8e4), (20, 20, 22), 0.4) if z == 38 else 0xe9e8e4
             if taxi and v in (2, 3) and 22 < z < 52 and (z + v) % 2 == 0: return BLACK
             for middle in (12, 53):
                 if abs(z - middle) <= 7 and v >= 2 + (abs(z - middle) > 5) : return 0x17181b
@@ -238,12 +239,21 @@ def car(name, taxi=False):
     if taxi:
         m.box("root", (-6, 24, 0), (6, 27.5, 4), lambda f, u, v, w, h, p: glow(0xffe9a8) if f in ("front", "back") and not (v in (1, 2) and u % 3 == 1) else 0xe8c25a)
 
+    if police:
+        # Dark until one of the two bones with the glowing covers is shown
+        m.box("root", (-11, 24, 0), (11, 25, 5), 0x26282c)
+        m.box("root", (-1.6, 25, 0.4), (1.6, 27.4, 4.6), 0xb4b9bf)
+        for x, lamp, dark, bright in ((1.6, "siren_red", 0x7c1a18, 0xff4433), (-10.6, "siren_blue", 0x1c3a7a, 0x4a8dff)):
+            m.box("root", (x, 25, 0.5), (x + 9, 27.6, 4.5), dark)
+            m.box(m.bone(lamp, (0, 0, 0)), (x - 0.12, 24.9, 0.35), (x + 9.12, 27.8, 4.65), lambda f, u, v, w, h, p, c=bright: glow(c))
+
     for side in (1, -1):
         s = "r" if side > 0 else "l"
         wheel(m, "wheel_front_" + s, side * (X - 2.2), 5.4, -21, 5.6, 4.6, side)
         wheel(m, "wheel_back_" + s, side * (X - 2.2), 5.4, 20, 5.6, 4.6, side)
 
     if taxi: m.write({name: {"body": 0xe9b52f}})
+    elif police: m.write({name: {"body": 0x22262f}})
     else: m.write({name + "_" + k: {"body": v} for k, v in PAINTS.items() if k != "yellow"})
 
 
@@ -591,9 +601,147 @@ def covers():
     m.write({"sandbags": {}})
 
 
+# What people carry. Everything stands upright, and is held at 0, 0, 0
+
+FABRICS = {"black": 0x2b2d33, "red": 0xb23a34, "blue": 0x35589a, "teal": 0x1f8f82, "yellow": 0xd9a53a, "white": 0xe3e0d8}
+
+
+def items():
+    m = Model("umbrella")
+    m.box("root", (-0.8, -2.6, -0.8), (0.8, 1.4, 0.8), leather)
+    m.box("root", (-0.3, 1.4, -0.3), (0.3, 20, 0.3), CHROME)
+    top = m.bone("canopy", (0, 18, 0))
+
+    def cloth(face, u, v, w, h, p):
+        c = rgb(p["cloth"])
+        if face in ("front", "back", "right", "left"): return mix(c, (0, 0, 0), 0.18 if v == h - 1 and h > 1 else 0)
+        # Ribs from the middle to the corners
+        x, y = abs(u + 0.5 - w / 2), abs(v + 0.5 - h / 2)
+        return mix(c, (0, 0, 0), 0.22 if abs(x - y) < 0.8 or x < 0.6 or y < 0.6 else 0)
+
+    for low, high, size in ((14.4, 16.2, 15), (16.2, 17.6, 13), (17.6, 18.8, 10), (18.8, 19.8, 6)):
+        # Eight corners instead of four
+        m.box(top, (-size, low, -size * 0.55), (size, high, size * 0.55), cloth)
+        m.box(top, (-size * 0.55, low + 0.02, -size), (size * 0.55, high - 0.02, size), cloth)
+        m.box(top, (-size * 0.8, low + 0.04, -size * 0.8), (size * 0.8, high - 0.04, size * 0.8), cloth)
+    m.write({"umbrella_" + k: {"cloth": v} for k, v in FABRICS.items()})
+
+    m = Model("phone")
+
+    def phone(face, u, v, w, h, p):
+        if face == "back" and 0 < v < h - 1: return glow(0xbfe3ff if (v * 3) % 4 else 0xf4fbff)
+        return p["case"]
+
+    m.box("root", (-1.3, -0.8, -0.3), (1.3, 4.2, 0.3), phone)
+    m.write({"phone_black": {"case": 0x23252a}, "phone_white": {"case": 0xe2e4e6}, "phone_red": {"case": 0xb8423a}})
+
+    m = Model("coffee")
+    m.box("root", (-1.2, -1.8, -1.2), (1.2, 2.4, 1.2), lambda f, u, v, w, h, p: 0x7a5236 if 1 <= v <= 2 else 0xefebe2)
+    m.box("root", (-1.35, 2.4, -1.35), (1.35, 3.1, 1.35), 0x33302e)
+    m.write({"coffee": {}})
+
+    def handle(m, wide, high, color):
+        m.box("root", (-0.35, -high, -wide), (0.35, 0.4, -wide + 0.8), color)
+        m.box("root", (-0.35, -high, wide - 0.8), (0.35, 0.4, wide), color)
+        m.box("root", (-0.4, -0.4, -wide), (0.4, 0.5, wide), color)
+
+    m = Model("handbag")
+    handle(m, 2.6, 3, lambda f, u, v, w, h, p: mix(rgb(p["cloth"]), (0, 0, 0), 0.35))
+    m.box("root", (-1.6, -8.6, -4), (1.6, -2.8, 4), lambda f, u, v, w, h, p: CHROME if f in ("right", "left") and u in (3, 4) and v == 2 else mix(rgb(p["cloth"]), (0, 0, 0), 0.25 if v == 1 or v == h - 1 else 0))
+    m.write({"handbag_" + k: {"cloth": v} for k, v in (("brown", 0x7a4c30), ("red", 0xa5352f), ("black", 0x2b2c31), ("teal", 0x24877c))})
+
+    m = Model("shopping")
+    handle(m, 2, 2.6, 0xd8d2c4)
+
+    def paper(face, u, v, w, h, p):
+        if face in ("right", "left") and abs(u + 0.5 - w / 2) < 2.1 and 3 <= v <= 6: return p["sign"]
+        return mix(rgb(p["cloth"]), (0, 0, 0), 0.16 if v == 0 else 0)
+
+    m.box("root", (-2, -11.4, -4), (2, -2.6, 4), paper)
+    m.write({"shopping_white": {"cloth": 0xece8de, "sign": 0xb8423a}, "shopping_brown": {"cloth": 0xb48a5c, "sign": 0x5a3a22}, "shopping_teal": {"cloth": 0x2c9c93, "sign": 0xf2efe6}, "shopping_yellow": {"cloth": 0xe0b03a, "sign": 0x2b2d33}})
+
+    m = Model("briefcase")
+    m.box("root", (-0.5, -1, -1.8), (0.5, 0.5, 1.8), 0x1d1b1a)
+    m.box("root", (-1.3, -8.4, -5.4), (1.3, -1, 5.4), lambda f, u, v, w, h, p: GOLD if f in ("right", "left") and v == 1 and u in (2, 3, w - 4, w - 3) else mix(rgb(p["cloth"]), (0, 0, 0), 0.35 if v == 3 else 0))
+    m.write({"briefcase_brown": {"cloth": 0x5e3b25}, "briefcase_black": {"cloth": 0x26272b}})
+
+    m = Model("torch")
+    m.box("root", (-0.7, -4, -0.7), (0.7, 6, 0.7), wood)
+    m.box("root", (-1, 4.6, -1), (1, 7, 1), 0x3a2a1e)
+    fire = m.bone("fire", (0, 7, 0))
+    m.box(fire, (-1.3, 6.6, -1.3), (1.3, 9.4, 1.3), lambda f, u, v, w, h, p: glow(0xff9a2e if v else 0xffc34a))
+    m.box(fire, (-0.8, 9.4, -0.8), (0.8, 11.4, 0.8), lambda f, u, v, w, h, p: glow(0xffd75e))
+    m.write({"torch": {}})
+
+    m = Model("basket")
+
+    def wicker(face, u, v, w, h, p):
+        return mix(rgb(0xb08650), (60, 38, 18), 0.4 if (u + v) % 2 else 0.08)
+
+    m.box("root", (-0.5, -5.6, -3.6), (0.5, 0.2, -2.8), wicker)
+    m.box("root", (-0.5, -5.6, 2.8), (0.5, 0.2, 3.6), wicker)
+    m.box("root", (-0.5, -0.4, -3.6), (0.5, 0.6, 3.6), wicker)
+    m.box("root", (-3, -9.6, -4), (3, -5.4, 4), wicker, skip=("top",))
+    for x, z, c in ((-1.6, -2, 0xc0392b), (1.3, -1.6, 0xd98c2e), (-1, 1.8, 0x7aa33a), (1.5, 1.6, 0xc0392b)):
+        m.box("root", (x - 1.3, -6.8, z - 1.4), (x + 1.3, -4.4, z + 1.4), c)
+    m.write({"basket": {}})
+
+
+# What stands and lies at roads
+
+def signs():
+    m = Model("stripe")
+    # As long as a block, for the renderer to stretch
+    m.box("root", (-4, 0, -8), (4, 0.3, 8), lambda f, u, v, w, h, p: mix(rgb(0xe8e6df), (120, 118, 112), 0.35 if (u * 7 + v * 5) % 11 == 0 else 0), skip=("bottom",))
+    m.write({"stripe": {}})
+
+    m = Model("traffic_light")
+    metal = lambda f, u, v, w, h, p: 0x3a3f45 if (u + v) % 6 else 0x2f3338
+    m.box("root", (-2, 0, -2), (2, 3, 2), 0x2a2d31)
+    m.box("root", (-1, 3, -1), (1, 50, 1), metal)
+    m.box("root", (-3.4, 40, -3.4), (3.4, 58, 1.6), 0x1d1f23)
+    m.box("root", (-4.2, 39, 1.6), (4.2, 59, 2.2), 0x15171a)
+
+    for name, y, dark, bright in (("red", 55, 0x4a1512, 0xff3b30), ("yellow", 49, 0x4a3a12, 0xffc23a), ("green", 43, 0x12401f, 0x3dff7a)):
+        m.box("root", (-2, y - 2, -3.7), (2, y + 2, -3.3), dark)
+        m.box("root", (-2.5, y + 2, -5.2), (2.5, y + 2.6, -3.3), 0x15171a)
+        m.box(m.bone(name, (0, 0, 0)), (-2.05, y - 2.05, -3.9), (2.05, y + 2.05, -3.5), lambda f, u, v, w, h, p, c=bright: glow(c))
+
+    # For people, on both sides
+    m.box("root", (-2.6, 27, -1.8), (2.6, 36, 1.8), 0x1d1f23)
+
+    for name, y, dark, bright in (("stop", 33.6, 0x4a1512, 0xff3b30), ("walk", 29.4, 0x12401f, 0x3dff7a)):
+        lamp = m.bone(name, (0, 0, 0))
+        for x in (-2.9, 2.5):
+            m.box("root", (x + 0.05, y - 1.5, -1.3), (x + 0.35, y + 1.5, 1.3), dark)
+            m.box(lamp, (x, y - 1.55, -1.35), (x + 0.4, y + 1.55, 1.35), lambda f, u, v, w, h, p, c=bright: glow(c))
+    m.write({"traffic_light": {}})
+
+    m = Model("bus_stop")
+    m.box("root", (-2.4, 0, -2.4), (2.4, 1.6, 2.4), 0x55595f)
+    m.box("root", (-0.8, 1.6, -0.8), (0.8, 42, 0.8), 0x8d9399)
+
+    def board(face, u, v, w, h, p):
+        if face in ("top", "bottom", "front", "back"): return 0xdfe3e4
+        if u in (0, w - 1) or v in (0, h - 1): return 0xf2f4f4
+        # A bus, more or less
+        if 3 <= v <= 8 and 2 <= u <= w - 3:
+            if v in (4, 5) and u % 2: return 0x1c6f68
+            return 0xf2f4f4
+        if v == 9 and u in (3, w - 4): return 0xf2f4f4
+        return 0x1f8f82
+
+    m.box("root", (-0.6, 30, -7), (0.6, 42, 7), board)
+    m.box("root", (-0.5, 22, -4), (0.5, 28.6, 4), lambda f, u, v, w, h, p: 0x6b7076 if f in ("right", "left") and v % 2 and 0 < u < w - 1 else 0xeceae4)
+    m.write({"bus_stop": {}})
+
+
 if __name__ == "__main__":
+    items()
+    signs()
     car("car")
     car("taxi", True)
+    car("police", False, True)
     van()
     truck()
     bus()

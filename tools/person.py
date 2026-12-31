@@ -284,6 +284,9 @@ ANIMATIONS = {
         3: {"r_raise": 4, "r_bend": 12, "r_in": 0, "r_out": 4, "lean": 0, "nod": 0, "tilt": 0},
     }, RELAXED),
 
+    # Don't shoot!
+    "surrender": gesture(4.6, {0: {}, 1.2: {"r_raise": 158, "tilt": 3}, 2.4: {"l_raise": 156, "nod": 5}, 3.5: {"tilt": -3}}, {**RELAXED, "r_raise": 164, "l_raise": 164, "r_bend": 14, "l_bend": 14, "r_out": 27, "l_out": 27, "lean": -2}),
+
     # Waves its arms about
     "panic": gait(0.46, 46, 88, 14, 40, 9, middle=13, stance=26, late=0.68, wide=0.16, hop=2.4, twist=10, base={"r_raise": 152, "l_raise": 152, "r_bend": 32, "l_bend": 32, "r_out": 16, "l_out": 16}),
     # Covers its head

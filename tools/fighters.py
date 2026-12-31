@@ -207,8 +207,96 @@ def gunman(color, number):
     return s.image
 
 
+def police(number):
+    s = Skin(number * 57 + 3)
+    navy, dark, badge = 0x2a3a5c, 0x1b2234, 0xd8b64a
+    skin, hair = s.random.choice(SKINS), s.random.choice(HAIRS)
+
+    s.face(skin, hair, number == 1)
+    s.part(16, 16, 8, 12, 4, navy if number != 2 else 0x7f9cc4, 0, 12)
+    s.box(16, 30, 24, 2, 0x17181b)
+    s.dot(23, 30, badge), s.dot(24, 30, badge)
+    # Buttons, a tie, and a badge
+    s.box(23, 20, 2, 7, 0x12151f, rough=0)
+    s.dot(26, 22, badge), s.dot(26, 23, badge), s.dot(27, 22, badge)
+
+    if number == 0:
+        # A vest that can be seen from far away
+        s.box(20, 36, 8, 9, 0x20252f), s.box(32, 36, 8, 9, 0x20252f)
+        for x in (20, 32): s.box(x, 40, 8, 2, 0xe6e9ec, rough=0)
+
+    for name in ("right_arm", "left_arm"):
+        x, y = LIMBS[name][0]
+        long = number != 2
+        s.part(x, y, 4, 12, 4, skin, 0, 12)
+        s.part(x, y, 4, 12, 4, navy if long else 0x7f9cc4, 0, 10 if long else 5)
+        for i in range(4): s.dot(x + (0 if name == "right_arm" else 8) + i, y + 6, badge if i in (1, 2) else 0x5a6a94)
+
+    for name in ("right_leg", "left_leg"):
+        x, y = LIMBS[name][0]
+        s.part(x, y, 4, 12, 4, dark, 0, 10)
+        s.part(x, y, 4, 12, 4, 0x121316, 10, 12)
+
+    # The cap: flat on top, with a badge and a peak
+    s.box(40, 0, 8, 8, navy, 1.1)
+    for x in (32, 40, 48, 56): s.box(x, 8, 8, 2, navy), s.box(x, 10, 8, 1, 0x12151f)
+    s.dot(43, 9, badge), s.dot(44, 9, badge), s.dot(43, 8, 0xf0d680), s.dot(44, 8, 0xf0d680)
+    s.box(41, 11, 6, 1, 0x0e1016)
+
+    return s.image
+
+
+def thief(number):
+    s = Skin(number * 91 + 21)
+    cloth = (0x2b2d33, 0x4a3b33, 0x39424a)[number]
+    skin, hair = s.random.choice(SKINS), s.random.choice(HAIRS)
+
+    s.face(skin, hair, number == 1)
+    s.part(16, 16, 8, 12, 4, cloth, 0, 12)
+
+    if number == 0:
+        # Stripes, of course
+        for y in range(20, 32, 2):
+            for x in range(16, 40): s.dot(x, y, 0xe4e2da)
+        for x in range(8, 16): s.dot(x, 11, 0x17181b), s.dot(x, 12, 0x17181b)
+        for x in (9, 14): s.dot(x, 12, 0xf5f5f5)
+        for x in (10, 13): s.dot(x, 12, 0x34283c)
+    else:
+        # A hoodie
+        s.box(20, 26, 8, 4, cloth, 0.8)
+        s.dot(22, 21, 0xd9d6cf), s.dot(25, 21, 0xd9d6cf), s.dot(22, 22, 0xd9d6cf), s.dot(25, 22, 0xd9d6cf)
+
+    for name in ("right_arm", "left_arm"):
+        x, y = LIMBS[name][0]
+        s.part(x, y, 4, 12, 4, cloth, 0, 10)
+        s.part(x, y, 4, 12, 4, 0x1a1b1f if number != 1 else skin, 10, 12)
+        if number == 0:
+            for j in range(0, 10, 2):
+                for i in range(16): s.dot(x + i, y + 4 + j, 0xe4e2da) if y + 4 + j < y + 16 else None
+
+    for name in ("right_leg", "left_leg"):
+        x, y = LIMBS[name][0]
+        s.part(x, y, 4, 12, 4, (0x23262e, 0x35435a, 0x2c2c30)[number], 0, 10)
+        s.part(x, y, 4, 12, 4, 0xd9d6cf if number else 0x17181b, 10, 12)
+
+    if number == 0:
+        # A beanie
+        s.box(40, 0, 8, 8, 0x1d1f24)
+        for x in (32, 40, 48, 56): s.box(x, 8, 8, 3, 0x1d1f24)
+    else:
+        s.box(40, 0, 8, 8, cloth, 1.05)
+        for x in (32, 48, 56): s.box(x, 8, 8, 8, cloth, 0.95)
+        s.box(40, 8, 8, 2, cloth, 1.0), s.box(40, 8, 1, 8, cloth, 0.9), s.box(47, 8, 1, 8, cloth, 0.9)
+
+    return s.image
+
+
 if __name__ == "__main__":
     os.makedirs(FOLDER, exist_ok=True)
+
+    for number in range(3):
+        police(number).save(os.path.join(FOLDER, "police_%d.png" % (number + 1)), optimize=True)
+        thief(number).save(os.path.join(FOLDER, "thief_%d.png" % (number + 1)), optimize=True)
 
     for color in COLORS:
         for number in range(3):
