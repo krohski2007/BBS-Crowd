@@ -724,6 +724,128 @@ public class Demo extends Script
         this.add(walkers(18, 2F, new float[] {-34F, -5F, 34F, -5F}, new float[] {-34F, 5F, 34F, 5F}));
     }
 
+    /** Several cars at once, and somebody who has nowhere left to go. */
+    private void createRoundup(String name, boolean wide)
+    {
+        krohski.bbscrowd.forms.ChaseForm form = CrowdPresets.createChase("pursuit");
+        float z = wide ? 62F : 0F;
+
+        for (var part : List.copyOf(form.parts.getAllTyped())) form.parts.removeBodyPart(part);
+
+        if (wide)
+        {
+            for (float x : new float[] {-46F, -30F, -16F, 0F, 18F, 32F, 46F}) point(form, x, Math.round(x < -16 ? (-16 - x) / 28F * 8F : x > 18 ? -(x - 18) / 26F * 9F : 0F));
+        }
+        else for (float x : new float[] {-40F, -14F, 12F, 40F}) point(form, x, 0F);
+
+        form.drives.set(wide);
+        form.speed.set(wide ? 11F : 6.5F);
+        form.cars.set(wide ? 5 : 4);
+        form.cops.set(wide ? 0 : 3);
+        form.guns.set(true);
+        form.seed.set(3);
+
+        if (wide) this.start(name, 500, look(9, -52.5, 76, 5, -59, 62), look(17, -52.5, 74, 9, -59, 62));
+        else this.start(name, 500, look(-8, -54.6, -1.5, 0, -59, 0), look(-6, -54.8, -1.5, 3, -59, 0));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, z);
+        int caught = wide ? 115 : 135;
+
+        key(replay, form.caught, 0, false);
+        key(replay, form.caught, caught, true);
+    }
+
+    /** Pairs all over the place, and people who come to watch. */
+    private void createSpread(String name, boolean spread)
+    {
+        FightForm form = fight("brawl", -3F, 0F, 3F, 0F);
+        CrowdForm square = square(22);
+
+        form.seed.set(5);
+        form.sides[0].count.set(5);
+        form.sides[1].count.set(5);
+        form.spread.set(spread);
+        form.mingle.set(true);
+        square.version.set(1);
+        square.items.set(0.5F);
+        square.mingle.set(CrowdInput.MINGLE_TALK);
+        this.start(name, 700, look(-7, -56.2, 1.5, 0, -59.2, 9), look(-3, -56.4, 1, 0, -59.2, 9));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 9D);
+
+        key(replay, form.fighting, 0, false);
+        key(replay, form.fighting, 60, true);
+        this.add(square);
+    }
+
+    /** The police puts an end to it. */
+    private void createRaid()
+    {
+        FightForm form = fight("brawl", -3F, 0F, 3F, 0F);
+
+        form.seed.set(4);
+        form.sides[0].count.set(5);
+        form.sides[1].count.set(5);
+        this.start("raid", 900, look(-13, -53, 74, 0, -59, 62), look(-9, -53.5, 74.5, 1, -59, 62));
+
+        for (float x : new float[] {-46F, -30F, -16F, 0F, 18F, 32F, 46F}) point(form, x, Math.round(x < -16 ? (-16 - x) / 28F * 8F : x > 18 ? -(x - 18) / 26F * 9F : 0F));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 62D);
+
+        key(replay, form.police, 0, 0F);
+        key(replay, form.police, 119, 0F);
+        key(replay, form.police, 120, 1F);
+    }
+
+    /** Somebody nobody wants to be close to. */
+    private void createFear(String name, boolean all)
+    {
+        CrowdForm form = square(26);
+        CrowdAreaForm area = CrowdPresets.addArea(form, CrowdArea.FEAR, true, 6F, 0F, 0F);
+
+        form.version.set(1);
+        form.surrender.set(all ? 1 : 0);
+        area.radius.set(5.5F);
+        this.start(name, 500, look(-5, -54.2, 2.5, 0, -59, 10), look(5, -54.2, 2.5, 1, -59, 10));
+        this.add(form);
+
+        Replay hero = this.hero(0, -14, 2, 90, -8, 5, 190, -1, 9, 260, 4, 10, 500, 4, 10);
+
+        area.follow.set(hero.getId());
+    }
+
+    /** Hardly anybody at first. Then the doors open. */
+    private void createDoors()
+    {
+        CrowdForm form = hall();
+
+        form.version.set(1);
+        form.autoDoors.set(true);
+        form.leaveChance.set(0.35F);
+        form.count.set(30);
+        this.start("doors", 700, look(-20.5, -57.2, Town.getHall(-20.5D) + 0.5D, -8, -58.6, Town.getHall(-8D) + 0.5D), look(-16, -57.3, Town.getHall(-16D) + 0.5D, -4, -58.6, Town.getHall(-4D) + 0.5D));
+
+        Replay replay = this.add(form);
+
+        key(replay, form.density, 0, 0F);
+        key(replay, form.density, 100, 0.1F);
+        key(replay, form.density, 260, 1F);
+    }
+
+    /** A shop somebody keeps going into. */
+    private void createShops()
+    {
+        CrowdForm form = street(46, -38F, 38F);
+
+        form.version.set(1);
+        form.pathWidth.set(9F);
+        form.autoDoors.set(true);
+        form.leaveChance.set(0.5F);
+        form.items.set(0.4F);
+        this.start("shops", 500, look(-6, -56.5, 2.5, 1, -59, -7), look(0, -56.7, 2.5, 7, -59, -7));
+        this.add(form);
+    }
+
     /** The police goes after a replay, through a gate and around a corner. */
     private void createArrest()
     {
@@ -1065,6 +1187,15 @@ public class Demo extends Script
         this.scene(only, "accident", this::createAccident, 170, 370);
         this.scene(only, "chase", this::createChase, 25, 165);
         this.scene(only, "arrest", this::createArrest, 110, 290);
+        this.scene(only, "roundup", () -> this.createRoundup("roundup", true), 85, 285);
+        this.scene(only, "roundup_street", () -> this.createRoundup("roundup_street", false), 100, 280);
+        this.scene(only, "spread", () -> this.createSpread("spread", true), 40, 340);
+        this.scene(only, "heap", () -> this.createSpread("heap", false), 60, 240);
+        this.scene(only, "raid", this::createRaid, 110, 510);
+        this.scene(only, "fear", () -> this.createFear("fear", false), 60, 300);
+        this.scene(only, "fear_all", () -> this.createFear("fear_all", true), 60, 300);
+        this.scene(only, "doors", this::createDoors, 60, 340);
+        this.scene(only, "shops", this::createShops, 100, 300);
         this.sky("weather rain", "time set 4000");
         this.scene(only, "rain", this::createRain, 120, 270);
         this.sky("weather clear", "time set 15500");

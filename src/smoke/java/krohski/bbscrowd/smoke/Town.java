@@ -116,7 +116,13 @@ public class Town
                 /* Doors */
                 for (int side : new int[] {z - 3, z + 4})
                 {
-                    this.fill(x, GROUND, side, x, GROUND + 1, side, "light_blue_concrete");
+                    String facing = side < z ? "north" : "south";
+                    int in = side < z ? -1 : 1;
+
+                    this.fill(x - 1, GROUND, side + in, x + 1, GROUND + 2, side + in * 3, "air");
+                    this.set(x + 1, GROUND + 3, side + in * 2, "sea_lantern");
+                    this.set(x, GROUND, side, "birch_door[half=lower,facing=" + facing + "]");
+                    this.set(x, GROUND + 1, side, "birch_door[half=upper,facing=" + facing + "]");
                     this.fill(x, GROUND + 2, side, x, GROUND + 2, side, "light_blue_stained_glass");
                 }
             }
