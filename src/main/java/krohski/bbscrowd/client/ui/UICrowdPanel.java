@@ -1,9 +1,11 @@
 package krohski.bbscrowd.client.ui;
 
 import krohski.bbscrowd.client.CrowdKeys;
+import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.TrafficForm;
+import krohski.bbscrowd.forms.TrafficSpotForm;
 import krohski.bbscrowd.sim.CrowdInput;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -55,6 +57,11 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
     private final UISection react;
     private final UISection coming;
     private final UISection looks;
+    private final UISection star;
+    private final UISection items;
+    private final UISection sky;
+    private final UICirculate itemStyle;
+    private final UIElement surround;
 
     public UICrowdPanel(UIForm editor)
     {
@@ -98,6 +105,21 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.react = this.section(CrowdKeys.lang("section.react"), "bbscrowd.react", true);
         this.coming = this.section(CrowdKeys.lang("section.coming"), "bbscrowd.coming", true);
         this.looks = this.section(CrowdKeys.lang("section.looks"), "bbscrowd.looks", false);
+        this.star = this.section(CrowdKeys.lang("section.star"), "bbscrowd.star", true);
+        this.items = this.section(CrowdKeys.lang("section.items"), "bbscrowd.items", true);
+        this.sky = this.section(CrowdKeys.lang("section.sky"), "bbscrowd.sky", false);
+        this.itemStyle = circulate("item_style", (v) -> this.form.itemStyle.set(v), "modern", "old");
+        this.surround = toggle("surround", () -> this.form.surround);
+
+        this.items.fields.add(number("items", () -> this.form.items), this.itemStyle);
+        this.sky.fields.add(
+            toggle("auto_sky", () -> this.form.autoSky),
+            toggle("rain", () -> this.form.rain),
+            number("umbrellas", () -> this.form.umbrellas),
+            toggle("night", () -> this.form.night),
+            number("night_share", () -> this.form.nightShare),
+            toggle("lit_windows", () -> this.form.windows)
+        );
 
         this.hurry.fields.add(
             number("hurry", () -> this.form.hurry),
@@ -158,7 +180,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         boolean stands = behavior == CrowdInput.STAND;
         boolean hall = behavior == CrowdInput.HALL;
 
-        for (UIElement element : List.of(this.run, this.gather, this.panic, this.lines, this.hurry, this.speed, this.talking, this.hall, this.queue, this.parade, this.react, this.coming, this.looks))
+        for (UIElement element : List.of(this.run, this.gather, this.panic, this.lines, this.hurry, this.speed, this.talking, this.hall, this.queue, this.parade, this.react, this.coming, this.looks, this.star, this.items, this.sky))
         {
             element.removeFromParent();
         }
@@ -167,6 +189,8 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         if (walks || wanders || stands || hall) this.options.add(this.gather);
 
         this.options.add(this.panic);
+        this.updateStar();
+        this.options.add(this.star);
 
         if (behavior != CrowdInput.PARADE) this.options.add(this.lines);
 
@@ -178,10 +202,30 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
 
         this.options.add(this.speed);
 
-        if (behavior != CrowdInput.PARADE) this.options.add(this.react, this.coming);
+        if (behavior != CrowdInput.PARADE) this.options.add(this.items, this.sky, this.react, this.coming);
 
         this.options.add(this.looks);
         this.options.resize();
+    }
+
+    /** What to do about the star is only of interest when there is one. */
+    private void updateStar()
+    {
+        int behavior = this.form.behavior.get();
+
+        this.star.fields.removeAll();
+        this.star.fields.add(new UIStarPicker("star", () -> this.form.star, () ->
+        {
+            this.updateStar();
+            this.options.resize();
+        }));
+
+        if (this.form.star.get().isEmpty()) return;
+
+        if (behavior != CrowdInput.PARADE) this.star.fields.add(toggle("star_look", () -> this.form.starLook));
+        if (behavior != CrowdInput.PARADE && behavior != CrowdInput.QUEUE) this.star.fields.add(this.surround);
+
+        this.star.fields.add(toggle("flee", () -> this.form.flee), number("star_range", () -> this.form.starRange));
     }
 
     /** The number that decides about everything random, with a button for another one. */
@@ -263,7 +307,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         else if (value instanceof ValueFloat number) trackpad.limit(number);
     }
 
-    private static final List<Form> BLANK = List.of(new CrowdForm(), new TrafficForm(), new FightForm());
+    private static final List<Form> BLANK = List.of(new CrowdForm(), new TrafficForm(), new FightForm(), new ChaseForm(), new TrafficSpotForm());
 
     @Override
     protected float getDefaultOptionsWidth()
@@ -281,6 +325,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.contact.setValue(form.contact.get());
         this.hallSide.setValue(form.hallSide.get());
         this.fadeStyle.setValue(form.fadeStyle.get());
+        this.itemStyle.setValue(form.itemStyle.get());
         this.phrases.setText(form.phrases.get());
         this.updateFields();
     }

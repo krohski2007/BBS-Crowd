@@ -36,13 +36,14 @@ public class CrowdModels
     private static final String LIGHT_SLIM = "crowd/light/slim";
 
     /** Goes up when the animations change, so that older copies get replaced */
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
 
     /** Everything else, by the folder it goes into, with the texture it has when nothing else is set */
     private static final Map<String, List<String>> PROPS = Map.of(
-        "vehicles", List.of("car:car_red", "taxi", "van:van_white", "truck:truck_white", "bus:bus_teal", "bike:bike_red"),
+        "vehicles", List.of("car:car_red", "taxi", "van:van_white", "truck:truck_white", "bus:bus_teal", "bike:bike_red", "police"),
         "weapons", List.of("sword", "axe", "hammer", "spear", "shield:shield_red", "bow", "arrow", "pistol", "rifle"),
-        "props", List.of("crate", "crates", "barrel", "sandbags")
+        "props", List.of("crate", "crates", "barrel", "sandbags", "stripe", "traffic_light", "bus_stop"),
+        "items", List.of("umbrella:umbrella_red", "phone:phone_black", "coffee", "handbag:handbag_brown", "shopping:shopping_white", "briefcase:briefcase_brown", "torch", "basket")
     );
 
     private static boolean ready;

@@ -1,5 +1,6 @@
 package krohski.bbscrowd.client;
 
+import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
@@ -7,6 +8,8 @@ import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.FightSideForm;
 import krohski.bbscrowd.forms.TrafficForm;
+import krohski.bbscrowd.forms.TrafficSpotForm;
+import krohski.bbscrowd.sim.ChaseInput;
 import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.CrowdPath;
@@ -68,6 +71,14 @@ public class CrowdInputs
         input.walkers = form.walkers.get();
         input.aloneChance = form.aloneChance.get();
         input.radius = form.radius.get();
+        input.starLook = form.starLook.get();
+        input.starFollow = form.surround.get();
+        input.starFlee = form.flee.get();
+        input.starRange = form.starRange.get();
+        input.umbrellas = form.umbrellas.get();
+        input.nightShare = form.nightShare.get();
+        input.rain = form.rain.get();
+        input.night = form.night.get();
         input.x = x + frame.m30();
         input.y = y + frame.m31();
         input.z = z + frame.m32();
@@ -131,11 +142,16 @@ public class CrowdInputs
         input.lanes = form.lanes.get();
         input.fadeTicks = form.fadeStyle.get() == CrowdForm.FADE_NONE ? 1 : Math.max(1, Math.round(form.fadeTime.get() * 20F));
         input.mingle = form.mingle.get();
+        input.rain = form.rain.get();
+        input.night = form.night.get();
+        input.nightShare = form.nightShare.get();
+        input.lights = form.lights.get();
+        input.greenTicks = Math.max(20, Math.round(form.greenTime.get() * 20F));
         input.y = y + frame.m31();
 
         for (Vehicle vehicle : Vehicle.values())
         {
-            input.kinds.add(new TrafficInput.Kind(vehicle.length, vehicle.width, vehicle.getWeight(form), vehicle == Vehicle.BIKE));
+            input.kinds.add(new TrafficInput.Kind(vehicle.length, vehicle.width, vehicle.getWeight(form), vehicle == Vehicle.BIKE, vehicle.carries));
         }
 
         for (CrowdVariant variant : form.variants.getAllTyped())
@@ -160,6 +176,86 @@ public class CrowdInputs
             if (points.size() > 1) input.paths.add(new CrowdPath(points, form.loop.get(), form.curved.get()));
         }
 
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (!(part.getForm() instanceof TrafficSpotForm spot) || input.paths.isEmpty()) continue;
+
+            Matrix4f matrix = getMatrix(frame, part, spot);
+
+            input.spots.add(createSpot(input, spot, x + matrix.m30(), y + matrix.m31(), z + matrix.m32()));
+        }
+
+        return input;
+    }
+
+    /** It belongs to whichever road is the closest one. */
+    private static TrafficInput.Spot createSpot(TrafficInput input, TrafficSpotForm spot, double x, double y, double z)
+    {
+        double[] sample = new double[5];
+        double best = Double.MAX_VALUE;
+        double at = 0D;
+        double side = 0D;
+        int route = 0;
+
+        for (int i = 0; i < input.paths.size(); i++)
+        {
+            double along = input.paths.get(i).project(x, z);
+
+            input.paths.get(i).sample(along, sample);
+
+            double dx = x - sample[0];
+            double dz = z - sample[2];
+            double distance = Math.hypot(dx, dz);
+
+            if (distance < best)
+            {
+                best = distance;
+                at = along;
+                side = dx * -sample[4] + dz * sample[3];
+                route = i;
+            }
+        }
+
+        boolean option = spot.type.get() == TrafficInput.STOP ? spot.cars.get() : spot.light.get();
+
+        return new TrafficInput.Spot(spot.type.get(), route, at, side, x, y, z, spot.enabled.get(), option, spot.people.get(), Math.round(spot.time.get() * 20F));
+    }
+
+    /** @see #read(CrowdForm, Matrix4f, double, double, double) */
+    public static ChaseInput read(ChaseForm form, Matrix4f frame, double x, double y, double z)
+    {
+        ChaseInput input = new ChaseInput();
+        List<double[]> points = new ArrayList<>();
+
+        input.seed = form.seed.get();
+        input.running = form.running.get();
+        input.caught = form.caught.get();
+        input.ending = form.ending.get();
+        input.speed = form.speed.get();
+        input.gap = form.gap.get();
+        input.runners = form.runners.get();
+        input.drives = form.drives.get();
+        input.cops = form.cops.get();
+        input.cars = form.cars.get();
+        input.carLength = Vehicle.POLICE.length;
+        input.carWidth = Vehicle.POLICE.width;
+        input.runnerLength = Vehicle.CAR.length;
+        input.runnerWidth = Vehicle.CAR.width;
+        input.fadeTicks = form.fadeStyle.get() == CrowdForm.FADE_NONE ? 1 : Math.max(1, Math.round(form.fadeTime.get() * 20F));
+        input.mingle = form.mingle.get();
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() instanceof CrowdPointForm point)
+            {
+                Matrix4f matrix = getMatrix(frame, part, point);
+
+                points.add(new double[] {x + matrix.m30(), y + matrix.m31(), z + matrix.m32()});
+            }
+        }
+
+        if (points.size() > 1) input.path = new CrowdPath(points, form.loop.get(), form.curved.get());
+
         return input;
     }
 
@@ -180,6 +276,7 @@ public class CrowdInputs
         input.fadeTicks = form.fadeStyle.get() == CrowdForm.FADE_NONE ? 1 : Math.max(1, Math.round(form.fadeTime.get() * 20F));
         input.warmup = Math.round(form.warmup.get() * 20F);
         input.covers = form.covers.get();
+        input.against = form.against.get();
         input.mingle = form.mingle.get();
 
         for (int i = 0; i < 2; i++)

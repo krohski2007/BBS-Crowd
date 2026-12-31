@@ -1,16 +1,20 @@
 package krohski.bbscrowd.client;
 
 import krohski.bbscrowd.BBSCrowd;
+import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.FightSideForm;
+import krohski.bbscrowd.forms.StageForm;
 import krohski.bbscrowd.forms.TrafficForm;
+import krohski.bbscrowd.forms.TrafficSpotForm;
 import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.FightInput;
+import krohski.bbscrowd.sim.TrafficInput;
 import krohski.bbscrowd.sim.Weapon;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -26,13 +30,15 @@ import java.util.List;
 /** The crowds, roads and fights to start from. They only differ in their settings, and in the picture they have. */
 public class CrowdPresets
 {
-    public static final List<String> ALL = List.of("street", "rush", "square", "audience", "hall", "queue", "parade", "escape", "village");
-    public static final List<String> TRAFFIC = List.of("road", "jam", "bikes", "highway");
+    public static final List<String> ALL = List.of("street", "rush", "square", "audience", "hall", "queue", "parade", "escape", "village", "evening", "fans");
+    public static final List<String> TRAFFIC = List.of("road", "jam", "bikes", "highway", "crossroads", "bus_stop", "accident");
     public static final List<String> FIGHTS = List.of("battle", "brawl", "duel", "shootout");
+
+    public static final List<String> CHASES = List.of("chase", "pursuit");
 
     public static Form createAny(String id)
     {
-        return TRAFFIC.contains(id) ? createTraffic(id) : FIGHTS.contains(id) ? createFight(id) : create(id);
+        return TRAFFIC.contains(id) ? createTraffic(id) : FIGHTS.contains(id) ? createFight(id) : CHASES.contains(id) ? createChase(id) : create(id);
     }
 
     public static TrafficForm createTraffic(String id)
@@ -71,7 +77,66 @@ public class CrowdPresets
                 form.bikes.set(0);
                 form.trucks.set(2);
             }
+            case "crossroads" ->
+            {
+                half = 30F;
+                form.count.set(16);
+                form.lights.set(true);
+                CrowdRoutes.addPoint(form, 1, -half, 0F);
+                CrowdRoutes.addPoint(form, 1, half, 0F);
+            }
+            case "bus_stop" ->
+            {
+                half = 32F;
+                form.count.set(8);
+                form.buses.set(4);
+                form.taxis.set(2);
+                addSpot(form, TrafficInput.STOP, 4F, 0F);
+            }
+            case "accident" ->
+            {
+                half = 32F;
+                form.count.set(12);
+                form.bikes.set(0);
+                addSpot(form, TrafficInput.CRASH, 1.5F, 4F);
+            }
             default -> {}
+        }
+
+        form.autoSky.set(true);
+
+        for (float z : new float[] {-half, 0F, half}) CrowdRoutes.addPoint(form, 0, 0F, z);
+
+        return form;
+    }
+
+    /** On the side of those who drive along Z. */
+    public static TrafficSpotForm addSpot(TrafficForm form, int type, float x, float z)
+    {
+        TrafficSpotForm spot = new TrafficSpotForm();
+
+        spot.type.set(type);
+        CrowdFormSection.addPart(form, spot, -x, z);
+
+        return spot;
+    }
+
+    public static ChaseForm createChase(String id)
+    {
+        ChaseForm form = new ChaseForm();
+        float half = 22F;
+
+        form.preset.set(id);
+        form.name.set(CrowdKeys.lang("preset." + id).get());
+
+        if (id.equals("pursuit"))
+        {
+            half = 45F;
+            form.drives.set(true);
+            form.cops.set(0);
+            form.cars.set(3);
+            form.speed.set(13F);
+            form.gap.set(6F);
         }
 
         for (float z : new float[] {-half, 0F, half}) CrowdRoutes.addPoint(form, 0, 0F, z);
@@ -146,6 +211,7 @@ public class CrowdPresets
 
         form.preset.set(id);
         form.name.set(CrowdKeys.lang("preset." + id).get());
+        form.autoSky.set(true);
 
         switch (id)
         {
@@ -154,6 +220,30 @@ public class CrowdPresets
                 addRoute(form, 10F);
                 form.pathEnds.set(CrowdInput.END_FADE);
                 form.company.set(0.25F);
+                form.items.set(0.4F);
+            }
+            case "evening" ->
+            {
+                addRoute(form, 14F);
+                form.count.set(24);
+                form.pathWidth.set(4F);
+                form.pathEnds.set(CrowdInput.END_FADE);
+                form.company.set(0.4F);
+                form.items.set(0.35F);
+                form.night.set(true);
+                form.nightShare.set(0.6F);
+                form.windows.set(true);
+            }
+            case "fans" ->
+            {
+                form.behavior.set(CrowdInput.WANDER);
+                form.count.set(24);
+                form.star.set(StageForm.EVERYONE);
+                form.starRange.set(16F);
+                form.surround.set(true);
+                form.items.set(0.6F);
+                form.reactChance.set(0.6F);
+                addArea(form, CrowdArea.BOUNDS, false, 22F, 0F, 0F);
             }
             case "rush" ->
             {
@@ -162,6 +252,7 @@ public class CrowdPresets
                 form.pathWidth.set(5F);
                 form.pathEnds.set(CrowdInput.END_FADE);
                 form.hurry.set(0.35F);
+                form.items.set(0.4F);
                 form.contact.set(CrowdInput.BUMP);
                 form.talkChance.set(0.15F);
             }
@@ -169,6 +260,7 @@ public class CrowdPresets
             {
                 form.behavior.set(CrowdInput.WANDER);
                 form.leaveChance.set(0.3F);
+                form.items.set(0.35F);
                 addArea(form, CrowdArea.BOUNDS, false, 16F, 0F, 0F);
             }
             case "audience" ->
@@ -218,6 +310,7 @@ public class CrowdPresets
                 form.walkSpeed.set(1.4F);
                 form.talkChance.set(0.7F);
                 form.sizeVariation.set(0F);
+                form.umbrellas.set(0F);
                 addVillagers(form);
                 addArea(form, CrowdArea.BOUNDS, false, 18F, 0F, 0F);
             }

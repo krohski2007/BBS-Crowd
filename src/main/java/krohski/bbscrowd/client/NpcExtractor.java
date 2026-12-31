@@ -1,5 +1,6 @@
 package krohski.bbscrowd.client;
 
+import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.sim.Act;
@@ -139,6 +140,10 @@ public class NpcExtractor
             added[0].category.set(original.category.get());
 
             if (takenOut != null) takenOut.set(takenOut.get().isEmpty() ? key : takenOut.get() + "," + key);
+
+            ValueString extras = getExtras(original.form.get());
+
+            if (extras != null) extras.set(extras.get().isEmpty() ? added[0].getId() : extras.get() + "," + added[0].getId());
         });
 
         return added[0];
@@ -146,7 +151,12 @@ public class NpcExtractor
 
     private static ValueString getTakenOut(Form form)
     {
-        return form instanceof CrowdForm crowd ? crowd.takenOut : form instanceof FightForm fight ? fight.takenOut : null;
+        return form instanceof CrowdForm crowd ? crowd.takenOut : form instanceof FightForm fight ? fight.takenOut : form instanceof ChaseForm chase ? chase.takenOut : null;
+    }
+
+    private static ValueString getExtras(Form form)
+    {
+        return form instanceof CrowdForm crowd ? crowd.extras : form instanceof FightForm fight ? fight.extras : form instanceof ChaseForm chase ? chase.extras : null;
     }
 
     /** Angles that don't jump from 180 to -180. */

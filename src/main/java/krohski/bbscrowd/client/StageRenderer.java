@@ -3,6 +3,7 @@ package krohski.bbscrowd.client;
 import krohski.bbscrowd.forms.StageForm;
 import krohski.bbscrowd.sim.Act;
 import krohski.bbscrowd.sim.Ground;
+import krohski.bbscrowd.sim.StageInput;
 import krohski.bbscrowd.sim.Timeline;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.BaseFilmController;
@@ -38,7 +39,7 @@ import java.util.List;
  * @param <F> the form with its settings
  * @param <I> what the simulation makes of them
  */
-public abstract class StageRenderer <F extends Form & StageForm, I> extends FormRenderer<F> implements ITickable
+public abstract class StageRenderer <F extends Form & StageForm, I extends StageInput> extends FormRenderer<F> implements ITickable
 {
     /** For everyone it consists of, as they are drawn one after another */
     protected final FormRenderingContext npcContext = new FormRenderingContext();
@@ -53,6 +54,7 @@ public abstract class StageRenderer <F extends Form & StageForm, I> extends Form
     private Form probe;
     private WorldGround ground;
     private boolean flat;
+    protected final Sky sky = new Sky();
 
     /* The clock when there is no film */
     private int age;
@@ -172,7 +174,23 @@ public abstract class StageRenderer <F extends Form & StageForm, I> extends Form
             .rotateY(MathUtils.toRad(-yaw))
             .mul(FormUtilsClient.getRenderer(form).createTransform().createMatrix());
 
-        return this.readForm(form, frame, x, y, z);
+        I input = this.readForm(form, frame, x, y, z);
+
+        if (form.isUnderSky())
+        {
+            input.rain |= this.sky.isRaining(this.controller.film, tick);
+            input.night |= this.sky.isNight(this.controller.film, tick);
+        }
+
+        this.complete(input, form, tick);
+
+        return input;
+    }
+
+    /** What it has to know about the rest of the film: where the ones are that it's all about. */
+    protected void complete(I input, F form, int tick)
+    {
+        Stars.read(this.controller.film, this.replay, form.getStar().get(), tick, input.stars);
     }
 
     public F getForm()
@@ -193,6 +211,14 @@ public abstract class StageRenderer <F extends Form & StageForm, I> extends Form
     /** This one, for a timeline. */
     public Timeline.Member getMember()
     {
+        if (this.sky.update(this.actor.getWorld()) && this.form.isUnderSky())
+        {
+            /* It has always been like that, as far as the simulation is concerned */
+            this.getOwnStage().timeline.reset();
+            CrowdFilms.reset(this.controller);
+            this.resetBodies();
+        }
+
         return new Timeline.Member(this::readFilm, this.getGround());
     }
 

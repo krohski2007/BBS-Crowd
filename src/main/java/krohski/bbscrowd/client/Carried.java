@@ -1,0 +1,191 @@
+package krohski.bbscrowd.client;
+
+import krohski.bbscrowd.sim.CrowdMode;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
+
+import java.util.List;
+
+/**
+ * Something someone carries around. The arm that holds it is taken out of the animation, as much as
+ * it has to be, and everything else goes on moving.
+ */
+public class Carried
+{
+    /** What there is, with how it's held: forward, inward, away from the body, and how far the elbow bends, in degrees. */
+    public enum Item
+    {
+        PHONE("phone", 26F, 16F, 2F, 92F, 1F, true, "phone_black", "phone_white", "phone_red"),
+        COFFEE("coffee", 14F, 8F, 4F, 78F, 1F, true, "coffee"),
+        HANDBAG("handbag", 0F, 0F, 7F, 6F, 0.72F, false, "handbag_brown", "handbag_red", "handbag_black", "handbag_teal"),
+        SHOPPING("shopping", 0F, 0F, 8F, 4F, 0.72F, false, "shopping_white", "shopping_brown", "shopping_teal", "shopping_yellow"),
+        BRIEFCASE("briefcase", 0F, 0F, 6F, 4F, 0.72F, false, "briefcase_brown", "briefcase_black"),
+        TORCH("torch", 42F, -6F, 8F, 52F, 1F, true, "torch"),
+        BASKET("basket", 6F, 6F, 8F, 74F, 1F, true, "basket"),
+        UMBRELLA("umbrella", 30F, 12F, 4F, 78F, 1F, true, "umbrella_black", "umbrella_red", "umbrella_blue", "umbrella_teal", "umbrella_yellow", "umbrella_white");
+
+        public final String id;
+        private final float raise;
+        private final float in;
+        private final float out;
+        private final float bend;
+        /** How much of the swing is taken away */
+        private final float hold;
+        /** Needs a hand of its own, so it's in the way of everything else that hand does */
+        private final boolean raised;
+        private final List<String> textures;
+
+        Item(String id, float raise, float in, float out, float bend, float hold, boolean raised, String... textures)
+        {
+            this.id = id;
+            this.raise = raise;
+            this.in = in;
+            this.out = out;
+            this.bend = bend;
+            this.hold = hold;
+            this.raised = raised;
+            this.textures = List.of(textures);
+        }
+    }
+
+    private static final Item[] MODERN = {Item.PHONE, Item.PHONE, Item.PHONE, Item.COFFEE, Item.COFFEE, Item.HANDBAG, Item.HANDBAG, Item.SHOPPING, Item.SHOPPING, Item.BRIEFCASE};
+    private static final Item[] OLD = {Item.BASKET, Item.BASKET, Item.BASKET, Item.TORCH, Item.HANDBAG};
+
+    public final Item item;
+    private final ModelForm held;
+    private final ModelForm holder;
+    private final BodyPart part;
+
+    /** How much of the pose there is, from 0 to 1 */
+    private float amount;
+    private float last = Float.NaN;
+
+    private Carried(Item item, ModelForm holder, ModelForm held, BodyPart part)
+    {
+        this.item = item;
+        this.holder = holder;
+        this.held = held;
+        this.part = part;
+    }
+
+    /** @param style 0 for a city of today, 1 for one of long ago */
+    public static Item pick(int style, double random)
+    {
+        Item[] items = style == 0 ? MODERN : OLD;
+
+        return items[Math.min(items.length - 1, (int) (random * items.length))];
+    }
+
+    /** @return null when there is no hand to put it into */
+    public static Carried create(ModelForm holder, ModelInstance model, Item item, double random)
+    {
+        String hand = Weapons.getRightHand(holder, model);
+
+        if (hand == null) return null;
+
+        ModelForm held = Weapons.create("items", item.id, item.textures.get(Math.min(item.textures.size() - 1, (int) (random * item.textures.size()))));
+        BodyPart part = Weapons.attach(holder, held, hand);
+
+        /* Upright, whatever the arm does */
+        part.transform.get().rotate.x = CrowdModels.isOwn(holder.model.get()) ? getTilt(item, item.raise, item.bend) : 0F;
+
+        return new Carried(item, holder, held, part);
+    }
+
+    /** What it's set down for: talking with both hands, clapping, and running for one's life. */
+    private boolean isHeld(CrowdMode mode)
+    {
+        return switch (mode)
+        {
+            case PANIC -> false;
+            case REACT, TALK, STROLL -> this.item != Item.PHONE && this.item != Item.COFFEE || mode == CrowdMode.STROLL && this.item == Item.COFFEE;
+            case RUN -> this.item != Item.PHONE;
+            default -> true;
+        };
+    }
+
+    /**
+     * @param time the tick, with how far the next one has come
+     * @param films holds the phone up to what there is to see
+     * @param cover how far the umbrella is up
+     */
+    public void update(CrowdMode mode, float time, boolean films, float cover)
+    {
+        boolean umbrella = this.item == Item.UMBRELLA;
+        float wanted = umbrella ? cover : this.isHeld(mode) ? 1F : 0F;
+        float passed = Math.abs(time - this.last);
+
+        /* Smoothly, unless it's another moment altogether */
+        this.amount = umbrella || Float.isNaN(this.last) || passed > 8F ? wanted : this.amount + Math.max(-passed * 0.16F, Math.min(passed * 0.16F, wanted - this.amount));
+        this.last = time;
+
+        if (umbrella)
+        {
+            boolean there = cover > 0.02F;
+
+            if (this.held.visible.get() != there) this.held.visible.set(there);
+
+            PoseTransform canopy = this.held.pose.get().getOrCreate("canopy");
+            float open = 0.12F + 0.88F * cover * cover * (3F - 2F * cover);
+
+            canopy.scale.set(open, 1F + (1F - open) * 1.6F, open);
+        }
+        else if (this.item.raised && this.item != Item.TORCH)
+        {
+            /* Nobody saves their coffee */
+            boolean there = mode != CrowdMode.PANIC;
+
+            if (this.held.visible.get() != there) this.held.visible.set(there);
+        }
+
+        if (!CrowdModels.isOwn(this.holder.model.get())) return;
+
+        boolean up = films && this.item == Item.PHONE;
+        float raise = up ? 58F : this.item.raise;
+        float bend = up ? 66F : this.item.bend;
+        float smooth = this.amount * this.amount * (3F - 2F * this.amount);
+        PoseTransform arm = this.holder.pose.get().getOrCreate("right_arm");
+        PoseTransform elbow = this.holder.pose.get().getOrCreate("right_elbow");
+        PoseTransform head = this.holder.pose.get().getOrCreate("head");
+
+        arm.fix = smooth * this.item.hold;
+        arm.rotate.set(rad(-raise * smooth), rad(-this.item.in * smooth), rad(this.item.out * smooth * this.item.hold));
+        elbow.fix = smooth * this.item.hold;
+        elbow.rotate.set(rad(-bend * smooth), 0F, 0F);
+        this.part.transform.get().rotate.x = getTilt(this.item, raise, bend);
+
+        if (this.item == Item.PHONE) head.rotate.x = up ? 0F : rad(24F * smooth);
+    }
+
+    public void hide()
+    {
+        if (this.held.visible.get()) this.held.visible.set(false);
+    }
+
+    /** Out of sight as long as the hand has something else to do. */
+    public void show(boolean there)
+    {
+        if (!there) this.hide();
+        else if (this.item != Item.UMBRELLA && this.away)
+        {
+            this.held.visible.set(true);
+        }
+
+        this.away = !there;
+    }
+
+    private boolean away;
+
+    /** Against the turn of the arm. Phones lean back a bit, towards the eyes. */
+    private static float getTilt(Item item, float raise, float bend)
+    {
+        return -rad(raise + bend - (item == Item.PHONE ? 34F : 0F));
+    }
+
+    private static float rad(float degrees)
+    {
+        return (float) Math.toRadians(degrees);
+    }
+}

@@ -40,6 +40,7 @@ public class UIFightForm extends UIForm<FightForm>
         private final List<UICirculate> outfits = new ArrayList<>();
         private final UIElement covers;
         private final UISection looks;
+        private final UICirculate against;
 
         public Panel(UIForm editor)
         {
@@ -62,6 +63,13 @@ public class UIFightForm extends UIForm<FightForm>
                 this.createSide(0, "a"),
                 this.createSide(1, "b")
             );
+
+            this.against = UICrowdPanel.circulate("fight_against", (v) -> this.form.against.set(v), "none", "a", "b");
+
+            UISection star = this.section(CrowdKeys.lang("section.star"), "bbscrowd.fight_star", true);
+
+            star.fields.add(new UIStarPicker("fight_star", () -> this.form.star, () -> {}), this.against);
+            this.options.add(star);
 
             this.looks = this.section(CrowdKeys.lang("section.looks"), "bbscrowd.fight_looks", false);
 
@@ -153,6 +161,7 @@ public class UIFightForm extends UIForm<FightForm>
 
             this.style.setValue(form.style.get());
             this.outcome.setValue(form.outcome.get());
+            this.against.setValue(form.against.get());
             this.fadeStyle.setValue(form.fadeStyle.get());
 
             for (int i = 0; i < 2; i++)

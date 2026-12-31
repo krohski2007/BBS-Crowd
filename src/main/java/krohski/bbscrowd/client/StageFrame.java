@@ -78,6 +78,21 @@ public class StageFrame
         this.projection.mul(RenderSystem.getModelViewMatrix());
     }
 
+    public double getOriginX()
+    {
+        return this.originX;
+    }
+
+    public double getOriginY()
+    {
+        return this.originY;
+    }
+
+    public double getOriginZ()
+    {
+        return this.originZ;
+    }
+
     public float getTime()
     {
         return this.tick + this.between;

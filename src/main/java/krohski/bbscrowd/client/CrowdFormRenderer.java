@@ -7,6 +7,7 @@ import krohski.bbscrowd.sim.Act;
 import krohski.bbscrowd.sim.CrowdAct;
 import krohski.bbscrowd.sim.CrowdAgent;
 import krohski.bbscrowd.sim.CrowdInput;
+import krohski.bbscrowd.sim.CrowdMode;
 import krohski.bbscrowd.sim.ModeLog;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -28,10 +29,12 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
 {
     private final List<CrowdBody> bodies = new ArrayList<>();
     private final Joints joints = new Joints();
+    private final Windows windows = new Windows();
     private int revision = -1;
     private int bodySeed;
     private int skins = -1;
     private boolean inStep;
+    private int items;
 
     public CrowdFormRenderer(CrowdForm form)
     {
@@ -197,6 +200,7 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
             body.update(agent, crowd.getLog(i), frame.tick, speed, frame.world);
             body.place(x, y, z, yaw, Lerps.lerp(agent.prevHeadYaw, agent.headYaw, between), Lerps.lerp(agent.prevHeadPitch, agent.headPitch, between));
 
+            body.hold(agent.mode, frame.getTime(), agent.mode == CrowdMode.WATCH, Lerps.lerp(agent.prevCover, agent.cover, between));
             stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
             stack.scale(scale, scale, scale);
 
@@ -224,6 +228,11 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
 
         this.joints.finish(frame);
 
+        if (this.form.windows.get() && frame.film && (this.form.night.get() || Sky.isDark(frame, this.form.autoSky.get())))
+        {
+            this.windows.render(frame, frame.getOriginX(), frame.getOriginY(), frame.getOriginZ());
+        }
+
         /* After everyone, so that no one is drawn over by what's behind it */
         for (Runnable bubble : said)
         {
@@ -236,13 +245,15 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
     private void updateBodies(int count)
     {
         boolean inStep = this.form.behavior.get() == CrowdInput.PARADE;
+        int items = Math.round(this.form.items.get() * 1000F) * 2 + this.form.itemStyle.get();
 
-        if (this.revision != this.form.variants.getRevision() || this.bodySeed != this.form.seed.get() || this.skins != CrowdSkins.getRevision() || this.inStep != inStep)
+        if (this.revision != this.form.variants.getRevision() || this.bodySeed != this.form.seed.get() || this.skins != CrowdSkins.getRevision() || this.inStep != inStep || this.items != items)
         {
             this.revision = this.form.variants.getRevision();
             this.bodySeed = this.form.seed.get();
             this.skins = CrowdSkins.getRevision();
             this.inStep = inStep;
+            this.items = items;
             this.bodies.clear();
         }
 
@@ -274,12 +285,18 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
         long seed = FormFader.createSeed(this.bodySeed, index, generation);
         CrowdVariant variant = pickVariant(this.form.variants, seed, 0);
 
-        if (variant != null)
-        {
-            return new CrowdBody(variant, dress(variant, seed), index, generation, seed, this.inStep);
-        }
+        CrowdBody body = new CrowdBody(variant, variant != null ? dress(variant, seed) : createPerson(seed), index, generation, seed, this.inStep);
+        double carries = random(seed, 11);
+        float items = this.form.items.get();
 
-        return new CrowdBody(null, createPerson(seed), index, generation, seed, this.inStep);
+        body.carry(!this.inStep && carries < items ? Carried.pick(this.form.itemStyle.get(), random(seed, 12)) : null, !this.inStep, random(seed, 13));
+
+        return body;
+    }
+
+    private static double random(long seed, int index)
+    {
+        return (CrowdAgent.mix(seed + index * 0x9E3779B97F4A7C15L) >>> 40) / (double) (1 << 24);
     }
 
     /**

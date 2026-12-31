@@ -1,8 +1,10 @@
 package krohski.bbscrowd.client.ui;
 
 import krohski.bbscrowd.client.CrowdKeys;
+import krohski.bbscrowd.client.CrowdPresets;
 import krohski.bbscrowd.client.CrowdRoutes;
 import krohski.bbscrowd.forms.TrafficForm;
+import krohski.bbscrowd.sim.TrafficInput;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
@@ -12,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
+import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.function.Function;
@@ -48,6 +51,8 @@ public class UITrafficForm extends UIForm<TrafficForm>
 
             UISection road = this.section(CrowdKeys.lang("section.road"), "bbscrowd.road", true);
             UISection mix = this.section(CrowdKeys.lang("section.mix"), "bbscrowd.mix", true);
+            UISection things = this.section(CrowdKeys.lang("section.things"), "bbscrowd.things", true);
+            UISection sky = this.section(CrowdKeys.lang("section.sky"), "bbscrowd.traffic_sky", false);
             UISection looks = this.section(CrowdKeys.lang("section.looks"), "bbscrowd.traffic_looks", false);
 
             road.fields.add(
@@ -75,7 +80,21 @@ public class UITrafficForm extends UIForm<TrafficForm>
                 this.amount("mix_van", (form) -> form.vans),
                 this.amount("mix_truck", (form) -> form.trucks),
                 this.amount("mix_bus", (form) -> form.buses),
-                this.amount("mix_bike", (form) -> form.bikes)
+                this.amount("mix_bike", (form) -> form.bikes),
+                this.amount("mix_police", (form) -> form.police)
+            );
+            things.fields.add(
+                UICrowdPanel.toggle("road_lights", () -> this.form.lights),
+                UICrowdPanel.number("green_time", () -> this.form.greenTime),
+                this.spot("crosswalk", TrafficInput.CROSSWALK),
+                this.spot("stop", TrafficInput.STOP),
+                this.spot("crash", TrafficInput.CRASH)
+            );
+            sky.fields.add(
+                UICrowdPanel.toggle("auto_sky", () -> this.form.autoSky),
+                UICrowdPanel.toggle("rain", () -> this.form.rain),
+                UICrowdPanel.toggle("night", () -> this.form.night),
+                UICrowdPanel.number("night_share", () -> this.form.nightShare)
             );
             looks.fields.add(
                 UICrowdPanel.number("car_gap", () -> this.form.gap),
@@ -92,9 +111,20 @@ public class UITrafficForm extends UIForm<TrafficForm>
                 UICrowdPanel.number("traffic_speed", () -> this.form.speed),
                 UICrowdPanel.toggle("traffic_stop", () -> this.form.stop),
                 UICrowdPanel.toggle("traffic_mingle", () -> this.form.mingle),
+                UI.label(CrowdKeys.lang("traffic_star")),
+                new UIStarPicker("traffic_star", () -> this.form.star, () -> {}),
                 UICrowdPanel.seed(() -> this.form.seed),
-                road, mix, looks
+                road, things, mix, sky, looks
             );
+        }
+
+        private UIButton spot(String key, int type)
+        {
+            return button("add." + key, () ->
+            {
+                CrowdPresets.addSpot(this.form, type, type == TrafficInput.STOP ? this.form.laneWidth.get() * this.form.lanes.get() + 1F : type == TrafficInput.CRASH ? 1.5F : 0F, 0F);
+                this.editor.editor.refreshFormList();
+            });
         }
 
         private UIElement amount(String key, Function<TrafficForm, ValueInt> value)

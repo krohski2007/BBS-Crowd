@@ -1,5 +1,6 @@
 package krohski.bbscrowd.client;
 
+import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.sim.Act;
@@ -51,7 +52,7 @@ public class ExtractTool extends FilmEditorTool
 
     private static boolean hasPeople(Replay replay)
     {
-        return replay != null && (replay.form.get() instanceof CrowdForm || replay.form.get() instanceof FightForm);
+        return replay != null && (replay.form.get() instanceof CrowdForm || replay.form.get() instanceof FightForm || replay.form.get() instanceof ChaseForm);
     }
 
     /** It's there for every replay, but it's of use only for those with people in them. */

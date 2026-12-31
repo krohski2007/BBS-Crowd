@@ -66,7 +66,13 @@ public class Weapons
         return slots.isEmpty() ? null : slots.get(0).group;
     }
 
-    private static BodyPart attach(ModelForm form, ModelForm child, String bone)
+    /** The bone things are held at, or null when there is none. */
+    static String getRightHand(ModelForm form, ModelInstance model)
+    {
+        return CrowdModels.isOwn(form.model.get()) ? "right_arm_item" : getHand(model.getItemsMain());
+    }
+
+    static BodyPart attach(ModelForm form, ModelForm child, String bone)
     {
         BodyPart part = new BodyPart("");
 

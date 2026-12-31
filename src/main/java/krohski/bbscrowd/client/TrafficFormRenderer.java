@@ -4,6 +4,7 @@ import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.forms.TrafficForm;
 import krohski.bbscrowd.sim.Act;
+import krohski.bbscrowd.sim.CrowdAgent;
 import krohski.bbscrowd.sim.TrafficCar;
 import krohski.bbscrowd.sim.TrafficInput;
 import krohski.bbscrowd.sim.TrafficSimulation;
@@ -17,11 +18,14 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Draws the traffic. */
 public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput>
 {
     private final List<VehicleBody> bodies = new ArrayList<>();
+    private final Troupe passengers = new Troupe();
+    private final RoadSigns signs = new RoadSigns();
     private int revision = -1;
     private int bodySeed;
 
@@ -59,12 +63,14 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
     {
         /* Which kind of vehicle it is may have changed as well */
         this.bodies.clear();
+        this.passengers.reset();
     }
 
     @Override
     protected void clearBodies()
     {
         this.bodies.clear();
+        this.passengers.clear();
     }
 
     @Override
@@ -88,12 +94,22 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
     @Override
     protected void renderAct(StageFrame frame, Act<?> act)
     {
-        List<TrafficCar> cars = ((TrafficSimulation) act).cars;
+        TrafficSimulation traffic = (TrafficSimulation) act;
+        List<TrafficCar> cars = traffic.cars;
+        TrafficInput input = traffic.getInput();
+        Glow glow = new Glow(frame);
+        RoadEffects effects = new RoadEffects(frame);
+        boolean dark = input != null && (input.night || Sky.isDark(frame, this.form.autoSky.get()));
+        boolean lit = dark || input != null && input.rain;
         MatrixStack stack = frame.stack;
         float between = frame.between;
         boolean smooth = this.form.fadeStyle.get() == CrowdForm.FADE_SMOOTH;
 
-        if (!frame.picking) this.updateBodies(cars.size());
+        if (!frame.picking)
+        {
+            this.updateBodies(cars.size());
+            this.signs.render(this, frame, traffic, input, glow, dark);
+        }
 
         for (int i = 0; i < cars.size(); i++)
         {
@@ -128,6 +144,8 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
 
             VehicleBody body = this.getBody(i, car);
 
+            if (car.isWreck() && !frame.shadowPass) effects.add(car, x, y, z, yaw, (float) body.length, fade);
+
             stack.pop();
             this.drawShadows(frame, body, x, y, z, yaw, fade);
             frame.push(x, y, z);
@@ -136,6 +154,7 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
             stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(Lerps.lerp(car.prevRoll, car.roll, between)));
             stack.scale(body.scale, body.scale, body.scale);
 
+            body.siren = false;
             body.update(frame.tick, Lerps.lerp(car.prevWay, car.way, between), Lerps.lerp(car.prevSteer, car.steer, between), Lerps.lerp(car.prevBrake, car.brake, between) > 0.5F, frame.world);
 
             if (!smooth) body.fader.fade(fade);
@@ -145,12 +164,56 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
                 body.render(frame, () -> this.renderOne(frame, body.form, body.entity, frame.getLight(x, y + 0.5D, z), frame.context.overlay, smooth && fade < 1F ? mulAlpha(frame.context.color, fade) : frame.context.color));
             }
 
+            if (lit && !car.isWreck() && !frame.shadowPass) addHeadlights(glow, body, fade * (dark ? 1F : 0.35F), dark);
+
             stack.pop();
         }
+
+        this.passengers.render(this, frame, traffic.stops.people, traffic.stops::getLog, this::createPassenger, 0.05F, smooth, Set.of(), 0);
+
+        if (frame.picking) return;
+
+        effects.draw();
+        glow.draw();
+    }
+
+    private CrowdBody createPassenger(int index, CrowdAgent agent)
+    {
+        long seed = FormFader.createSeed(this.form.seed.get() * 3 + 17, index, People.getGeneration(agent));
+        CrowdBody body = new CrowdBody(null, CrowdFormRenderer.createPerson(seed), index, People.getGeneration(agent), seed, false);
+        double look = agent.getTrait(41);
+
+        body.carry(agent.getTrait(40) < 0.55D ? Carried.pick(0, look) : null, true, agent.getTrait(42));
+
+        return body;
+    }
+
+    /** Where the stack is at the vehicle, which looks along Z. */
+    static void addHeadlights(Glow glow, VehicleBody body, float strength, boolean dark)
+    {
+        float front = (float) body.length / 2F / body.scale;
+        float side = (float) body.width / 2F / body.scale * 0.68F;
+        boolean bike = body.width < 1.1D;
+
+        for (int i = bike ? 1 : 0; i < 2; i++)
+        {
+            float x = bike ? 0F : i == 0 ? -side : side;
+
+            glow.addBeam(x, 0.66F, front, 7.5F, strength);
+            glow.addHalo(x, 0.66F, front + 0.06F, 0.5F, 0xfff4d8, 0.55F * strength);
+
+            if (dark) glow.addHalo(x, 0.68F, -front - 0.06F, 0.34F, 0xff3a28, 0.4F * strength);
+        }
+
+        if (!dark) return;
+
+        /* A bright patch close by, and a weaker one further down the road */
+        glow.addPool(0F, 0.04F, front + 4F, bike ? 1.3F : 2.1F, 3.6F, 0xffedc4, 0.34F * strength);
+        glow.addPool(0F, 0.045F, front + 6.5F, bike ? 1.8F : 2.9F, 6F, 0xffedc4, 0.2F * strength);
     }
 
     /** Shadows are round, so a car gets a row of them. */
-    private void drawShadows(StageFrame frame, VehicleBody body, double x, double y, double z, float yaw, float fade)
+    static void drawShadows(StageFrame frame, VehicleBody body, double x, double y, double z, float yaw, float fade)
     {
         double radius = body.width * 0.62D;
         double half = Math.max(0D, body.length / 2D - radius * 0.7D);
@@ -178,7 +241,7 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
         {
             this.revision = this.form.variants.getRevision();
             this.bodySeed = this.form.seed.get();
-            this.bodies.clear();
+            this.clearBodies();
         }
 
         while (this.bodies.size() < count)

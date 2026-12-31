@@ -1,18 +1,22 @@
 package krohski.bbscrowd.client;
 
 import krohski.bbscrowd.BBSCrowd;
+import krohski.bbscrowd.client.ui.UIChaseForm;
 import krohski.bbscrowd.client.ui.UICrowdAreaForm;
 import krohski.bbscrowd.client.ui.UICrowdForm;
 import krohski.bbscrowd.client.ui.UICrowdPointForm;
 import krohski.bbscrowd.client.ui.UIFightForm;
 import krohski.bbscrowd.client.ui.UIFightSideForm;
 import krohski.bbscrowd.client.ui.UITrafficForm;
+import krohski.bbscrowd.client.ui.UITrafficSpotForm;
+import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.FightSideForm;
 import krohski.bbscrowd.forms.TrafficForm;
+import krohski.bbscrowd.forms.TrafficSpotForm;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.editor.TrackCategory;
@@ -48,6 +52,8 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(TrafficForm.class, TrafficFormRenderer::new);
         event.register(FightForm.class, FightFormRenderer::new);
         event.register(FightSideForm.class, FightSideRenderer::new);
+        event.register(TrafficSpotForm.class, TrafficSpotRenderer::new);
+        event.register(ChaseForm.class, ChaseFormRenderer::new);
     }
 
     @Subscribe
@@ -59,6 +65,8 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(TrafficForm.class, UITrafficForm::new);
         event.register(FightForm.class, UIFightForm::new);
         event.register(FightSideForm.class, UIFightSideForm::new);
+        event.register(TrafficSpotForm.class, UITrafficSpotForm::new);
+        event.register(ChaseForm.class, UIChaseForm::new);
     }
 
     @Subscribe
@@ -84,9 +92,22 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register("crowd_stop_chance", Icons.PAUSE, Colors.CYAN, CrowdKeys.lang("stop_chance"));
         event.register("crowd_animation_speed", Icons.TIME, Colors.MAGENTA, CrowdKeys.lang("animation_speed"));
 
+        event.register("crowd_surround", Icons.FAVORITE, Colors.PINK, CrowdKeys.lang("surround"));
+        event.register("crowd_flee", Icons.EXCLAMATION, Colors.ORANGE, CrowdKeys.lang("flee"));
+        event.register("crowd_rain", Icons.DROP, Colors.BLUE, CrowdKeys.lang("rain"));
+        event.register("crowd_night", Icons.LIGHT, Colors.MAGENTA, CrowdKeys.lang("night"));
+
         event.register("traffic_count", Icons.EXCHANGE, Colors.CYAN, CrowdKeys.lang("traffic_count"));
         event.register("traffic_speed", Icons.FORWARD, Colors.GREEN, CrowdKeys.lang("traffic_speed"));
         event.register("traffic_stop", Icons.STOP, Colors.RED, CrowdKeys.lang("traffic_stop"));
+
+        event.register("traffic_rain", Icons.DROP, Colors.BLUE, CrowdKeys.lang("rain"));
+        event.register("traffic_night", Icons.LIGHT, Colors.MAGENTA, CrowdKeys.lang("night"));
+
+        event.register("chase_start", Icons.PLAY, Colors.GREEN, CrowdKeys.lang("chase_start"));
+        event.register("chase_caught", Icons.LOCKED, Colors.RED, CrowdKeys.lang("chase_caught"));
+        event.register("chase_speed", Icons.FORWARD, Colors.GREEN, CrowdKeys.lang("chase_speed"));
+        event.register("chase_gap", Icons.HORIZONTAL, Colors.YELLOW, CrowdKeys.lang("chase_gap"));
 
         event.register("fight_start", Icons.SKULL, Colors.RED, CrowdKeys.lang("fight_start"));
         event.register("fight_count_a", Icons.USER, Colors.CYAN, CrowdKeys.lang("fight_count_a"));
@@ -102,6 +123,7 @@ public class BBSCrowdClient implements BBSAddonMod
         register(event, "crowd", Icons.USER, "title", "tracks");
         register(event, "traffic", Icons.EXCHANGE, "traffic", "traffic.tracks");
         register(event, "fight", Icons.SKULL, "fight", "fight.tracks");
+        register(event, "chase", Icons.FORWARD, "chase", "chase.tracks");
     }
 
     private static void register(RegisterTrackCategoriesEvent event, String id, Icon icon, String title, String tooltip)

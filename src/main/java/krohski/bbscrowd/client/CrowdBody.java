@@ -60,6 +60,13 @@ public class CrowdBody
     private float pace;
 
 
+    /** What it carries, and its umbrella */
+    private Carried.Item item;
+    private double itemLook;
+    private boolean hasUmbrella;
+    private Carried carried;
+    private Carried umbrella;
+
     private int tick = -1;
     private CrowdMode mode;
     private double way;
@@ -83,6 +90,42 @@ public class CrowdBody
         this.character = inStep ? 0 : (int) (random(seed, 3) * 1000F);
         this.entity = new StubEntity();
         this.entity.setForm(form);
+    }
+
+    /**
+     * @param item what it carries, or null
+     * @param umbrella whether there is one for when it rains
+     */
+    public void carry(Carried.Item item, boolean umbrella, double look)
+    {
+        this.item = item;
+        this.itemLook = look;
+        this.hasUmbrella = umbrella;
+    }
+
+    /** Get the arms to where they have to be for what they carry. */
+    public void hold(CrowdMode mode, float time, boolean films, float cover)
+    {
+        if (this.model == null || !(this.form instanceof ModelForm holder)) return;
+
+        if (this.item != null)
+        {
+            this.carried = Carried.create(holder, this.model, this.item, this.itemLook);
+            this.item = null;
+        }
+
+        /* Most of the time it doesn't rain, so there is no need for one yet */
+        if (cover > 0F && this.hasUmbrella && this.umbrella == null)
+        {
+            this.umbrella = Carried.create(holder, this.model, Carried.Item.UMBRELLA, this.itemLook * 7.31D % 1D);
+            this.hasUmbrella = this.umbrella != null;
+        }
+
+        /* One hand is all there is: the umbrella comes first */
+        if (this.carried != null) this.carried.update(mode, time, films, 0F);
+        if (this.umbrella != null && (cover > 0F || this.carried == null)) this.umbrella.update(mode, time, false, cover);
+        if (this.umbrella != null && cover <= 0F) this.umbrella.hide();
+        if (this.carried != null) this.carried.show(cover <= 0F);
     }
 
     private static Field findDuration()

@@ -29,6 +29,7 @@ public class CrowdFormSection extends FormSection
         this.add("title", "bbscrowd", Icons.USER, CrowdPresets.ALL);
         this.add("traffic", "bbscrowd_traffic", Icons.EXCHANGE, CrowdPresets.TRAFFIC);
         this.add("fight", "bbscrowd_fight", Icons.SKULL, CrowdPresets.FIGHTS);
+        this.add("chase", "bbscrowd_chase", Icons.FORWARD, CrowdPresets.CHASES);
     }
 
     private void add(String title, String id, Icon icon, List<String> presets)

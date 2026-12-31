@@ -50,7 +50,7 @@ public class UICrowdModelsPanel <T extends Form> extends UIFormPanel<T>
 {
     public enum Kind
     {
-        CROWD, FIGHT, TRAFFIC
+        CROWD, FIGHT, TRAFFIC, CHASE
     }
 
     private final Function<T, CrowdVariants> variants;
@@ -78,7 +78,7 @@ public class UICrowdModelsPanel <T extends Form> extends UIFormPanel<T>
 
         this.variants = variants;
         this.kind = kind;
-        this.side = UICrowdPanel.circulate("variant_side", (v) -> this.variant.side.set(v), "both", "a", "b");
+        this.side = UICrowdPanel.circulate(kind == Kind.CHASE ? "variant_role" : "variant_side", (v) -> this.variant.side.set(v), "both", "a", "b");
         this.size = UI.column(
             UI.labelRow(CrowdKeys.lang("vehicle_length"), UICrowdPanel.VALUE_WIDTH, UIValues.trackpad(() -> this.variant.length).limit(0.2D, 40D)),
             UI.labelRow(CrowdKeys.lang("vehicle_width"), UICrowdPanel.VALUE_WIDTH, UIValues.trackpad(() -> this.variant.width).limit(0.2D, 10D)),
@@ -299,7 +299,7 @@ public class UICrowdModelsPanel <T extends Form> extends UIFormPanel<T>
 
         if (this.variant == null)
         {
-            this.fields.add(new UIText(CrowdKeys.lang(this.kind == Kind.TRAFFIC ? "vehicles.empty" : this.kind == Kind.FIGHT ? "models.empty_fight" : "models.empty")));
+            this.fields.add(new UIText(CrowdKeys.lang(this.kind == Kind.TRAFFIC ? "vehicles.empty" : this.kind == Kind.FIGHT ? "models.empty_fight" : this.kind == Kind.CHASE ? "models.empty_chase" : "models.empty")));
         }
         else
         {
@@ -317,7 +317,7 @@ public class UICrowdModelsPanel <T extends Form> extends UIFormPanel<T>
                 return;
             }
 
-            if (this.kind == Kind.FIGHT)
+            if (this.kind == Kind.FIGHT || this.kind == Kind.CHASE)
             {
                 this.side.setValue(this.variant.side.get());
                 this.fields.add(this.side);
@@ -349,7 +349,7 @@ public class UICrowdModelsPanel <T extends Form> extends UIFormPanel<T>
         ActionsConfig config = this.variant.actions.get();
         List<String> modes = new ArrayList<>();
 
-        for (CrowdMode mode : this.kind == Kind.FIGHT ? CrowdMode.FIGHTERS : CrowdMode.PEOPLE)
+        for (CrowdMode mode : this.kind == Kind.FIGHT ? CrowdMode.FIGHTERS : this.kind == Kind.CHASE ? CrowdMode.CHASERS : CrowdMode.PEOPLE)
         {
             ActionConfig own = config.actions.get(mode.id);
 

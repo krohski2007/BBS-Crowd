@@ -34,9 +34,13 @@ public class VehicleBody
     /** On a motorbike */
     private ModelForm rider;
     private final boolean own;
+    private boolean police;
+    private int offset;
     private ModelInstance model;
     private final List<Wheel> wheels = new ArrayList<>();
     private int tick = -1;
+    /** Whether it has a siren, and whether that is on */
+    public boolean siren;
 
     private VehicleBody(Form form, boolean own, int generation, float scale, double length, double width)
     {
@@ -80,8 +84,23 @@ public class VehicleBody
         VehicleBody body = new VehicleBody(form, true, generation, 1F, vehicle.length, vehicle.width);
 
         body.rider = rider;
+        body.police = vehicle == Vehicle.POLICE;
+        body.offset = (int) Math.floorMod(seed >> 13, 16L);
 
         return body;
+    }
+
+    /** Red and blue take turns, with two flashes each. */
+    public static boolean isFlashing(int tick, int light, int offset)
+    {
+        int at = Math.floorMod(tick + offset, 16);
+
+        return light == 0 ? at < 3 || at >= 5 && at < 8 : at >= 8 && at < 11 || at >= 13;
+    }
+
+    public int getOffset()
+    {
+        return this.offset;
     }
 
     /** The rider's elbows are only welded when somebody can see them. */
@@ -148,6 +167,17 @@ public class VehicleBody
             form.pose.get().getOrCreate("lights").lighting = 1F;
             brake.lighting = 1F;
             brake.visible = brakes;
+
+            if (this.police)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    PoseTransform light = form.pose.get().getOrCreate(i == 0 ? "siren_red" : "siren_blue");
+
+                    light.lighting = 1F;
+                    light.visible = this.siren && isFlashing(tick, i, this.offset);
+                }
+            }
         }
     }
 }

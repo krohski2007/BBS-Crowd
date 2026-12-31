@@ -94,7 +94,7 @@ public class CrowdAnimations
             }
             case STEP -> get(form, variant, animations, CrowdMode.WALK, style, pick);
             case CHARGE -> get(form, variant, animations, CrowdMode.RUN, style, pick);
-            case READY, FALL, HURT, DODGE, RISE -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
+            case READY, FALL, HURT, DODGE, RISE, SURRENDER -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
             case CHEER -> get(form, variant, animations, CrowdMode.REACT, style, pick);
             case CROUCH, AIM, ATTACK, SHOOT, BLOCK -> get(form, variant, animations, CrowdMode.READY, style, pick);
             case FIRE -> get(form, variant, animations, CrowdMode.AIM, style, pick);
@@ -127,6 +127,7 @@ public class CrowdAnimations
             case HURT -> new String[] {"hurt", "damage", "damaged", "flinch"};
             case FALL -> new String[] {"death", "die", "dying", "dead", "knockdown", "fall"};
             case RISE -> new String[] {"rise", "get_up", "getup", "stand_up"};
+            case SURRENDER -> new String[] {"surrender", "hands_up", "handsup"};
             case IDLE -> new String[] {"idle", "stand", "standing"};
             case WALK -> new String[] {"walk", "walking", "running"};
             case RUN -> new String[] {"run", "sprint", "sprinting"};

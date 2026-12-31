@@ -6,6 +6,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 
 /** Reads the floor out of the blocks of a world. */
@@ -90,6 +91,12 @@ public class WorldGround implements Ground
         }
 
         return height;
+    }
+
+    @Override
+    public boolean isCovered(double x, double y, double z)
+    {
+        return this.world.getTopY(Heightmap.Type.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)) > y + 1.9D;
     }
 
     /** The top of what stands in this block: NaN for nothing, infinity where the world isn't loaded. */
