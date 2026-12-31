@@ -20,7 +20,7 @@
 
 <img src="media/film-en.webp" alt="A crowd in the film editor">
 
-Add a replay to your film, press *Pick*, and look for the **Crowd** category. It has nine crowds to start from:
+Add a replay to your film, press *Pick*, and look for the **Crowd** category. It has eleven crowds to start from:
 
 | | | |
 |---|---|---|
@@ -33,6 +33,8 @@ Add a replay to your film, press *Pick*, and look for the **Crowd** category. It
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="56" alt=""> | **Parade** | Rows of NPCs march in step along a route |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/escape.png" width="56" alt=""> | **Escape** | A street that something terrible happens to: it already has a danger in it |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/village.png" width="56" alt=""> | **Villagers** | Villagers of all trades and a few children, ready to use |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/evening.png" width="56" alt=""> | **Evening street** | A street that knows about night and rain, with things in people's hands |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/fans.png" width="56" alt=""> | **Fans** | A crowd that surrounds a replay |
 
 They differ only in their settings, so you can turn one into another later. The crowd moves with its replay, like any other form.
 
@@ -110,8 +112,24 @@ Select a single point and set **Stopping here** to make some people stop there a
 | 🟧 | **Forbidden circle or box** | Walk around it |
 | 🟩 | **Bounds** | Stay inside |
 | 🟥 | **Danger** | Run away from it while it's on |
+| 🟪 | **Fear** | Put their hands up, get on their knees, back off or run. They get over it a while after |
 
 Select an area to change its size, or to turn it into a circle with a *Diameter*. A point of attention and a danger have a *Range*, which is how far away people notice them.
+
+**Every area can go with a replay:** select it, press *Follows* and pick one. Wherever a robber goes, the people around put their hands up, for example. The *Surrender* 🔑 button below decides whether *some of them* do, each in their own way, or *all of them*.
+
+### Doors
+
+<img src="media/doors.webp" alt="The doors of a hallway open, and people come out">
+
+NPCs open doors and walk out of them, go home through them, too, and appear and disappear only behind them.
+
+- *Finds doors along the way* looks for the doors on both sides of the route. The *Hallway* preset has it on
+- *Add a door* puts a marker in front of any door, or anywhere without one, such as the end of an alley. Turn off *Opens the door* to keep it shut
+
+Wooden doors, iron doors, double doors and fence gates all work. They only open on the screen, and no block of your world changes. Without doors, people come from both ends of the way.
+
+To fill an empty hallway, keyframe *How busy* 🔑 under *Coming and going*: 0 is nobody, 1 is everyone. They come and leave in groups, and never all at once.
 
 ## 4. Set how they behave
 
@@ -145,7 +163,7 @@ Below that are sections. You only see the ones that matter for what this crowd d
 | **Parade** | How many march next to each other, and how far apart the rows are |
 | **Speed** | Walking 🔑 and running 🔑 in blocks per second, how different people are, and the speed of all animations 🔑 |
 | **Remarks** | How often people who watch or wait whisper to a neighbour, clap, point or shrug 🔑 |
-| **Coming and going** | How often someone goes home and somebody new comes along 🔑, how they vanish, and how long that takes |
+| **Coming and going** | *How busy* 🔑 it is from 0 to 1, how often someone goes home and somebody new comes along 🔑, how they vanish, and how long that takes |
 | **More** | The distance between NPCs, how different their height is, the render distance, shadows, and *Follow the ground* |
 
 **Vanishing** goes *pixel by pixel* unless you change it. *Get see-through* is smoother, but may look wrong with shaders.
@@ -228,7 +246,7 @@ The **Fight** category has four of them:
 | | | |
 |---|---|---|
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/battle.png" width="56" alt=""> | **Battlefield** | Two armies with swords, shields, axes, hammers and spears, and archers behind them. Whoever wins goes for the next one |
-| <img src="../src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="56" alt=""> | **Brawl** | A few people with their bare hands, who fall and get up again |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="56" alt=""> | **Brawl** | They argue, shove, punch, kick, grab each other's collars, throw each other out, fall and get up again |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/duel.png" width="56" alt=""> | **Duel** | One against one |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="56" alt=""> | **Shootout** | Both sides run for cover, lean out to shoot, and hide again |
 
@@ -251,6 +269,19 @@ Each side has a flag. Drag the two flags to where the sides start, and the fight
 
 **Everyone against one:** under *The main character*, pick a replay and the side that goes for it. Three at a time attack, the others stand around. How the replay takes it is up to your keyframes. Set the other side to 0 people for a whole gang against one.
 
+**Spread out** (brawls only): they split up into pairs, or two against one, and people get thrown out and run back in. Turn it off for one big heap. The moves are mixed all by themselves, so there is nothing to set.
+
+<img src="media/raid.webp" alt="The police ends a brawl">
+
+<img align="right" src="media/police-en.webp" width="300" alt="The sections The police, and Fear and surrender">
+
+**The police:** raise *How likely* 🔑. 0 is never, 1 is always, and in between it depends on the *Seed*. A keyframe that goes up to 1 brings them right then. Some give up, some run, some resist. They get handcuffed, and a few are led to the cars.
+
+- *Add a road for the police*: the cars drive along these points and park around the fight. Without one they look for an open way themselves
+- Where no car gets to, such as indoors, they come on foot. *Add a door* to have them come through it
+
+**Fear areas** work in every fight, too: whoever is inside gives up or runs.
+
 Another *Seed* is another fight. For models of your own, add them in the *Models* tab and choose whose they are. The addon looks for animations called `attack`, `block`, `dodge`, `hurt`, `death`, `ready`, `aim` and `fire`; without one for falling, the whole body tips over.
 
 <br clear="right">
@@ -270,8 +301,11 @@ The **Chase** category has a *Chase* on foot and a *Pursuit* by car. There are t
 | *Caught* 🔑 | The police surround them with their guns out, and those in the cars get out |
 | *Speed* 🔑, *How far behind* 🔑 | How fast it goes, and how close they get |
 | *On foot*, *Police cars* | How many there are of each |
+| *Parks all over the place* | How the cars stop once they caught someone. 0 is in line, 1 is any way they came to a halt: all around in the open, across the lanes in a street, and one behind the other in an alley |
 | *At the end* | They get away and start over, or they are caught at the last point |
 | *Minds the others* | People jump aside and watch, other traffic pulls over. The others need it turned on as well |
+
+<img src="media/roundup.webp" alt="Police cars parked all over the place">
 
 ## 9. The main character, rain and night
 
@@ -288,7 +322,7 @@ The **Chase** category has a *Chase* on foot and a *Pursuit* by car. There are t
 
 *Go by the sky* takes the time and the weather of the world as they are right now, for the whole film. If the film has curves for the sun or the weather, it goes by those at every tick. Otherwise, keyframe *Rain* 🔑 and *Night* 🔑.
 
-Nothing changes in films from older versions: all of this is off until you turn it on.
+Nothing changes in films from older versions: all of this is off until you turn it on. Crowds and brawls from before 0.5 have a *Use the new behavior* button.
 
 ## 10. Take out one NPC
 
@@ -304,7 +338,7 @@ That one becomes a replay of its own, with keyframes for its way, its head and i
 | | |
 |---|---|
 | **The game doesn't start** | Check that you have BBS FS 2.7 for Minecraft 1.20.1, and no BBS CML next to it |
-| **It's slow** | Lower *NPCs* or *Render distance*. Simple models help a lot, above all those without *welds* at elbows and knees |
+| **It's slow** | Lower *NPCs* or *Render distance*. Models made of nothing but cubes, without *welds* at elbows and knees, are the fastest, as the whole crowd is drawn together |
 | **There is nobody left in the skin folder** | The addon paints new people the next time it looks into an empty folder |
 | **NPCs only stand there, or slide without moving their legs** | The model has no animation with a name the addon knows. Pick one in the *Models* tab |
 | **NPCs get stuck at a house** | They look for a way around within about 25 blocks. If they are still stuck, there is no gap that is a block wide, so move the route |
