@@ -40,6 +40,65 @@ public class BrawlTest
 
             return input;
         });
+
+        for (int i = 0; i < 6; i++)
+        {
+            int number = i;
+            Ground ground = i < 4 ? Ground.FLAT : new Room(i == 4 ? 7D : 5D, i == 4);
+            FightSimulation fight = run("police " + i, 1500, ground, (t) ->
+            {
+                FightInput input = create(4 + number % 3, 5, number + 20);
+
+                input.surrender = number % 2;
+                input.police = number == 3 ? t > 500 ? 1D : 0D : 1D;
+
+                return input;
+            });
+            int cuffed = 0, led = 0, away = 0, still = 0;
+
+            for (List<Fighter> side : fight.sides)
+            {
+                for (Fighter fighter : side)
+                {
+                    if (fighter.arrest == Raid.LED) led += 1;
+                    else if (fighter.arrest == Raid.CUFFED) cuffed += 1;
+                    else if (fighter.hiddenUntil != 0) away += 1;
+                    else still += 1;
+                }
+            }
+
+            StringBuilder places = new StringBuilder("RAID ");
+
+            for (TrafficCar car : fight.raid.cars) places.append(String.format(Locale.ROOT, "1,%.2f,%.2f,%.0f;", car.x, car.z, car.yaw));
+            for (List<Fighter> side : fight.sides) for (Fighter fighter : side) if (fighter.hiddenUntil == 0) places.append(String.format(Locale.ROOT, "%d,%.2f,%.2f,%.0f;", 3 + fighter.arrest * 10, fighter.x, fighter.z, fighter.yaw));
+            for (Fighter officer : fight.raid.officers) if (officer.hiddenUntil == 0) places.append(String.format(Locale.ROOT, "4,%.2f,%.2f,%.0f;", officer.x, officer.z, officer.yaw));
+
+            System.out.println(places);
+            System.out.println("raid " + i + ": " + fight.raid.cars.size() + " cars, " + fight.raid.officers.size() + " officers, " + led + " taken away, " + cuffed + " cuffed, " + away + " got away, " + still + " still there");
+            SimulationTest.check(led + cuffed > 0, "nobody arrested");
+            SimulationTest.check(still <= 1, "some of them are still at it");
+        }
+    }
+
+    /** A yard with walls around, with a wide gate or a narrow door. */
+    private record Room(double half, boolean gate) implements Ground
+    {
+        private boolean isWall(double x, double z)
+        {
+            return Math.max(Math.abs(x), Math.abs(z)) > this.half && !(x > 0D && Math.abs(z) < (this.gate ? 3D : 0.8D)) && Math.max(Math.abs(x), Math.abs(z)) < this.half + 30D;
+        }
+
+        @Override
+        public double step(double x, double y, double z)
+        {
+            return this.isWall(x, z) ? Double.NaN : y;
+        }
+
+        @Override
+        public double find(double x, double y, double z)
+        {
+            return this.isWall(x, z) ? 5D : 0D;
+        }
     }
 
     static FightInput create(int a, int b, int seed)
@@ -61,6 +120,11 @@ public class BrawlTest
 
     static FightSimulation run(String name, int length, IntFunction<FightInput> inputs)
     {
+        return run(name, length, Ground.FLAT, inputs);
+    }
+
+    static FightSimulation run(String name, int length, Ground ground, IntFunction<FightInput> inputs)
+    {
         FightSimulation fight = new FightSimulation();
         Timeline timeline = new Timeline(List.of(fight));
         TreeMap<String, Integer> modes = new TreeMap<>();
@@ -73,7 +137,7 @@ public class BrawlTest
 
         for (int tick = 0; tick <= length; tick++)
         {
-            timeline.seek(tick, inputs, Ground.FLAT);
+            timeline.seek(tick, inputs, ground);
 
             for (List<Fighter> side : fight.sides)
             {
@@ -91,7 +155,7 @@ public class BrawlTest
 
                     if (fighter.bond == Brawl.FREE) continue;
 
-                    Fighter mate = fight.sides.get(fighter.mateSide).get(fighter.mate);
+                    Fighter mate = (fighter.mateSide == 2 ? fight.raid.officers : fight.sides.get(fighter.mateSide)).get(fighter.mate);
 
                     SimulationTest.check(mate.bond == fighter.bond && mate.mate == fighter.index && mate.mateSide == fighter.side, "only one of them holds on in " + name + " at " + tick);
 
@@ -115,9 +179,10 @@ public class BrawlTest
             if (tick == length / 2 + 7) half = describe(fight);
         }
 
-        timeline.seek(3, inputs, Ground.FLAT);
-        timeline.seek(length / 2 + 7, inputs, Ground.FLAT);
+        timeline.seek(3, inputs, ground);
+        timeline.seek(length / 2 + 7, inputs, ground);
         SimulationTest.check(describe(fight).equals(half), "not the same brawl the second time: " + name);
+        timeline.seek(length, inputs, ground);
 
         StringBuilder list = new StringBuilder();
         int all = total;

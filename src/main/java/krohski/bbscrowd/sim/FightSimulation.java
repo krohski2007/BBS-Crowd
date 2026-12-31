@@ -38,7 +38,7 @@ public final class FightSimulation implements Act<FightInput>
     public List<List<Fighter>> sides = new ArrayList<>(List.of(new ArrayList<>(), new ArrayList<>()));
     public final FightCovers covers = new FightCovers();
 
-    private final List<List<ModeLog>> logs = List.of(new ArrayList<>(), new ArrayList<>());
+    private final List<List<ModeLog>> logs = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
 
     FightInput input;
     Ground ground;
@@ -67,6 +67,7 @@ public final class FightSimulation implements Act<FightInput>
     /* Act */
 
     private final Brawl brawl = new Brawl(this);
+    final Raid raid = new Raid(this, this.brawl);
 
     private boolean isBrawl()
     {
@@ -117,9 +118,9 @@ public final class FightSimulation implements Act<FightInput>
     @Override
     public void log(int tick)
     {
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 3; i++)
         {
-            List<Fighter> side = this.sides.get(i);
+            List<Fighter> side = i == 2 ? this.raid.officers : this.sides.get(i);
             List<ModeLog> logs = this.logs.get(i);
 
             while (logs.size() < side.size()) logs.add(new ModeLog());
@@ -142,16 +143,19 @@ public final class FightSimulation implements Act<FightInput>
             this.logs.get(i).clear();
         }
 
+        this.logs.get(2).clear();
+        this.raid.start();
+
         this.covers.clear();
     }
 
     @Override
     public Object save()
     {
-        return new State(CrowdAct.copy(this.sides.get(0)), CrowdAct.copy(this.sides.get(1)), this.brawl.save());
+        return new State(CrowdAct.copy(this.sides.get(0)), CrowdAct.copy(this.sides.get(1)), this.brawl.save(), this.raid.save());
     }
 
-    private record State(List<Fighter> a, List<Fighter> b, Brawl.State brawl)
+    private record State(List<Fighter> a, List<Fighter> b, Brawl.State brawl, Raid.State raid)
     {}
 
     @Override
@@ -162,6 +166,7 @@ public final class FightSimulation implements Act<FightInput>
         this.sides.set(0, CrowdAct.copy(saved.a()));
         this.sides.set(1, CrowdAct.copy(saved.b()));
         this.brawl.restore(saved.brawl());
+        this.raid.restore(saved.raid());
     }
 
     @Override
@@ -173,6 +178,7 @@ public final class FightSimulation implements Act<FightInput>
         this.ground = ground;
         this.tick = -input.warmup;
         this.brawl.start();
+        this.raid.start();
         this.prepare();
 
         /* What happened before the film started */
@@ -213,7 +219,11 @@ public final class FightSimulation implements Act<FightInput>
         this.count();
         this.pickHunters();
 
-        if (this.isBrawl()) this.brawl.prepare();
+        if (this.isBrawl())
+        {
+            this.brawl.prepare();
+            this.raid.prepare();
+        }
 
         for (List<Fighter> side : this.sides)
         {
@@ -235,6 +245,8 @@ public final class FightSimulation implements Act<FightInput>
                 this.look(fighter);
             }
         }
+
+        if (this.isBrawl()) this.raid.step();
     }
 
     /* Setting up */
@@ -304,7 +316,7 @@ public final class FightSimulation implements Act<FightInput>
         fighter.leads = fighter.helper = fighter.gaveUp = fighter.escaped = false;
         fighter.idle = 0;
         fighter.fear = Fear.NONE;
-        fighter.arrest = 0;
+        fighter.arrest = fighter.law = 0;
         fighter.officer = -1;
         fighter.velocityX = fighter.velocityZ = 0D;
         fighter.born = this.tick;
@@ -426,6 +438,9 @@ public final class FightSimulation implements Act<FightInput>
         {
             fighter.fade = fighter.prevFade = 0F;
 
+            /* Gone for good */
+            if (fighter.escaped) return;
+
             if (fighter.retreated)
             {
                 if (own.retreat) return;
@@ -467,7 +482,7 @@ public final class FightSimulation implements Act<FightInput>
                 fighter.generation += 1;
                 fighter.hiddenUntil = FOREVER;
             }
-            else if (!own.retreat)
+            else if (!own.retreat && !fighter.escaped)
             {
                 fighter.leaving = false;
             }
@@ -515,6 +530,7 @@ public final class FightSimulation implements Act<FightInput>
             size += side.size();
         }
 
+        size += this.raid.officers.size();
         this.all.clear();
 
         if (this.nexts.length < size)
@@ -542,6 +558,17 @@ public final class FightSimulation implements Act<FightInput>
                 if (foe != null && Math.hypot(foe.x - fighter.x, foe.z - fighter.z) < 6D) this.attackers[foe.side][foe.index] += 1;
             }
         }
+
+        for (Fighter officer : this.raid.officers)
+        {
+            if (officer.hiddenUntil != 0) continue;
+
+            int cell = this.hash(cell(officer.x), cell(officer.z));
+
+            this.nexts[this.all.size()] = this.heads[cell];
+            this.heads[cell] = this.all.size();
+            this.all.add(officer);
+        }
     }
 
     private static int cell(double at)
@@ -557,13 +584,15 @@ public final class FightSimulation implements Act<FightInput>
     boolean isStanding(Fighter fighter)
     {
         /* Those who are about to get up again still count */
-        if (fighter.gaveUp || fighter.escaped || fighter.arrest != 0) return false;
+        if (fighter.gaveUp || fighter.escaped || fighter.arrest != 0 || fighter.law == Raid.OBEYS || fighter.law == Raid.RUNS) return false;
 
         return fighter.hiddenUntil == 0 && !fighter.leaving && (!fighter.down || fighter.falls < this.getLastFall(fighter)) || fighter.hiddenUntil != 0 && fighter.hiddenUntil < FOREVER;
     }
 
     private Fighter getFoe(Fighter fighter)
     {
+        if (fighter.side > 1) return null;
+
         List<Fighter> others = this.sides.get(1 - fighter.side);
 
         if (fighter.foe < 0 || fighter.foe >= others.size()) return null;
@@ -619,12 +648,15 @@ public final class FightSimulation implements Act<FightInput>
 
         if (fighter.down)
         {
+            if (fighter.law == 0 && this.isBrawl()) this.raid.decide(fighter);
+
             this.lie(fighter);
 
             return;
         }
 
-        if (this.isAfraid(fighter)) return;
+        if (this.isBrawl() && this.raid.decide(fighter)) return;
+        if (fighter.law == 0 && this.isAfraid(fighter)) return;
 
         if (this.isBrawl())
         {
@@ -1176,7 +1208,7 @@ public final class FightSimulation implements Act<FightInput>
     /** Busy with a blow, given or taken. */
     void act(Fighter fighter)
     {
-        List<Fighter> others = this.sides.get(1 - fighter.side);
+        List<Fighter> others = fighter.side > 1 ? List.of() : this.sides.get(1 - fighter.side);
 
         this.wishMode = fighter.mode;
 

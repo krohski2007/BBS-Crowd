@@ -51,6 +51,9 @@ public class Fighter extends CrowdAgent
     public boolean gaveUp;
 
     /* The police, see Raid */
+    /** What it does about them */
+    public int law;
+    /** How far they are with it */
     public int arrest;
     public int arrestAt;
     public int officer = -1;

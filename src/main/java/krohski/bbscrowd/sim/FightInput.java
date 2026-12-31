@@ -57,6 +57,10 @@ public class FightInput extends StageInput
     public int surrender;
     /** How likely it is that the police comes, from 0 to 1 */
     public double police;
+    /** The way the police takes, or null for the best one there is; it ends where the brawl is */
+    public CrowdPath road;
+    /** Where people come from, as x, y and z */
+    public final List<double[]> doors = new ArrayList<>();
 
     /** Which side goes for the ones it's all about, from 1 to 2; 0 for neither */
     public int against;

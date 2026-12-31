@@ -867,41 +867,11 @@ public final class ChaseSimulation implements Act<ChaseInput>
     private void leaveRoad(TrafficCar car)
     {
         boolean back = !Double.isNaN(car.detourTo);
-        double left = car.detour.getLength() - car.distance;
-        double before = car.speed;
-        /* On the brakes as late as it gets */
-        double wanted = back ? Math.max(0.2D, this.speed * 1.2D) : Math.min(0.62D, Math.sqrt(Math.max(0D, left - 0.05D) * 2D * 0.024D));
 
-        for (TrafficCar other : this.cars)
-        {
-            /* Those in front go first */
-            if (other.index >= car.index || other.speed < 0.01D) continue;
-
-            double yaw = Math.toRadians(car.yaw);
-            double dx = other.x - car.x;
-            double dz = other.z - car.z;
-            double ahead = dx * -Math.sin(yaw) + dz * Math.cos(yaw);
-            double side = Math.abs(dx * Math.cos(yaw) + dz * Math.sin(yaw));
-
-            if (ahead > 0D && side < this.input.carWidth + 0.4D) wanted = Math.min(wanted, Math.max(0.05D, (ahead - this.input.carLength - 1D) * 0.12D + other.speed));
-        }
-
-        car.speed += Math.max(-0.045D, Math.min(0.018D, wanted - car.speed));
-
-        if (left < 0.08D && !back) car.speed = 0D;
-
-        car.speed = Math.max(0D, Math.min(car.speed, Math.max(0D, left)));
-        car.distance += car.speed;
-        car.way += car.speed;
-        Driving.place(car, car.detour, 0D, this.input.carLength, false, this.ground, false, this.sample);
+        Driving.rush(car, this.cars, this.input.carLength, this.input.carWidth, back ? Math.max(0.2D, this.speed * 1.2D) : 0D, this.ground, this.sample);
         car.fade = this.getFade(car.detourFrom + car.distance, Math.max(car.speed, 0.1D), car.fade);
 
-        double change = (car.speed - before) * 400D;
-
-        car.brake += ((change < -0.8D || car.speed < 0.01D ? 1F : 0F) - car.brake) * 0.4F;
-        car.pitch += (float) Math.max(-4.5D, Math.min(2.4D, change * 0.32D));
-
-        if (back && left <= car.speed + 0.05D)
+        if (back && car.detour.getLength() - car.distance <= 0.05D)
         {
             /* And on along the road */
             car.distance = car.detourTo;

@@ -1,5 +1,7 @@
 package krohski.bbscrowd.sim;
 
+import java.util.List;
+
 /** What everything on wheels has in common: how it stands on a road, and whether it touches something else. */
 public final class Driving
 {
@@ -91,6 +93,46 @@ public final class Driving
             car.keep();
             car.prevRoll = car.roll = 0F;
         }
+    }
+
+    /**
+     * As fast as possible along its {@link TrafficCar#detour}, and on the brakes as late as it gets.
+     *
+     * @param through how fast it still is at the end; 0 to stop there
+     */
+    public static void rush(TrafficCar car, List<TrafficCar> others, double length, double width, double through, Ground ground, double[] sample)
+    {
+        double left = car.detour.getLength() - car.distance;
+        double before = car.speed;
+        double wanted = through > 0D ? through : Math.min(0.62D, Math.sqrt(Math.max(0D, left - 0.05D) * 2D * 0.024D));
+
+        for (TrafficCar other : others)
+        {
+            /* Those in front go first */
+            if (other.index >= car.index || other.speed < 0.01D) continue;
+
+            double yaw = Math.toRadians(car.yaw);
+            double dx = other.x - car.x;
+            double dz = other.z - car.z;
+            double ahead = dx * -Math.sin(yaw) + dz * Math.cos(yaw);
+            double side = Math.abs(dx * Math.cos(yaw) + dz * Math.sin(yaw));
+
+            if (ahead > 0D && side < width + 0.4D) wanted = Math.min(wanted, Math.max(0.05D, (ahead - length - 1D) * 0.12D + other.speed));
+        }
+
+        car.speed += Math.max(-0.045D, Math.min(0.018D, wanted - car.speed));
+
+        if (left < 0.08D && through <= 0D) car.speed = 0D;
+
+        car.speed = Math.max(0D, Math.min(car.speed, Math.max(0D, left)));
+        car.distance += car.speed;
+        car.way += car.speed;
+        place(car, car.detour, 0D, length, false, ground, false, sample);
+
+        double change = (car.speed - before) * 400D;
+
+        car.brake += ((change < -0.8D || car.speed < 0.01D ? 1F : 0F) - car.brake) * 0.4F;
+        car.pitch += (float) Math.max(-4.5D, Math.min(2.4D, change * 0.32D));
     }
 
     /** Whether two of them are in the same place, as turned boxes. */

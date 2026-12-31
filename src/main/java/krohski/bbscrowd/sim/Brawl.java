@@ -70,11 +70,12 @@ final class Brawl
         return this.fight.tick;
     }
 
-    private Fighter get(int side, int index)
+    /** @param side 2 for the police */
+    Fighter get(int side, int index)
     {
-        if (side < 0 || side > 1 || index < 0) return null;
+        if (side < 0 || side > 2 || index < 0) return null;
 
-        List<Fighter> fighters = this.fight.sides.get(side);
+        List<Fighter> fighters = side == 2 ? this.fight.raid.officers : this.fight.sides.get(side);
 
         return index < fighters.size() ? fighters.get(index) : null;
     }
@@ -92,7 +93,7 @@ final class Brawl
     /** Someone who can fight, or at least go on with it in a moment. */
     private boolean isAble(Fighter fighter)
     {
-        return fighter.hiddenUntil == 0 && !fighter.down && !fighter.leaving && !fighter.gaveUp && fighter.arrest == 0 && fighter.fade >= 0.5F && fighter.fear < Fear.STARTLED;
+        return fighter.hiddenUntil == 0 && !fighter.down && !fighter.leaving && !fighter.gaveUp && fighter.arrest == 0 && fighter.law != Raid.OBEYS && fighter.law != Raid.RUNS && fighter.fade >= 0.5F && fighter.fear < Fear.STARTLED;
     }
 
     /** Nothing going on that a blow would get in the way of. */
@@ -129,11 +130,11 @@ final class Brawl
 
         int size = 0;
 
-        for (List<Fighter> side : this.fight.sides)
+        for (List<Fighter> side : List.of(this.fight.sides.get(0), this.fight.sides.get(1), this.fight.raid.officers))
         {
             for (Fighter fighter : side)
             {
-                if (fighter.hiddenUntil == 0) size += 1;
+                if (fighter.hiddenUntil == 0 && fighter.side < 2) size += 1;
 
                 Fighter mate = this.getMate(fighter);
 
@@ -626,7 +627,7 @@ final class Brawl
     }
 
     /** Over the hip, onto the back. */
-    private void hurl(Fighter fighter, Fighter foe)
+    void hurl(Fighter fighter, Fighter foe)
     {
         this.bind(fighter, foe, THROWING, THROW_LENGTH);
         this.fight.begin(fighter, CrowdMode.THROW, 0, THROW_LENGTH);
@@ -635,7 +636,7 @@ final class Brawl
         foe.opponent = fighter.index;
     }
 
-    private void hold(Fighter fighter, Fighter other, int length)
+    void hold(Fighter fighter, Fighter other, int length)
     {
         this.bind(fighter, other, HOLDING, length);
         this.fight.begin(fighter, CrowdMode.HOLD, 0, 0);
@@ -736,6 +737,14 @@ final class Brawl
                     if (at < fighter.bondUntil - fighter.bondFrom - 1) return;
 
                     /* Shaken off, or the other one has had enough */
+                    if (fighter.side == 2)
+                    {
+                        /* All right, all right */
+                        this.letGo(fighter);
+
+                        return;
+                    }
+
                     boolean friend = mate.side == fighter.side;
                     boolean falls = !friend && fighter.random() < 0.5D * this.fight.getLuck(mate.side);
                     double backX = Math.sin(yaw);
@@ -762,7 +771,7 @@ final class Brawl
                 }
 
                 /* Tries to get to the one in front */
-                Fighter foe = mate.side == fighter.side ? this.get(1 - fighter.side, 0) : this.get(1 - fighter.side, fighter.foe);
+                Fighter foe = mate.side == 2 ? null : mate.side == fighter.side ? this.get(1 - fighter.side, 0) : this.get(1 - fighter.side, fighter.foe);
 
                 if (foe != null && foe != mate) this.fight.face = FightSimulation.getYaw(foe.x - fighter.x, foe.z - fighter.z);
 
@@ -792,7 +801,7 @@ final class Brawl
         mate.velocityZ -= dz / now * off * 0.3D;
     }
 
-    private void stick(Fighter fighter, double x, double z)
+    void stick(Fighter fighter, double x, double z)
     {
         double dx = x - fighter.x;
         double dz = z - fighter.z;
