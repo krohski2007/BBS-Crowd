@@ -139,6 +139,8 @@ public class Glow
     /** All at once, after everything solid: light adds up, and hides nothing. */
     public void draw()
     {
+        Batch.flush();
+
         if (this.shapes.isEmpty()) return;
 
         BufferBuilder builder = Tessellator.getInstance().getBuffer();

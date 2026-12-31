@@ -2,7 +2,7 @@
 	"required": false,
 	"package": "krohski.bbscrowd.mixin",
 	"compatibilityLevel": "JAVA_17",
-	"client": ["BaseFilmControllerMixin"],
+	"client": ["BaseFilmControllerMixin", "ModelInstanceMixin"],
 	"injectors": {
 		"defaultRequire": 0
 	}
