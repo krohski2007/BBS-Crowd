@@ -27,6 +27,63 @@ public class Bench extends Script
     private int frames;
     private double empty;
 
+    /* What the render thread is busy with */
+    private final java.util.Map<String, Integer> busy = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, Integer> leaves = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean watching;
+    private volatile int samples;
+
+    private void watch(Thread thread)
+    {
+        Thread watcher = new Thread(() ->
+        {
+            while (true)
+            {
+                try
+                {
+                    Thread.sleep(4L);
+                }
+                catch (InterruptedException e)
+                {
+                    return;
+                }
+
+                if (!this.watching) continue;
+
+                StackTraceElement[] trace = thread.getStackTrace();
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                String leaf = null;
+
+                for (StackTraceElement element : trace)
+                {
+                    String name = element.getClassName();
+
+                    if (!name.startsWith("krohski") && !name.startsWith("mchorse")) continue;
+
+                    name = name.substring(name.lastIndexOf('.') + 1) + "." + element.getMethodName();
+
+                    if (leaf == null) leaf = name + ":" + element.getLineNumber() + (trace[0].isNativeMethod() ? " > " + trace[0].getMethodName() : "");
+                    if (seen.add(name)) this.busy.merge(name, 1, Integer::sum);
+                }
+
+                if (leaf != null) this.leaves.merge(leaf, 1, Integer::sum);
+
+                this.samples += 1;
+            }
+        });
+
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
+    private void tell(java.util.Map<String, Integer> map, int count)
+    {
+        map.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(count).forEach((entry) ->
+        {
+            if (entry.getValue() * 100 >= this.samples) System.out.println(String.format("[smoke] prof %5.1f%% %s", entry.getValue() * 100F / this.samples, entry.getKey()));
+        });
+    }
+
     private static void copy(String name, String... without) throws Exception
     {
         File from = BBSMod.getAssetsPath("models/crowd/wide");
@@ -54,7 +111,7 @@ public class Bench extends Script
 
         if (count > 0 && !model.isEmpty() && !model.contains("/"))
         {
-            mchorse.bbs_mod.forms.forms.Form form = CrowdPresets.createAny(model.equals("cars") ? "road" : model.equals("fight") ? "battle" : "shootout");
+            mchorse.bbs_mod.forms.forms.Form form = CrowdPresets.createAny(model.equals("cars") ? "road" : model.equals("fight") ? "battle" : model.equals("brawl") ? "brawl" : "shootout");
             Replay replay = film.replays.addReplay();
 
             if (form instanceof krohski.bbscrowd.forms.TrafficForm traffic)
@@ -77,7 +134,7 @@ public class Bench extends Script
         }
         else if (count > 0)
         {
-            CrowdForm form = CrowdPresets.create("square");
+            CrowdForm form = CrowdPresets.create(model.startsWith("preset/") ? model.substring(7) : "square");
             Replay replay = film.replays.addReplay();
 
             form.count.set(count);
@@ -94,7 +151,7 @@ public class Bench extends Script
                 }
             }
 
-            if (!model.isEmpty())
+            if (!model.isEmpty() && !model.startsWith("preset/"))
             {
                 CrowdVariant variant = form.variants.addVariant();
                 ModelForm look = new ModelForm();
@@ -120,14 +177,28 @@ public class Bench extends Script
         {
             this.frames = 0;
             this.started = System.nanoTime();
+            this.busy.clear();
+            this.leaves.clear();
+            this.samples = 0;
+            this.watching = true;
         });
         this.when(() -> System.nanoTime() - this.started > 4000000000L, () ->
         {
             double time = (System.nanoTime() - this.started) / 1000000D / Math.max(1, this.frames);
 
+            this.watching = false;
+
             if (count == 0) this.empty = time;
 
             System.out.println(String.format("[smoke] bench %-22s %3d people, %3.0f away: %6.2f ms, %6.2f for the crowd", model.isEmpty() ? "as it is" : model, count, distance, time, time - this.empty));
+
+            if (count > 0)
+            {
+                this.tell(this.busy, 45);
+                System.out.println("[smoke] prof ---");
+                this.tell(this.leaves, 25);
+            }
+
             if (count == 300) shot("bench_" + model.replace('/', '_') + "_" + (int) distance);
             Films.stopFilm("bench");
         });
@@ -136,6 +207,7 @@ public class Bench extends Script
     @Override
     protected void plan()
     {
+        this.watch(Thread.currentThread());
         WorldRenderEvents.END.register((context) -> this.frames += 1);
 
         this.then(60, () ->
@@ -168,14 +240,14 @@ public class Bench extends Script
 
         this.measure("", 0, 8F);
 
-        for (int count : List.of(50, 100, 300)) this.measure("", count, 8F);
+        for (int count : List.of(100, 300)) this.measure("", count, 8F);
 
-        this.measure("player/steve", 300, 8F);
+        this.measure("preset/evening", 100, 8F);
+        this.measure("preset/hall", 60, 8F);
+        this.measure("brawl", 40, 8F);
         this.measure("fight", 100, 8F);
-        this.measure("shootout", 100, 8F);
         this.measure("cars", 60, 8F);
         this.measure("", 0, 60F);
         this.measure("", 300, 60F);
-        this.measure("fight", 300, 60F);
     }
 }
