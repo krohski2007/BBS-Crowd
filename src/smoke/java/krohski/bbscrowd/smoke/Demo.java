@@ -1137,9 +1137,16 @@ public class Demo extends Script
             this.then(5, () -> this.edit(form, form == brawl || form == old ? 14F : 22F));
             this.then(60, () -> shot("new_" + name + "_" + language));
 
+            if (form == brawl)
+            {
+                this.then(1, () -> this.palette.editor.editor.panels.get(0).options.scroll.setScroll(100000));
+                this.then(20, () -> shot("new_police_" + language));
+            }
+
+
             if (form == hall)
             {
-                this.then(1, () -> this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(1)));
+                this.then(1, () -> this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(2)));
                 this.then(30, () -> shot("new_places_" + language));
                 this.then(1, () -> this.pick(krohski.bbscrowd.forms.CrowdDoorForm.class));
                 this.then(20, () -> shot("new_door_" + language));
@@ -1161,6 +1168,7 @@ public class Demo extends Script
 
             this.palette.editor.formsList.setIndex(i);
             this.palette.editor.switchEditor(form);
+            this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(0));
 
             return;
         }

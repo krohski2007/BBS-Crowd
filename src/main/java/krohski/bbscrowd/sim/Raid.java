@@ -144,7 +144,11 @@ final class Raid
         for (List<Fighter> side : this.fight.sides) people += side.size();
 
         int count = Math.max(1, Math.min(MAX_CARS, (people + 3) / 4));
-        CrowdPath road = input.road != null ? input.road : this.findRoad(3, 44);
+        CrowdPath road = input.road;
+
+        /* Nobody drives into a building, nor when they have been given a door */
+        if (road == null && input.doors.isEmpty() && !this.fight.ground.isCovered(this.brawl.x, this.brawl.y, this.brawl.z)) road = this.findRoad(3, 44);
+
 
         this.here = true;
 
@@ -324,6 +328,7 @@ final class Raid
                 double floor = ground.find(x, last, z);
 
                 if (Double.isNaN(floor) || Math.abs(floor - last) > 1.05D) break;
+                if (half > 0 && ground.isCovered(x, floor, z)) break;
 
                 if (half > 0)
                 {
