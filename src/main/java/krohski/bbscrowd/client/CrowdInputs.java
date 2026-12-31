@@ -2,6 +2,7 @@ package krohski.bbscrowd.client;
 
 import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
+import krohski.bbscrowd.forms.CrowdDoorForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.CrowdVariant;
@@ -28,6 +29,15 @@ import java.util.TreeMap;
 /** Turns the forms of this addon, as they are at some moment, into what the simulation works with. */
 public class CrowdInputs
 {
+    /** Where a replay is while a film is being read: its position and where it faces, or null when there is none like that. */
+    public interface Whereabouts
+    {
+        public double[] get(String replay);
+    }
+
+    /** Set by whoever reads, for as long as it does */
+    static Whereabouts whereabouts = (replay) -> null;
+
     /**
      * @param frame the form's place around the position
      * @param x the position that everything is counted from
@@ -76,6 +86,9 @@ public class CrowdInputs
         input.starFlee = form.flee.get();
         input.starRange = form.starRange.get();
         input.umbrellas = form.umbrellas.get();
+        input.modern = form.version.get() > 0;
+        input.density = form.density.get();
+        input.surrender = form.surrender.get();
         input.nightShare = form.nightShare.get();
         input.rain = form.rain.get();
         input.night = form.night.get();
@@ -100,7 +113,7 @@ public class CrowdInputs
             }
             else if (child instanceof CrowdAreaForm area && area.enabled.get())
             {
-                input.areas.add(createArea(area, getMatrix(frame, part, child), x, y, z));
+                input.areas.add(createArea(area, part, getMatrix(frame, part, child), x, y, z));
             }
         }
 
@@ -237,6 +250,7 @@ public class CrowdInputs
         input.drives = form.drives.get();
         input.cops = form.cops.get();
         input.cars = form.cars.get();
+        input.scatter = form.scatter.get();
         input.carLength = Vehicle.POLICE.length;
         input.carWidth = Vehicle.POLICE.width;
         input.runnerLength = Vehicle.CAR.length;
@@ -278,6 +292,23 @@ public class CrowdInputs
         input.covers = form.covers.get();
         input.against = form.against.get();
         input.mingle = form.mingle.get();
+        input.moves = form.version.get() > 0;
+        input.spread = form.spread.get();
+        input.surrender = form.surrender.get();
+        input.police = form.police.get();
+
+        List<double[]> road = new ArrayList<>();
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() instanceof CrowdAreaForm area && area.enabled.get()) input.areas.add(createArea(area, part, getMatrix(frame, part, area), x, y, z));
+            else if (part.getForm() instanceof CrowdPointForm point)
+            {
+                Matrix4f matrix = getMatrix(frame, part, point);
+
+                road.add(new double[] {x + matrix.m30(), y + matrix.m31(), z + matrix.m32()});
+            }
+        }
 
         for (int i = 0; i < 2; i++)
         {
@@ -303,11 +334,57 @@ public class CrowdInputs
             side.retreat = form.sides[i].retreat.get();
         }
 
+        if (!road.isEmpty())
+        {
+            /* It always ends where the fight is */
+            FightInput.Side a = input.sides[0];
+            FightInput.Side b = input.sides[1];
+
+            road.add(new double[] {(a.x + b.x) / 2D, (a.y + b.y) / 2D, (a.z + b.z) / 2D});
+            input.road = new CrowdPath(road, false, true);
+        }
+
         return input;
     }
 
-    private static CrowdArea createArea(CrowdAreaForm area, Matrix4f matrix, double x, double y, double z)
+    /** Where the markers for doors are. */
+    public static List<Doorways.Marker> readDoors(Form form, Matrix4f frame, double x, double y, double z)
     {
+        List<Doorways.Marker> doors = new ArrayList<>();
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (!(part.getForm() instanceof CrowdDoorForm door)) continue;
+
+            Matrix4f matrix = getMatrix(frame, part, door);
+
+            doors.add(new Doorways.Marker(x + matrix.m30(), y + matrix.m31(), z + matrix.m32(), door.opens.get()));
+        }
+
+        return doors;
+    }
+
+    /** With the one it follows, turned the way they are turned; its own place is how far it's away from them. */
+    static Matrix4f follow(double[] replay, BodyPart part)
+    {
+        return new Matrix4f()
+            .rotateY((float) Math.toRadians(-replay[3]))
+            .mul(part.transform.get().createMatrix())
+            .mul(FormUtilsClient.getRenderer(part.getForm()).createTransform().createMatrix());
+    }
+
+    private static CrowdArea createArea(CrowdAreaForm area, BodyPart part, Matrix4f matrix, double x, double y, double z)
+    {
+        double[] replay = area.follow.get().isEmpty() ? null : whereabouts.get(area.follow.get());
+
+        if (replay != null)
+        {
+            matrix = follow(replay, part);
+            x = replay[0];
+            y = replay[1];
+            z = replay[2];
+        }
+
         /* Areas lie flat: only the turn about the vertical axis is taken from the transform */
         double scaleX = Math.hypot(matrix.m00(), matrix.m02());
         double scaleZ = Math.hypot(matrix.m20(), matrix.m22());

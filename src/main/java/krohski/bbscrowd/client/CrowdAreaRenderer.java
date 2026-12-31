@@ -2,6 +2,7 @@ package krohski.bbscrowd.client;
 
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.sim.CrowdArea;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
@@ -20,6 +21,13 @@ public class CrowdAreaRenderer extends CrowdMarkerRenderer<CrowdAreaForm>
     protected int getColor()
     {
         return CrowdGuides.getAreaColor(this.form.type.get());
+    }
+
+    @Override
+    protected boolean isElsewhere()
+    {
+        /* With the one it follows, see StageRenderer; outside of a film there is nobody to follow */
+        return !this.form.follow.get().isEmpty() && this.form.getParentForm() != null && FormUtilsClient.getRenderer(this.form.getParentForm()) instanceof StageRenderer<?, ?> renderer && renderer.getController() != null;
     }
 
     /** Where it takes more than being inside to be affected. */

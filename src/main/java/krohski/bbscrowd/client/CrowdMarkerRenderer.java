@@ -42,8 +42,16 @@ public abstract class CrowdMarkerRenderer <T extends Form> extends FormRenderer<
         }
     }
 
+    /** Whether it's drawn somewhere else. */
+    protected boolean isElsewhere()
+    {
+        return false;
+    }
+
     private boolean isVisible(FormRenderingContext context)
     {
+        if (this.isElsewhere()) return false;
+
         if (this.form.getParentForm() != null && FormUtilsClient.getRenderer(this.form.getParentForm()) instanceof StageRenderer<?, ?> renderer)
         {
             return renderer.areGuidesVisible(context);

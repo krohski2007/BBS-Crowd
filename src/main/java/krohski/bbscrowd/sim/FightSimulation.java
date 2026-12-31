@@ -91,6 +91,18 @@ public final class FightSimulation implements Act<FightInput>
             }
         }
 
+        for (Fighter officer : this.raid.officers)
+        {
+            if (officer.hiddenUntil == 0) out.obstacles.add(new Obstacle(officer.x, officer.y, officer.z, 1D, 0D, 0.4D, 0.4D, 0D, false));
+        }
+
+        for (TrafficCar car : this.raid.cars)
+        {
+            double yaw = Math.toRadians(car.yaw);
+
+            if (car.fade > 0.3F) out.obstacles.add(new Obstacle(car.x, car.y, car.z, -Math.sin(yaw), Math.cos(yaw), Raid.LENGTH / 2D, Raid.WIDTH / 2D, car.speed, true, true));
+        }
+
         if (this.input != null && this.input.fighting && this.input.against != 0)
         {
             for (Star star : this.input.stars) out.areas.add(star.toFocus(14D));
@@ -106,8 +118,36 @@ public final class FightSimulation implements Act<FightInput>
         double distance = Math.hypot(a.x - b.x, a.z - b.z);
 
         /* A brawl is something to watch, anything with weapons is something to run from */
-        if (this.input.style == FightInput.BRAWL) out.areas.add(new CrowdArea(CrowdArea.FOCUS, x, y + 1.4D, z, 1D, 1D, 1D, 0D, 14D, true));
+        if (this.input.style == FightInput.BRAWL)
+        {
+            out.areas.add(new CrowdArea(CrowdArea.FOCUS, x, y + 1.4D, z, 1D, 1D, 1D, 0D, 14D, true));
+
+            /* Give them some room */
+            if (this.input.moves) out.areas.add(new CrowdArea(CrowdArea.AVOID, x, y, z, this.brawl.getRadius() + 1.2D, 1D, 1D, 0D, 0D, true));
+        }
         else out.areas.add(new CrowdArea(CrowdArea.DANGER, x, y, z, 1D, 1D, 1D, 0D, distance / 2D + this.input.width / 2D + 7D, true));
+    }
+
+    /** Both sides, and the police as the third one. */
+    public List<Fighter> getSide(int side)
+    {
+        return side == 2 ? this.raid.officers : this.sides.get(side);
+    }
+
+    public List<TrafficCar> getCars()
+    {
+        return this.raid.cars;
+    }
+
+    public List<Door> getDoors()
+    {
+        return this.input == null ? List.of() : this.input.doors;
+    }
+
+    /** Whether the police is coming through this door. */
+    public boolean isOpen(int door)
+    {
+        return this.input != null && door < this.input.doors.size() && this.raid.isComingThrough(this.input.doors.get(door));
     }
 
     public ModeLog getLog(int side, int index)

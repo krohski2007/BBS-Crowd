@@ -5,8 +5,11 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
+import org.joml.Vector3f;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Something someone carries around. The arm that holds it is taken out of the animation, as much as
@@ -50,6 +53,11 @@ public class Carried
         }
     }
 
+    /* What the bones are called, without underscores */
+    private static final String[] ARMS = {"rightarm", "armright", "rightupperarm", "upperrightarm", "rarm"};
+    private static final String[] ELBOWS = {"rightelbow", "lowrightarm", "rightlowarm", "lowerrightarm", "rightlowerarm", "rightforearm", "elbowright"};
+    private static final String[] HEADS = {"head"};
+
     private static final Item[] MODERN = {Item.PHONE, Item.PHONE, Item.PHONE, Item.COFFEE, Item.COFFEE, Item.HANDBAG, Item.HANDBAG, Item.SHOPPING, Item.SHOPPING, Item.BRIEFCASE};
     private static final Item[] OLD = {Item.BASKET, Item.BASKET, Item.BASKET, Item.TORCH, Item.HANDBAG};
 
@@ -57,6 +65,12 @@ public class Carried
     private final ModelForm held;
     private final ModelForm holder;
     private final BodyPart part;
+
+    private String arm;
+    private String elbow;
+    private String head;
+    /** How the arm was before there was something to carry */
+    private final Vector3f rest = new Vector3f();
 
     /** How much of the pose there is, from 0 to 1 */
     private float amount;
@@ -88,10 +102,38 @@ public class Carried
         ModelForm held = Weapons.create("items", item.id, item.textures.get(Math.min(item.textures.size() - 1, (int) (random * item.textures.size()))));
         BodyPart part = Weapons.attach(holder, held, hand);
 
-        /* Upright, whatever the arm does */
-        part.transform.get().rotate.x = CrowdModels.isOwn(holder.model.get()) ? getTilt(item, item.raise, item.bend) : 0F;
+        Carried carried = new Carried(item, holder, held, part);
+        Collection<String> bones = model.model == null ? List.of() : model.model.getAllGroupKeys();
 
-        return new Carried(item, holder, held, part);
+        carried.arm = find(bones, ARMS);
+        carried.elbow = carried.arm == null ? null : find(bones, ELBOWS);
+        carried.head = find(bones, HEADS);
+
+        if (carried.arm != null)
+        {
+            /* Upright, whatever the arm does */
+            part.transform.get().rotate.x = getTilt(item, carried.getRaise(item.raise, item.bend), carried.elbow == null ? 0F : item.bend);
+            carried.rest.set(holder.pose.get().getOrCreate(carried.arm).rotate);
+        }
+
+        return carried;
+    }
+
+    /** The bone goes by one of these names, or there is none. */
+    private static String find(Collection<String> bones, String... names)
+    {
+        for (String name : names)
+        {
+            for (String bone : bones) if (bone.toLowerCase(Locale.ROOT).replace("_", "").equals(name)) return bone;
+        }
+
+        return null;
+    }
+
+    /** Without an elbow the whole arm has to do it. */
+    private float getRaise(float raise, float bend)
+    {
+        return this.elbow == null ? raise + bend * 0.62F : raise;
     }
 
     /** What it's set down for: talking with both hands, clapping, and running for one's life. */
@@ -99,7 +141,7 @@ public class Carried
     {
         return switch (mode)
         {
-            case PANIC -> false;
+            case PANIC, STARTLE, SCARED, BACK_OFF, SURRENDER -> false;
             case REACT, TALK, STROLL -> this.item != Item.PHONE && this.item != Item.COFFEE || mode == CrowdMode.STROLL && this.item == Item.COFFEE;
             case RUN -> this.item != Item.PHONE;
             default -> true;
@@ -135,29 +177,34 @@ public class Carried
         else if (this.item.raised && this.item != Item.TORCH)
         {
             /* Nobody saves their coffee */
-            boolean there = mode != CrowdMode.PANIC;
+            boolean there = mode != CrowdMode.PANIC && mode != CrowdMode.SURRENDER;
 
             if (this.held.visible.get() != there) this.held.visible.set(there);
         }
 
-        if (!CrowdModels.isOwn(this.holder.model.get())) return;
+        if (this.arm == null) return;
 
         boolean up = films && this.item == Item.PHONE;
-        float raise = up ? 58F : this.item.raise;
         float bend = up ? 66F : this.item.bend;
+        float raise = this.getRaise(up ? 58F : this.item.raise, bend);
         float smooth = this.amount * this.amount * (3F - 2F * this.amount);
-        PoseTransform arm = this.holder.pose.get().getOrCreate("right_arm");
-        PoseTransform elbow = this.holder.pose.get().getOrCreate("right_elbow");
-        PoseTransform head = this.holder.pose.get().getOrCreate("head");
+        PoseTransform arm = this.holder.pose.get().getOrCreate(this.arm);
 
         /* Forward is positive here: BBS turns X and Y around when it reads animations, but not in poses */
         arm.fix = smooth * this.item.hold;
-        arm.rotate.set(rad(raise * smooth), rad(this.item.in * smooth), rad(this.item.out * smooth * this.item.hold));
-        elbow.fix = smooth * this.item.hold;
-        elbow.rotate.set(rad(bend * smooth), 0F, 0F);
-        this.part.transform.get().rotate.x = getTilt(this.item, raise, bend);
+        arm.rotate.set(rad(raise * smooth), rad(this.item.in * smooth), rad(this.item.out * smooth * this.item.hold)).add(this.rest.x * (1F - smooth), this.rest.y * (1F - smooth), this.rest.z * (1F - smooth));
 
-        if (this.item == Item.PHONE) head.rotate.x = up ? 0F : rad(-24F * smooth);
+        if (this.elbow != null)
+        {
+            PoseTransform elbow = this.holder.pose.get().getOrCreate(this.elbow);
+
+            elbow.fix = smooth * this.item.hold;
+            elbow.rotate.set(rad(bend * smooth), 0F, 0F);
+        }
+
+        this.part.transform.get().rotate.x = getTilt(this.item, raise, this.elbow == null ? 0F : bend, up);
+
+        if (this.item == Item.PHONE && this.head != null) this.holder.pose.get().getOrCreate(this.head).rotate.x = up ? 0F : rad(-24F * smooth);
     }
 
     public void hide()
@@ -179,10 +226,15 @@ public class Carried
 
     private boolean away;
 
-    /** Against the turn of the arm. The top of a phone leans away from the face, more so when they look down at it. */
     private static float getTilt(Item item, float raise, float bend)
     {
-        return rad(raise + bend + (item != Item.PHONE ? 0F : raise > item.raise ? 6F : 32F));
+        return getTilt(item, raise, bend, false);
+    }
+
+    /** Against the turn of the arm. The top of a phone leans away from the face, more so when they look down at it. */
+    private static float getTilt(Item item, float raise, float bend, boolean up)
+    {
+        return rad(raise + bend + (item != Item.PHONE ? 0F : up ? 6F : 32F));
     }
 
     private static float rad(float degrees)

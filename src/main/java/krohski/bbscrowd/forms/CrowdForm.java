@@ -3,6 +3,7 @@ package krohski.bbscrowd.forms;
 import krohski.bbscrowd.sim.CrowdHall;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.CrowdSimulation;
+import krohski.bbscrowd.sim.Fear;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -39,6 +40,11 @@ public class CrowdForm extends Form implements StageForm
     public final ValueFloat stopChance = new ValueFloat("crowd_stop_chance", 0.3F, 0F, 1F);
     public final ValueFloat animationSpeed = new ValueFloat("crowd_animation_speed", 1F, 0F, 10F);
 
+    /** How many of them are there at all; fewer and more people come and go on foot */
+    public final ValueFloat density = new ValueFloat("crowd_density", 1F, 0F, 1F);
+    /** Whether everyone gives up when they are afraid */
+    public final ValueInt surrender = new ValueInt("crowd_surrender", Fear.RANDOM, 0, 1);
+
     /** Everyone comes to the star, or runs away from it */
     public final ValueBoolean surround = new ValueBoolean("crowd_surround", false);
     public final ValueBoolean flee = new ValueBoolean("crowd_flee", false);
@@ -46,6 +52,10 @@ public class CrowdForm extends Form implements StageForm
     public final ValueBoolean night = new ValueBoolean("crowd_night", false);
 
     /* Settings */
+    /** 0 for those from before 0.5, which stay the way they are */
+    public final ValueInt version = new ValueInt("version", 0, 0, 1);
+    /** Uses the doors along the routes, without a marker for each of them */
+    public final ValueBoolean autoDoors = new ValueBoolean("auto_doors", false);
     public final ValueString star = new ValueString("star", "");
     public final ValueBoolean starLook = new ValueBoolean("star_look", true);
     public final ValueFloat starRange = new ValueFloat("star_range", 12F, 1F, 200F);
@@ -119,11 +129,15 @@ public class CrowdForm extends Form implements StageForm
         this.add(this.stopChance);
         this.add(this.animationSpeed);
 
+        this.add(this.density);
+        this.add(this.surrender);
         this.add(this.surround);
         this.add(this.flee);
         this.add(this.rain);
         this.add(this.night);
 
+        this.addSetting(this.version);
+        this.addSetting(this.autoDoors);
         this.addSetting(this.star);
         this.addSetting(this.starLook);
         this.addSetting(this.starRange);
@@ -228,6 +242,6 @@ public class CrowdForm extends Form implements StageForm
     @Override
     protected String getDefaultDisplayName()
     {
-        return "Crowd";
+        return Names.getPreset(this.preset.get(), "Crowd");
     }
 }

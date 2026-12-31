@@ -33,6 +33,8 @@ public class ChaseForm extends Form implements StageForm
     public final ValueInt cops = new ValueInt("chase_cops", 4, 0, ChaseSimulation.MAX_COPS);
     public final ValueInt cars = new ValueInt("chase_cars", 1, 0, ChaseSimulation.MAX_CARS);
     public final ValueInt ending = new ValueInt("chase_ending", ChaseInput.ESCAPE, 0, 1);
+    /** How the cars stand when it's over: 0 is in line, which is how it was before 0.5 */
+    public final ValueFloat scatter = new ValueFloat("chase_scatter", 0F, 0F, 1F);
     public final ValueBoolean guns = new ValueBoolean("chase_guns", true);
     public final ValueBoolean loop = new ValueBoolean("road_loop", false);
     public final ValueBoolean curved = new ValueBoolean("path_curved", true);
@@ -57,7 +59,7 @@ public class ChaseForm extends Form implements StageForm
         this.add(this.gap);
 
         for (BaseValue value : List.of(
-            this.preset, this.seed, this.mingle, this.star, this.runners, this.drives, this.cops, this.cars, this.ending, this.guns, this.loop, this.curved, this.variants,
+            this.preset, this.seed, this.mingle, this.star, this.runners, this.drives, this.cops, this.cars, this.ending, this.scatter, this.guns, this.loop, this.curved, this.variants,
             this.autoSky, this.fadeStyle, this.fadeTime, this.ground, this.sizeVariation, this.shadows, this.renderDistance, this.takenOut, this.extras
         ))
         {
@@ -105,6 +107,6 @@ public class ChaseForm extends Form implements StageForm
     @Override
     protected String getDefaultDisplayName()
     {
-        return "Chase";
+        return Names.getPreset(this.preset.get(), "Chase");
     }
 }

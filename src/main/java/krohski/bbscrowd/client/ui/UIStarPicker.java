@@ -24,6 +24,16 @@ public class UIStarPicker extends UIButton
     private final Runnable changed;
     private String shown;
 
+    private boolean single;
+
+    /** One of them, and not everyone. */
+    public UIStarPicker single()
+    {
+        this.single = true;
+
+        return this;
+    }
+
     public UIStarPicker(String key, Supplier<ValueString> value, Runnable changed)
     {
         super(CrowdKeys.lang("star.none"), null);
@@ -57,7 +67,7 @@ public class UIStarPicker extends UIButton
         {
             menu.autoKeys();
             menu.action(Icons.CLOSE, UIKeys.GENERAL_NONE, Colors.NEGATIVE, () -> this.pick(""));
-            menu.action(Icons.USER, CrowdKeys.lang("star.everyone"), () -> this.pick(StageForm.EVERYONE));
+            if (!this.single) menu.action(Icons.USER, CrowdKeys.lang("star.everyone"), () -> this.pick(StageForm.EVERYONE));
 
             for (Replay replay : getReplays(context))
             {

@@ -31,8 +31,8 @@ final class Raid
     private static final int ESCORTING = 3;
     private static final int GUARDING = 4;
 
-    private static final double LENGTH = 4.25D;
-    private static final double WIDTH = 1.95D;
+    static final double LENGTH = 4.25D;
+    static final double WIDTH = 1.95D;
     private static final int CUFF_LENGTH = 44;
     private static final int GONE = Integer.MAX_VALUE / 2;
 
@@ -216,14 +216,14 @@ final class Raid
         {
             double best = Double.MAX_VALUE;
 
-            for (double[] door : input.doors)
+            for (Door door : input.doors)
             {
-                double distance = Math.hypot(door[0] - this.brawl.x, door[2] - this.brawl.z);
+                double distance = Math.hypot(door.x() - this.brawl.x, door.z() - this.brawl.z);
 
                 if (distance < best)
                 {
                     best = distance;
-                    from = door;
+                    from = new double[] {door.x() - door.dirX() * 0.4D, door.y(), door.z() - door.dirZ() * 0.4D};
                 }
             }
         }
@@ -234,6 +234,18 @@ final class Raid
             officer.hiddenUntil = this.tick() + 1 + officer.index * 9;
             this.put(officer, from[0], from[1], from[2], FightSimulation.getYaw(this.brawl.x - from[0], this.brawl.z - from[2]));
         }
+    }
+
+    boolean isComingThrough(Door door)
+    {
+        if (!this.here || !this.cars.isEmpty()) return false;
+
+        for (Fighter officer : this.officers)
+        {
+            if (officer.hiddenUntil != 0 && this.tick() > officer.hiddenUntil - 14 && door.isClose(officer.x, officer.z) || officer.hiddenUntil == 0 && this.tick() < officer.born + 30 && door.isClose(officer.x, officer.z)) return true;
+        }
+
+        return false;
     }
 
     private void put(Fighter officer, double x, double y, double z, double yaw)

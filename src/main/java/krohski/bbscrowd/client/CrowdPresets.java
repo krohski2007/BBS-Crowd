@@ -47,7 +47,6 @@ public class CrowdPresets
         float half = 24F;
 
         form.preset.set(id);
-        form.name.set(CrowdKeys.lang("preset." + id).get());
 
         switch (id)
         {
@@ -127,7 +126,8 @@ public class CrowdPresets
         float half = 22F;
 
         form.preset.set(id);
-        form.name.set(CrowdKeys.lang("preset." + id).get());
+
+        form.scatter.set(0.7F);
 
         if (id.equals("pursuit"))
         {
@@ -150,16 +150,18 @@ public class CrowdPresets
         float half = 11F;
 
         form.preset.set(id);
-        form.name.set(CrowdKeys.lang("preset." + id).get());
+
+        form.version.set(1);
 
         switch (id)
         {
             case "brawl" ->
             {
-                half = 3.5F;
+                half = 3F;
                 form.style.set(FightInput.BRAWL);
-                form.width.set(4F);
-                setCount(form, 3);
+                form.width.set(5F);
+                form.spread.set(true);
+                setCount(form, 4);
                 form.outcome.set(FightInput.ENDLESS);
                 form.bodyTime.set(0F);
             }
@@ -210,8 +212,8 @@ public class CrowdPresets
         CrowdForm form = new CrowdForm();
 
         form.preset.set(id);
-        form.name.set(CrowdKeys.lang("preset." + id).get());
         form.autoSky.set(true);
+        form.version.set(1);
 
         switch (id)
         {
@@ -278,6 +280,9 @@ public class CrowdPresets
                 form.pathWidth.set(4F);
                 form.pathEnds.set(CrowdInput.END_FADE);
                 form.company.set(0.5F);
+                form.leaveChance.set(0.15F);
+                form.items.set(0.3F);
+                form.autoDoors.set(true);
                 addRoute(form, 9F);
             }
             case "queue" ->
@@ -353,7 +358,7 @@ public class CrowdPresets
         CrowdFormSection.addPart(form, new CrowdPointForm(), x, z);
     }
 
-    public static CrowdAreaForm addArea(CrowdForm form, int type, boolean round, float size, float x, float z)
+    public static CrowdAreaForm addArea(Form form, int type, boolean round, float size, float x, float z)
     {
         CrowdAreaForm area = new CrowdAreaForm();
 
