@@ -1110,6 +1110,101 @@ public class Demo extends Script
         this.then(1, () -> this.palette.removeFromParent());
     }
 
+    /** What is new in the panels. */
+    private void news(String language)
+    {
+        this.then(5, () -> BBSSettings.language.set(language));
+
+        FightForm brawl = CrowdPresets.createFight("brawl");
+        FightForm old = CrowdPresets.createFight("brawl");
+        CrowdForm hall = CrowdPresets.create("hall");
+        CrowdForm before = CrowdPresets.create("street");
+
+        this.then(1, () ->
+        {
+            brawl.police.set(0.5F);
+            old.version.set(0);
+            old.spread.set(false);
+            before.version.set(0);
+            CrowdFormSection.addPart(hall, new krohski.bbscrowd.forms.CrowdDoorForm(), 3F, 2F);
+            CrowdPresets.addArea(hall, CrowdArea.FEAR, true, 6F, 0F, -4F);
+        });
+
+        for (Form form : List.of(brawl, old, before, hall))
+        {
+            String name = form == brawl ? "brawl" : form == old ? "old_brawl" : form == before ? "old_street" : "hall";
+
+            this.then(5, () -> this.edit(form, form == brawl || form == old ? 14F : 22F));
+            this.then(60, () -> shot("new_" + name + "_" + language));
+
+            if (form == hall)
+            {
+                this.then(1, () -> this.palette.editor.editor.setPanel((UIFormPanel) this.palette.editor.editor.panels.get(1)));
+                this.then(30, () -> shot("new_places_" + language));
+                this.then(1, () -> this.pick(krohski.bbscrowd.forms.CrowdDoorForm.class));
+                this.then(20, () -> shot("new_door_" + language));
+                this.then(1, () -> this.pick(krohski.bbscrowd.forms.CrowdAreaForm.class));
+                this.then(20, () -> shot("new_fear_" + language));
+            }
+
+            this.then(1, () -> this.close());
+        }
+    }
+
+    private void pick(Class<?> type)
+    {
+        for (int i = 0; i < this.palette.editor.formsList.getList().size(); i++)
+        {
+            Form form = this.palette.editor.formsList.getList().get(i).getForm();
+
+            if (!type.isInstance(form)) continue;
+
+            this.palette.editor.formsList.setIndex(i);
+            this.palette.editor.switchEditor(form);
+
+            return;
+        }
+    }
+
+    /** The police comes through a door. */
+    private void createIndoors()
+    {
+        FightForm form = CrowdPresets.createFight("brawl");
+        double z = Town.getHall(0D) + 0.5D;
+
+        for (int i = 0; i < 2; i++) form.parts.getAllTyped().get(i).transform.get().translate.set(i * 4F - 2F, 0F, 0F);
+
+        form.seed.set(6);
+        form.width.set(3F);
+        CrowdFormSection.addPart(form, new krohski.bbscrowd.forms.CrowdDoorForm(), 10F, 2F);
+        this.start("indoors", 900, look(-8, -57.4, Town.getHall(-8D) + 0.5D, 0, -59, z), look(-6.5, -57.4, Town.getHall(-6.5D) + 0.5D, 1, -59, z));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, z);
+
+        key(replay, form.police, 0, 0F);
+        key(replay, form.police, 99, 0F);
+        key(replay, form.police, 100, 1F);
+    }
+
+    /** People who look the way somebody else has made them. */
+    private void createOwn()
+    {
+        CrowdForm form = walkers(16, 3F, new float[] {-20F, -1F, 20F, -1F});
+
+        for (String model : new String[] {"player/steve", "player/alex_bends_3d"})
+        {
+            CrowdVariant variant = form.variants.addVariant();
+            mchorse.bbs_mod.forms.forms.ModelForm look = new mchorse.bbs_mod.forms.forms.ModelForm();
+
+            look.model.set(model);
+            variant.setForm(look);
+        }
+
+        form.items.set(1F);
+        this.start("own", 400, look(-3, -57.8, 3.5, 0, -59, -1), look(-1, -57.8, 3.5, 2, -59, -1));
+        this.add(form);
+    }
+
     /** The panels of traffic and fights. */
     private void features(String language)
     {
@@ -1207,6 +1302,9 @@ public class Demo extends Script
         this.scene(only, "fear", () -> this.createFear("fear", false), 60, 300);
         this.scene(only, "fear_all", () -> this.createFear("fear_all", true), 60, 300);
         this.scene(only, "doors", this::createDoors, 60, 340);
+        this.scene(only, "indoors", this::createIndoors, 80, 480);
+
+        if (only.contains("own")) this.scene(only, "own", this::createOwn, 80, 180);
         this.scene(only, "shops", this::createShops, 100, 300);
         this.sky("weather rain", "time set 4000");
         this.scene(only, "rain", this::createRain, 120, 270);
@@ -1220,6 +1318,14 @@ public class Demo extends Script
         this.scene(only, "crossroads", this::createCrossroads, 100, 400);
 
         if (Boolean.getBoolean("bbscrowd.stills")) return;
+
+        if (only.isEmpty() || only.contains("news"))
+        {
+            this.news("vi_vn");
+            this.news("en_us");
+        }
+
+        if (!only.isEmpty() && !only.contains("panels")) return;
 
         this.features("vi_vn");
 
