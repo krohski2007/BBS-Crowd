@@ -108,7 +108,7 @@ public class CrowdAct implements Act<CrowdInput>
         {
             CrowdAgent agent = agents.get(i);
 
-            this.logs.get(i).put(tick, agent.mode, agent.stride, -1);
+            this.logs.get(i).put(tick, agent.mode, agent.stride, agent.mode == CrowdMode.SURRENDER ? Fear.getTake(agent) : -1);
         }
     }
 

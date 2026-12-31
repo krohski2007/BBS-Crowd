@@ -104,6 +104,14 @@ public class CrowdInput extends StageInput
     /** How many are still around at night, from 0 to 1 */
     public double nightShare = 0.4D;
 
+    /** People come through doors and from around the corner instead of out of thin air; films from before 0.5 don't have that */
+    public boolean modern;
+    /** How many of them are there at all, from 0 to 1 */
+    public double density = 1D;
+    public final List<Door> doors = new ArrayList<>();
+    /** What those do who are afraid, see {@link Fear} */
+    public int surrender;
+
     /** The crowd's own position, and how far around it NPCs are when no area says otherwise */
     public double x;
     public double y;
