@@ -188,6 +188,8 @@ public class FightEffects
     /** All at once, after everything solid. */
     public void draw()
     {
+        Batch.flush();
+
         if (this.shapes.isEmpty()) return;
 
         BufferBuilder builder = CrowdGuides.begin();

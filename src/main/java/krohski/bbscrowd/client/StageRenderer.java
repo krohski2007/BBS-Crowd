@@ -424,7 +424,18 @@ public abstract class StageRenderer <F extends Form & StageForm, I extends Stage
         if (context.isPicking()) CrowdGuides.beginPicking();
         else this.npcContext.camera(context.camera);
 
-        this.renderAct(this.createFrame(context, film, tick, between, x, y, z), act);
+        boolean together = film && !context.isPicking() && !context.ui;
+
+        if (together) Batch.begin();
+
+        try
+        {
+            this.renderAct(this.createFrame(context, film, tick, between, x, y, z), act);
+        }
+        finally
+        {
+            if (together) Batch.end();
+        }
 
         if (context.isPicking())
         {

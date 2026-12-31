@@ -43,6 +43,8 @@ public class Joints
     /** Everyone has been drawn: get along with what there is time for. */
     public void finish(StageFrame frame)
     {
+        Batch.flush();
+
         if (frame.shadowPass || frame.picking) return;
 
         if (this.count > LIMIT) this.reach = Math.max(2F, this.reach * 0.9F);
@@ -59,6 +61,8 @@ public class Joints
 
             return;
         }
+
+        Batch.setDistance(frame);
 
         boolean welded = !frame.shadowPass && frame.getDistance() < this.reach;
 
