@@ -1,5 +1,6 @@
 package krohski.bbscrowd.forms;
 
+import krohski.bbscrowd.sim.Fear;
 import krohski.bbscrowd.sim.FightInput;
 import krohski.bbscrowd.sim.FightSimulation;
 import krohski.bbscrowd.sim.Weapon;
@@ -50,8 +51,16 @@ public class FightForm extends Form implements StageForm
     /* Animatable, together with the counts and the retreats */
     public final ValueBoolean fighting = new ValueBoolean("fight_start", true);
     public final ValueFloat pace = new ValueFloat("fight_pace", 0.5F, 0F, 1F);
+    /** How likely it is that the police comes to end a brawl */
+    public final ValueFloat police = new ValueFloat("fight_police", 0F, 0F, 1F);
+    /** Whether everyone gives up when they are afraid, or when the police is there */
+    public final ValueInt surrender = new ValueInt("fight_surrender", Fear.RANDOM, 0, 1);
 
     /* Settings */
+    /** 0 for those from before 0.5, which stay the way they are */
+    public final ValueInt version = new ValueInt("version", 0, 0, 1);
+    /** Whether a brawl falls apart into pairs */
+    public final ValueBoolean spread = new ValueBoolean("fight_spread", false);
     public final ValueString preset = new ValueString("preset", "");
     public final ValueInt style = new ValueInt("fight_style", FightInput.BATTLE, 0, 2);
     public final ValueInt outcome = new ValueInt("fight_outcome", FightInput.OPEN, 0, 3);
@@ -92,6 +101,8 @@ public class FightForm extends Form implements StageForm
         }
 
         this.add(this.pace);
+        this.add(this.police);
+        this.add(this.surrender);
 
         for (Side side : this.sides)
         {
@@ -101,7 +112,7 @@ public class FightForm extends Form implements StageForm
         }
 
         for (BaseValue value : List.of(
-            this.star, this.against, this.preset, this.style, this.outcome, this.seed, this.mingle, this.variants, this.width, this.walkSpeed, this.runSpeed,
+            this.version, this.spread, this.star, this.against, this.preset, this.style, this.outcome, this.seed, this.mingle, this.variants, this.width, this.walkSpeed, this.runSpeed,
             this.bodyTime, this.warmup, this.covers, this.weapons, this.effects,
             this.fadeStyle, this.fadeTime, this.ground, this.sizeVariation, this.shadows, this.renderDistance, this.takenOut, this.extras
         ))
@@ -170,6 +181,6 @@ public class FightForm extends Form implements StageForm
     @Override
     protected String getDefaultDisplayName()
     {
-        return "Fight";
+        return Names.getPreset(this.preset.get(), "Fight");
     }
 }

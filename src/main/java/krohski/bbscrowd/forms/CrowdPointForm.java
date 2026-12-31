@@ -51,6 +51,6 @@ public class CrowdPointForm extends Form
             }
         }
 
-        return "Route " + (this.route.get() + 1) + (number == 0 ? "" : " - " + number);
+        return Names.get("route_name", "Route") + " " + (this.route.get() + 1) + (number == 0 ? "" : " - " + number);
     }
 }

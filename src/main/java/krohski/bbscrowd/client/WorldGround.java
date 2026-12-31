@@ -102,7 +102,7 @@ public class WorldGround implements Ground
     /** The top of what stands in this block: NaN for nothing, infinity where the world isn't loaded. */
     private double getTop(int x, int y, int z)
     {
-        BlockState state = this.world.getBlockState(this.pos.set(x, y, z));
+        BlockState state = Doorways.getReal(this.world, this.pos.set(x, y, z), this.world.getBlockState(this.pos));
 
         if (state.isOf(Blocks.VOID_AIR) && y >= this.world.getBottomY() && y < this.world.getTopY())
         {

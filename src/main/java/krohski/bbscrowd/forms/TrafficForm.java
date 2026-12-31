@@ -114,6 +114,6 @@ public class TrafficForm extends Form implements StageForm
     @Override
     protected String getDefaultDisplayName()
     {
-        return "Traffic";
+        return Names.getPreset(this.preset.get(), "Traffic");
     }
 }

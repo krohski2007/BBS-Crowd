@@ -62,6 +62,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
     private final UISection sky;
     private final UICirculate itemStyle;
     private final UIElement surround;
+    private final UIElement upgrade;
 
     public UICrowdPanel(UIForm editor)
     {
@@ -155,7 +156,14 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.react.fields.add(
             number("react_chance", () -> this.form.reactChance)
         );
+        this.upgrade = new UIButton(CrowdKeys.lang("upgrade"), (b) ->
+        {
+            this.form.version.set(1);
+            this.updateFields();
+        });
+        this.upgrade.tooltip(CrowdKeys.lang("upgrade.tooltip"));
         this.coming.fields.add(
+            number("density", () -> this.form.density),
             number("leave_chance", () -> this.form.leaveChance),
             this.fadeStyle,
             number("fade_time", () -> this.form.fadeTime)
@@ -205,6 +213,12 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         if (behavior != CrowdInput.PARADE) this.options.add(this.items, this.sky, this.react, this.coming);
 
         this.options.add(this.looks);
+
+        /* Only for those from an older version, which stay the way they were until then */
+        this.upgrade.removeFromParent();
+
+        if (this.form.version.get() == 0) this.looks.fields.add(this.upgrade);
+
         this.options.resize();
     }
 

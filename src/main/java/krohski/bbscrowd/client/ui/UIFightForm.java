@@ -1,14 +1,22 @@
 package krohski.bbscrowd.client.ui;
 
+import krohski.bbscrowd.client.CrowdFormSection;
 import krohski.bbscrowd.client.CrowdKeys;
+import krohski.bbscrowd.client.CrowdPresets;
+import krohski.bbscrowd.client.CrowdRoutes;
 import krohski.bbscrowd.client.FightFormRenderer;
+import krohski.bbscrowd.forms.CrowdDoorForm;
+import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.FightForm;
+import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.FightInput;
 import krohski.bbscrowd.sim.Weapon;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -41,6 +49,11 @@ public class UIFightForm extends UIForm<FightForm>
         private final UIElement covers;
         private final UISection looks;
         private final UICirculate against;
+        private final UICirculate surrender;
+        private final UIElement spread;
+        private final UISection police;
+        private final UISection fear;
+        private final UIElement upgrade;
 
         public Panel(UIForm editor)
         {
@@ -97,7 +110,43 @@ public class UIFightForm extends UIForm<FightForm>
                 UICrowdPanel.restore(() -> this.form.takenOut)
             );
 
-            this.options.add(battle, this.looks);
+            this.surrender = UICrowdPanel.circulate("surrender", (v) -> this.form.surrender.set(v), "random", "all");
+            this.spread = UICrowdPanel.toggle("fight_spread", () -> this.form.spread);
+            this.police = this.section(CrowdKeys.lang("section.raid"), "bbscrowd.raid", true);
+            this.fear = this.section(CrowdKeys.lang("section.fear"), "bbscrowd.fight_fear", true);
+            this.upgrade = new UIButton(CrowdKeys.lang("upgrade"), (b) ->
+            {
+                this.form.version.set(1);
+                this.form.spread.set(true);
+                this.updateFields();
+            });
+            this.upgrade.tooltip(CrowdKeys.lang("upgrade.tooltip"));
+
+            UIButton road = new UIButton(CrowdKeys.lang("add.raid_road"), (b) ->
+            {
+                if (this.count(CrowdPointForm.class) == 0) CrowdRoutes.addPoint(this.form, 0, 0F, -26F);
+                else CrowdRoutes.addPoint(this.form, -8F);
+
+                this.editor.editor.refreshFormList();
+            });
+            UIButton door = new UIButton(CrowdKeys.lang("add.door"), (b) ->
+            {
+                CrowdFormSection.addPart(this.form, new CrowdDoorForm(), 5F, 0F);
+                this.editor.editor.refreshFormList();
+            });
+            UIButton area = new UIButton(CrowdKeys.lang("add.fear"), (b) ->
+            {
+                CrowdPresets.addArea(this.form, CrowdArea.FEAR, true, 6F, 0F, 0F);
+                this.editor.editor.refreshFormList();
+            });
+
+            road.tooltip(CrowdKeys.lang("add.raid_road.tooltip"));
+            door.tooltip(CrowdKeys.lang("add.raid_door.tooltip"));
+            area.tooltip(CrowdKeys.lang("area.fear.tooltip"));
+            this.police.fields.add(UICrowdPanel.number("fight_police", () -> this.form.police), road, door);
+            this.fear.fields.add(this.surrender, area);
+
+            this.options.add(battle, this.fear, this.looks);
         }
 
         private UISection createSide(int side, String id)
@@ -130,6 +179,15 @@ public class UIFightForm extends UIForm<FightForm>
             return section;
         }
 
+        private int count(Class<?> type)
+        {
+            int count = 0;
+
+            for (BodyPart part : this.form.parts.getAllTyped()) if (type.isInstance(part.getForm())) count += 1;
+
+            return count;
+        }
+
         /** The buttons are as colourful as the sides. */
         private void updateColors()
         {
@@ -144,6 +202,19 @@ public class UIFightForm extends UIForm<FightForm>
             this.covers.removeFromParent();
 
             if (this.form.style.get() == FightInput.SHOOTOUT) this.options.addAfter(this.outcome, this.covers);
+
+            boolean brawl = this.form.style.get() == FightInput.BRAWL;
+
+            this.spread.removeFromParent();
+            this.police.removeFromParent();
+            this.upgrade.removeFromParent();
+
+            if (brawl && this.form.version.get() == 0) this.options.addAfter(this.outcome, this.upgrade);
+            else if (brawl)
+            {
+                this.options.addAfter(this.outcome, this.spread);
+                this.options.addBefore(this.fear, this.police);
+            }
 
             this.options.resize();
         }
@@ -162,6 +233,7 @@ public class UIFightForm extends UIForm<FightForm>
             this.style.setValue(form.style.get());
             this.outcome.setValue(form.outcome.get());
             this.against.setValue(form.against.get());
+            this.surrender.setValue(form.surrender.get());
             this.fadeStyle.setValue(form.fadeStyle.get());
 
             for (int i = 0; i < 2; i++)

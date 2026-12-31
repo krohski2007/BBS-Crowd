@@ -37,6 +37,8 @@ public class RoadEffects
 
     public void draw()
     {
+        Batch.flush();
+
         if (this.wrecks.isEmpty()) return;
 
         BufferBuilder builder = CrowdGuides.begin();

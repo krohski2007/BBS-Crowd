@@ -82,6 +82,7 @@ public class UIChaseForm extends UIForm<ChaseForm>
                 UICrowdPanel.number("chase_cops", () -> this.form.cops),
                 UICrowdPanel.number("chase_cars", () -> this.form.cars),
                 UICrowdPanel.number("chase_gap", () -> this.form.gap),
+                UICrowdPanel.number("chase_scatter", () -> this.form.scatter),
                 UICrowdPanel.toggle("chase_guns", () -> this.form.guns)
             );
             this.looks.fields.add(

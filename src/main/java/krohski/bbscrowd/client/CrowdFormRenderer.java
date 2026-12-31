@@ -35,6 +35,7 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
     private int skins = -1;
     private boolean inStep;
     private int items;
+    private final Doorways doorways = new Doorways();
 
     public CrowdFormRenderer(CrowdForm form)
     {
@@ -66,8 +67,21 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
     }
 
     @Override
+    protected void findDoors(CrowdInput input, CrowdForm form, Matrix4f frame, double x, double y, double z)
+    {
+        List<Doorways.Marker> markers = CrowdInputs.readDoors(form, frame, x, y, z);
+        boolean auto = form.autoDoors.get() && !input.paths.isEmpty();
+
+        if (!input.modern || !form.isOnGround() || markers.isEmpty() && !auto) return;
+
+        input.doors.addAll(this.doorways.get(this.getWorld(), this.getGround(), markers, input.paths, auto ? input.pathWidth / 2D : -1D, input.x, input.z));
+    }
+
+    @Override
     protected void resetBodies()
     {
+        this.doorways.reset();
+
         for (CrowdBody body : this.bodies)
         {
             if (body != null) body.reset();
@@ -160,6 +174,12 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
         Set<String> takenOut = People.parse(this.form.takenOut.get());
 
         if (!frame.picking) this.updateBodies(agents.size());
+
+        if (frame.film && frame.world != null)
+        {
+            Doorways.show(frame.world, crowd.simulation.getDoors(), crowd.simulation::isOpen);
+            Doorways.hide(frame.world, crowd.simulation.getDoors(), crowd.simulation::isOpen);
+        }
 
         for (int i = 0; i < agents.size(); i++)
         {

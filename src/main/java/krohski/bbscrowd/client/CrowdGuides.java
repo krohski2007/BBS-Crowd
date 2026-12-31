@@ -40,6 +40,7 @@ public class CrowdGuides
             case CrowdArea.GATHER -> 0xffdd33;
             case CrowdArea.DANGER -> 0xff3333;
             case CrowdArea.FOCUS -> 0x66ddff;
+            case CrowdArea.FEAR -> 0xb46cff;
             default -> 0x55dd77;
         };
     }

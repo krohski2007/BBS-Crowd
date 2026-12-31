@@ -40,7 +40,10 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     private static final int[] COLORS = {0xe0493d, 0x4c86e8, 0x57b56b, 0xf2c14b, 0x9a6bd6, 0x5c5f68, 0xf2f0ea, 0x2fc4b2};
     private static final int HURT = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(true));
 
-    private final List<List<CrowdBody>> bodies = List.of(new ArrayList<>(), new ArrayList<>());
+    /** Both sides, and the police */
+    private final List<List<CrowdBody>> bodies = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+    private final List<VehicleBody> cars = new ArrayList<>();
+    private final Doorways doorways = new Doorways();
     private final ModelForm[] props = {createProp("crate"), createProp("crates"), createProp("barrel"), createProp("sandbags")};
     private final ModelForm arrow = Weapons.create("weapons", "arrow", "arrow");
     private final StubEntity stub = new StubEntity();
@@ -94,8 +97,20 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     }
 
     @Override
+    protected void findDoors(FightInput input, FightForm form, Matrix4f frame, double x, double y, double z)
+    {
+        List<Doorways.Marker> markers = CrowdInputs.readDoors(form, frame, x, y, z);
+
+        if (markers.isEmpty() || !form.isOnGround()) return;
+
+        input.doors.addAll(this.doorways.get(this.getWorld(), this.getGround(), markers, List.of(), -1D, (input.sides[0].x + input.sides[1].x) / 2D, (input.sides[0].z + input.sides[1].z) / 2D));
+    }
+
+    @Override
     protected void resetBodies()
     {
+        this.doorways.reset();
+
         for (List<CrowdBody> side : this.bodies)
         {
             for (CrowdBody body : side)
@@ -130,9 +145,9 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     {
         List<Person> people = new ArrayList<>();
 
-        for (int s = 0; s < 2; s++)
+        for (int s = 0; s < 3; s++)
         {
-            List<Fighter> side = ((FightSimulation) act).sides.get(s);
+            List<Fighter> side = ((FightSimulation) act).getSide(s);
 
             for (int i = 0; i < side.size(); i++) people.add(new Person(s * SIDE + i, side.get(i)));
         }
@@ -227,9 +242,22 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
             this.renderCovers(frame, fight);
         }
 
-        for (int s = 0; s < 2; s++)
+        if (!fight.getCars().isEmpty())
         {
-            List<Fighter> side = fight.sides.get(s);
+            Glow glow = new Glow(frame);
+            boolean dark = Sky.isDark(frame, true);
+
+            while (this.cars.size() < fight.getCars().size()) this.cars.add(VehicleBody.create(Vehicle.POLICE, 0, FormFader.createSeed(this.form.seed.get(), this.cars.size(), 7)));
+            for (int i = 0; i < fight.getCars().size(); i++) Patrol.render(this, frame, fight.getCars().get(i), this.cars.get(i), glow, smooth, dark, true);
+
+            if (!frame.picking) glow.draw();
+        }
+
+        if (frame.film && frame.world != null) Doorways.show(frame.world, fight.getDoors(), fight::isOpen);
+
+        for (int s = 0; s < 3; s++)
+        {
+            List<Fighter> side = fight.getSide(s);
 
             for (int i = 0; i < side.size(); i++)
             {
@@ -285,7 +313,7 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
 
                 float time = frame.getTime() - fighter.modeStart;
 
-                if ((fighter.mode == CrowdMode.FALL || fighter.mode == CrowdMode.RISE) && !body.hasAnimation(CrowdMode.FALL)) this.lay(stack, fighter, time);
+                if ((fighter.mode == CrowdMode.FALL || fighter.mode == CrowdMode.THROWN || fighter.mode == CrowdMode.RISE) && !body.hasAnimation(CrowdMode.FALL)) this.lay(stack, fighter, time);
 
                 stack.scale(scale, scale, scale);
 
@@ -312,7 +340,7 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     private void lay(MatrixStack stack, Fighter fighter, float time)
     {
         float progress = Math.max(0F, Math.min(1F, time / 12F));
-        float angle = fighter.mode == CrowdMode.FALL ? progress * progress : 1F - progress;
+        float angle = fighter.mode != CrowdMode.RISE ? progress * progress : 1F - progress;
 
         stack.translate(0F, 0.12F * angle, 0F);
         stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F * angle * (fighter.take == 1 ? 1F : -1F)));
@@ -370,9 +398,9 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
             this.clearBodies();
         }
 
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 3; i++)
         {
-            while (this.bodies.get(i).size() < fight.sides.get(i).size()) this.bodies.get(i).add(null);
+            while (this.bodies.get(i).size() < fight.getSide(i).size()) this.bodies.get(i).add(null);
         }
     }
 
@@ -392,6 +420,20 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
 
     private CrowdBody createBody(int side, int index, int generation, Weapon weapon)
     {
+        if (side == 2)
+        {
+            ModelForm officer = new ModelForm();
+
+            officer.model.set(CrowdModels.toLight(CrowdModels.WIDE));
+            officer.texture.set(new Link(BBSCrowd.MOD_ID, "textures/fighters/police_" + (1 + Math.floorMod(index + this.form.seed.get(), 3)) + ".png"));
+
+            CrowdBody body = new CrowdBody(null, officer, index, generation, FormFader.createSeed(this.form.seed.get(), index, 1000), false, weapon);
+
+            body.color = weapon == Weapon.PISTOL ? 0 : -1;
+
+            return body;
+        }
+
         long seed = FormFader.createSeed(this.form.seed.get() * 2 + side, index, generation);
         CrowdVariant variant = CrowdFormRenderer.pickVariant(this.form.variants, seed, side + 1);
         Form form = variant == null ? this.createPerson(side, seed) : CrowdFormRenderer.dress(variant, seed);

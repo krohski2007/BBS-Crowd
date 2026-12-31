@@ -3,6 +3,7 @@ package krohski.bbscrowd.client;
 import krohski.bbscrowd.BBSCrowd;
 import krohski.bbscrowd.client.ui.UIChaseForm;
 import krohski.bbscrowd.client.ui.UICrowdAreaForm;
+import krohski.bbscrowd.client.ui.UICrowdDoorForm;
 import krohski.bbscrowd.client.ui.UICrowdForm;
 import krohski.bbscrowd.client.ui.UICrowdPointForm;
 import krohski.bbscrowd.client.ui.UIFightForm;
@@ -11,10 +12,12 @@ import krohski.bbscrowd.client.ui.UITrafficForm;
 import krohski.bbscrowd.client.ui.UITrafficSpotForm;
 import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
+import krohski.bbscrowd.forms.CrowdDoorForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.FightSideForm;
+import krohski.bbscrowd.forms.Names;
 import krohski.bbscrowd.forms.TrafficForm;
 import krohski.bbscrowd.forms.TrafficSpotForm;
 import mchorse.bbs_mod.api.BBSAddonMod;
@@ -34,6 +37,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 public class BBSCrowdClient implements BBSAddonMod
 {
@@ -41,6 +45,7 @@ public class BBSCrowdClient implements BBSAddonMod
     public void onL10n(RegisterL10nEvent event)
     {
         event.l10n.registerOne((lang) -> new Link(BBSCrowd.MOD_ID, "strings/" + (lang.equals("vi_vn") ? lang : "en_us") + ".json"));
+        Names.lookup = (key) -> CrowdKeys.lang(key).get();
     }
 
     @Subscribe
@@ -49,6 +54,7 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(CrowdForm.class, CrowdFormRenderer::new);
         event.register(CrowdPointForm.class, CrowdPointRenderer::new);
         event.register(CrowdAreaForm.class, CrowdAreaRenderer::new);
+        event.register(CrowdDoorForm.class, CrowdDoorRenderer::new);
         event.register(TrafficForm.class, TrafficFormRenderer::new);
         event.register(FightForm.class, FightFormRenderer::new);
         event.register(FightSideForm.class, FightSideRenderer::new);
@@ -62,6 +68,7 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(CrowdForm.class, UICrowdForm::new);
         event.register(CrowdPointForm.class, UICrowdPointForm::new);
         event.register(CrowdAreaForm.class, UICrowdAreaForm::new);
+        event.register(CrowdDoorForm.class, UICrowdDoorForm::new);
         event.register(TrafficForm.class, UITrafficForm::new);
         event.register(FightForm.class, UIFightForm::new);
         event.register(FightSideForm.class, UIFightSideForm::new);
@@ -92,6 +99,8 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register("crowd_stop_chance", Icons.PAUSE, Colors.CYAN, CrowdKeys.lang("stop_chance"));
         event.register("crowd_animation_speed", Icons.TIME, Colors.MAGENTA, CrowdKeys.lang("animation_speed"));
 
+        event.register("crowd_density", Icons.EXCHANGE, Colors.CYAN, CrowdKeys.lang("density"));
+        event.register("crowd_surrender", Icons.LIKE, Colors.ORANGE, CrowdKeys.lang("surrender"));
         event.register("crowd_surround", Icons.FAVORITE, Colors.PINK, CrowdKeys.lang("surround"));
         event.register("crowd_flee", Icons.EXCLAMATION, Colors.ORANGE, CrowdKeys.lang("flee"));
         event.register("crowd_rain", Icons.DROP, Colors.BLUE, CrowdKeys.lang("rain"));
@@ -114,6 +123,8 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register("fight_count_b", Icons.USER, Colors.ORANGE, CrowdKeys.lang("fight_count_b"));
         event.register("fight_retreat_a", Icons.BACKWARD, Colors.CYAN, CrowdKeys.lang("fight_retreat_a"));
         event.register("fight_retreat_b", Icons.BACKWARD, Colors.ORANGE, CrowdKeys.lang("fight_retreat_b"));
+        event.register("fight_police", Icons.EXCLAMATION, Colors.BLUE, CrowdKeys.lang("fight_police"));
+        event.register("fight_surrender", Icons.LIKE, Colors.ORANGE, CrowdKeys.lang("surrender"));
         event.register("fight_pace", Icons.TIME, Colors.YELLOW, CrowdKeys.lang("fight_pace"));
     }
 
@@ -151,5 +162,6 @@ public class BBSCrowdClient implements BBSAddonMod
     {
         CrowdModels.setup();
         CrowdFilms.setup();
+        ClientTickEvents.END_CLIENT_TICK.register((client) -> Doorways.tick());
     }
 }

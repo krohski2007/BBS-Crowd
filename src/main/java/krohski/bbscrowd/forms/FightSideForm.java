@@ -25,6 +25,6 @@ public class FightSideForm extends Form
     @Override
     protected String getDefaultDisplayName()
     {
-        return "Side " + (this.side.get() == 0 ? "A" : "B");
+        return this.side.get() == 0 ? Names.get("fight_side.a", "Side A") : Names.get("fight_side.b", "Side B");
     }
 }

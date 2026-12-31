@@ -2,6 +2,7 @@ package krohski.bbscrowd;
 
 import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
+import krohski.bbscrowd.forms.CrowdDoorForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.FightForm;
@@ -35,6 +36,7 @@ public class BBSCrowd implements BBSAddonMod
         event.forms.register(new Link(MOD_ID, "crowd"), CrowdForm.class);
         event.forms.register(new Link(MOD_ID, "point"), CrowdPointForm.class);
         event.forms.register(new Link(MOD_ID, "area"), CrowdAreaForm.class);
+        event.forms.register(new Link(MOD_ID, "door"), CrowdDoorForm.class);
         event.forms.register(new Link(MOD_ID, "traffic"), TrafficForm.class);
         event.forms.register(new Link(MOD_ID, "fight"), FightForm.class);
         event.forms.register(new Link(MOD_ID, "side"), FightSideForm.class);

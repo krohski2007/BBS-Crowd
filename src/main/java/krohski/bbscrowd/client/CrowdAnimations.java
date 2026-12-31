@@ -96,6 +96,14 @@ public class CrowdAnimations
             case CHARGE -> get(form, variant, animations, CrowdMode.RUN, style, pick);
             case READY, FALL, HURT, DODGE, RISE, SURRENDER -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
             case CHEER -> get(form, variant, animations, CrowdMode.REACT, style, pick);
+            case ARGUE -> get(form, variant, animations, CrowdMode.TALK, style, pick);
+            case SHOVE, GRAB, THROW -> get(form, variant, animations, CrowdMode.ATTACK, style, pick);
+            case STUMBLE, GRABBED, HELD_HURT -> get(form, variant, animations, CrowdMode.HURT, style, pick);
+            case THROWN -> get(form, variant, animations, CrowdMode.FALL, style, pick);
+            case BACK_OFF, LED, ESCORT -> get(form, variant, animations, CrowdMode.WALK, style, pick);
+            case HOLD, CUFF -> get(form, variant, animations, CrowdMode.READY, style, pick);
+            case HELD, STARTLE, SCARED, GUARD -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
+            case CUFFED -> get(form, variant, animations, CrowdMode.SURRENDER, style, pick);
             case CROUCH, AIM, ATTACK, SHOOT, BLOCK -> get(form, variant, animations, CrowdMode.READY, style, pick);
             case FIRE -> get(form, variant, animations, CrowdMode.AIM, style, pick);
             case WALK -> form.actions.get().getConfig("running");
@@ -128,6 +136,11 @@ public class CrowdAnimations
             case FALL -> new String[] {"death", "die", "dying", "dead", "knockdown", "fall"};
             case RISE -> new String[] {"rise", "get_up", "getup", "stand_up"};
             case SURRENDER -> new String[] {"surrender", "hands_up", "handsup"};
+            case ARGUE -> new String[] {"argue", "angry", "shout"};
+            case STUMBLE -> new String[] {"stumble", "stagger", "knockback"};
+            case SCARED -> new String[] {"scared", "afraid", "fear"};
+            case GUARD -> new String[] {"guard"};
+            case SHOVE, GRAB, GRABBED, THROW, THROWN, HOLD, HELD, HELD_HURT, STARTLE, BACK_OFF, CUFF, CUFFED, LED, ESCORT -> new String[] {mode.id};
             case IDLE -> new String[] {"idle", "stand", "standing"};
             case WALK -> new String[] {"walk", "walking", "running"};
             case RUN -> new String[] {"run", "sprint", "sprinting"};

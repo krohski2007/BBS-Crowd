@@ -1,5 +1,6 @@
 package krohski.bbscrowd.client;
 
+import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.StageForm;
 import krohski.bbscrowd.sim.Act;
 import krohski.bbscrowd.sim.Ground;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
@@ -174,7 +176,17 @@ public abstract class StageRenderer <F extends Form & StageForm, I extends Stage
             .rotateY(MathUtils.toRad(-yaw))
             .mul(FormUtilsClient.getRenderer(form).createTransform().createMatrix());
 
-        I input = this.readForm(form, frame, x, y, z);
+        I input;
+
+        try
+        {
+            CrowdInputs.whereabouts = (id) -> this.getWhereabouts(id, tick);
+            input = this.readForm(form, frame, x, y, z);
+        }
+        finally
+        {
+            CrowdInputs.whereabouts = (id) -> null;
+        }
 
         if (form.isUnderSky())
         {
@@ -183,8 +195,47 @@ public abstract class StageRenderer <F extends Form & StageForm, I extends Stage
         }
 
         this.complete(input, form, tick);
+        this.findDoors(input, form, frame, x, y, z);
 
         return input;
+    }
+
+    /** Doors are a matter of the world, and not only of the form. */
+    protected void findDoors(I input, F form, Matrix4f frame, double x, double y, double z)
+    {}
+
+    /** Where a replay is at given tick, and where it faces, in degrees. */
+    private double[] getWhereabouts(String id, double tick)
+    {
+        Replay other = this.controller == null ? null : this.controller.film.replays.getById(id);
+
+        if (other == null || !other.enabled.get()) return null;
+
+        return new double[] {other.keyframes.x.interpolate((float) tick), other.keyframes.y.interpolate((float) tick), other.keyframes.z.interpolate((float) tick), other.keyframes.bodyYaw.interpolate((float) tick)};
+    }
+
+    protected World getWorld()
+    {
+        return this.actor == null ? null : this.actor.getWorld();
+    }
+
+    /** The areas that go with somebody are drawn around them, wherever they are. */
+    private void renderFollowers(MatrixStack stack, double tick, double x, double y, double z)
+    {
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            if (!(part.getForm() instanceof CrowdAreaForm area) || area.follow.get().isEmpty()) continue;
+
+            double[] replay = this.getWhereabouts(area.follow.get(), tick);
+
+            if (replay == null || !(FormUtilsClient.getRenderer(area) instanceof CrowdAreaRenderer renderer)) continue;
+
+            stack.push();
+            stack.translate(replay[0] - x, replay[1] - y, replay[2] - z);
+            MatrixStackUtils.multiply(stack, CrowdInputs.follow(replay, part));
+            renderer.renderMarker(stack);
+            stack.pop();
+        }
     }
 
     /** What it has to know about the rest of the film: where the ones are that it's all about. */
@@ -222,7 +273,7 @@ public abstract class StageRenderer <F extends Form & StageForm, I extends Stage
         return new Timeline.Member(this::readFilm, this.getGround());
     }
 
-    private Ground getGround()
+    protected Ground getGround()
     {
         if (this.flat == this.form.isOnGround())
         {
@@ -325,6 +376,7 @@ public abstract class StageRenderer <F extends Form & StageForm, I extends Stage
         if (this.areGuidesVisible(context) && !context.isPicking())
         {
             this.renderGuides(context.stack, this.readFilm(tick), x, y, z);
+            this.renderFollowers(context.stack, tick + transition, x, y, z);
         }
 
         context.stack.pop();
@@ -372,7 +424,18 @@ public abstract class StageRenderer <F extends Form & StageForm, I extends Stage
         if (context.isPicking()) CrowdGuides.beginPicking();
         else this.npcContext.camera(context.camera);
 
-        this.renderAct(this.createFrame(context, film, tick, between, x, y, z), act);
+        boolean together = film && !context.isPicking() && !context.ui;
+
+        if (together) Batch.begin();
+
+        try
+        {
+            this.renderAct(this.createFrame(context, film, tick, between, x, y, z), act);
+        }
+        finally
+        {
+            if (together) Batch.end();
+        }
 
         if (context.isPicking())
         {

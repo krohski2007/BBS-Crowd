@@ -53,9 +53,9 @@ public class TrafficSpotForm extends Form
     {
         return switch (this.type.get())
         {
-            case TrafficInput.STOP -> "Stop";
-            case TrafficInput.CRASH -> "Accident";
-            default -> "Crosswalk";
+            case TrafficInput.STOP -> Names.get("spot.stop", "Stop");
+            case TrafficInput.CRASH -> Names.get("spot.crash", "Accident");
+            default -> Names.get("spot.crosswalk", "Crosswalk");
         };
     }
 }
