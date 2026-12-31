@@ -271,6 +271,10 @@ Each side has a flag. Drag the two flags to where the sides start, and the fight
 
 **Spread out** (brawls only): they split up into pairs, or two against one, and people get thrown out and run back in. Turn it off for one big heap. The moves are mixed all by themselves, so there is nothing to set.
 
+<img src="media/raid.webp" alt="The police ends a brawl">
+
+<img align="right" src="media/police-en.webp" width="300" alt="The sections The police, and Fear and surrender">
+
 **The police:** raise *How likely* 🔑. 0 is never, 1 is always, and in between it depends on the *Seed*. A keyframe that goes up to 1 brings them right then. Some give up, some run, some resist. They get handcuffed, and a few are led to the cars.
 
 - *Add a road for the police*: the cars drive along these points and park around the fight. Without one they look for an open way themselves
@@ -300,6 +304,8 @@ The **Chase** category has a *Chase* on foot and a *Pursuit* by car. There are t
 | *Parks all over the place* | How the cars stop once they caught someone. 0 is in line, 1 is any way they came to a halt: all around in the open, across the lanes in a street, and one behind the other in an alley |
 | *At the end* | They get away and start over, or they are caught at the last point |
 | *Minds the others* | People jump aside and watch, other traffic pulls over. The others need it turned on as well |
+
+<img src="media/roundup.webp" alt="Police cars parked all over the place">
 
 ## 9. The main character, rain and night
 

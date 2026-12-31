@@ -271,6 +271,10 @@ Mỗi phe có một lá cờ. Kéo hai lá cờ tới chỗ xuất phát là tr�
 
 **Tản ra** (chỉ có ở ẩu đả): bật thì họ chia thành từng cặp, có chỗ hai người đánh một, có người bị quăng ra rồi chạy vào lại. Tắt thì cả đám dồn một chỗ. Các đòn tự trộn với nhau nên không phải chỉnh gì.
 
+<img src="media/raid.webp" alt="Công an tới dẹp ẩu đả">
+
+<img align="right" src="media/police-vi.webp" width="300" alt="Mục Công an, Sợ và đầu hàng">
+
 **Công an tới:** kéo *Khả năng công an tới* 🔑 lên. 0 là không bao giờ, 1 là chắc chắn, ở giữa thì tùy *Seed*. Đặt keyframe kéo lên 1 là họ tới đúng lúc đó. Có người giơ tay, có người bỏ chạy, có người chống lại. Bị còng rồi thì vài người bị dẫn ra xe.
 
 - *Thêm đường xe công an*: xe chạy theo các điểm này rồi đậu quanh chỗ đánh nhau. Không vẽ thì xe tự tìm một hướng thoáng
@@ -300,6 +304,8 @@ Mục **Rượt đuổi** có hai mẫu: *Rượt bộ* và *Rượt xe*. Có ha
 | *Đậu lộn xộn* | Lúc bắt được thì xe đậu ra sao. 0 là thẳng hàng, 1 là mỗi xe một kiểu. Ngoài trống thì tỏa quanh, trong phố thì đậu chéo, trong hẻm thì nối đuôi nhau |
 | *Hết đường* | Chạy thoát rồi chạy lại từ đầu, hoặc bị bắt ở điểm cuối |
 | *Để ý người khác* | Người đi đường dạt ra và nhìn theo, xe khác tấp vào lề. Bên kia cũng phải bật |
+
+<img src="media/roundup.webp" alt="Xe cảnh sát đậu mỗi chiếc một kiểu">
 
 ## 9. Nhân vật chính, mưa và ban đêm
 
