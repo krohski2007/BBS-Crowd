@@ -32,6 +32,9 @@ public class ChaseInput extends StageInput
     public double carLength = 4.25D;
     public double carWidth = 1.95D;
 
+    /** How the cars stand when it's over: from 0, which is in line, to 1, which is all over the place */
+    public double scatter;
+
     public int fadeTicks = 20;
     public boolean mingle;
 
