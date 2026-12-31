@@ -20,7 +20,17 @@ public class TrafficForm extends Form implements StageForm
     public final ValueFloat speed = new ValueFloat("traffic_speed", 8F, 0F, 60F);
     public final ValueBoolean stop = new ValueBoolean("traffic_stop", false);
 
+    public final ValueBoolean rain = new ValueBoolean("traffic_rain", false);
+    public final ValueBoolean night = new ValueBoolean("traffic_night", false);
+
     /* Settings */
+    public final ValueString star = new ValueString("star", "");
+    /** Off in films from before there was weather */
+    public final ValueBoolean autoSky = new ValueBoolean("auto_sky", false);
+    public final ValueFloat nightShare = new ValueFloat("night_share", 0.5F, 0F, 1F);
+    public final ValueBoolean lights = new ValueBoolean("road_lights", false);
+    /** In seconds */
+    public final ValueFloat greenTime = new ValueFloat("green_time", 8F, 2F, 120F);
     public final ValueString preset = new ValueString("preset", "");
     public final ValueInt seed = new ValueInt("seed", 0);
     public final ValueBoolean mingle = new ValueBoolean("traffic_mingle", false);
@@ -34,6 +44,7 @@ public class TrafficForm extends Form implements StageForm
     public final ValueInt trucks = new ValueInt("mix_truck", 1, 0, 20);
     public final ValueInt buses = new ValueInt("mix_bus", 1, 0, 20);
     public final ValueInt bikes = new ValueInt("mix_bike", 3, 0, 20);
+    public final ValueInt police = new ValueInt("mix_police", 0, 0, 20);
 
     public final ValueInt lanes = new ValueInt("lanes", 1, 1, 4);
     public final ValueFloat laneWidth = new ValueFloat("lane_width", 3F, 1F, 20F);
@@ -55,10 +66,12 @@ public class TrafficForm extends Form implements StageForm
         this.add(this.count);
         this.add(this.speed);
         this.add(this.stop);
+        this.add(this.rain);
+        this.add(this.night);
 
         for (BaseValue value : List.of(
-            this.preset, this.seed, this.mingle, this.variants,
-            this.cars, this.taxis, this.vans, this.trucks, this.buses, this.bikes,
+            this.preset, this.seed, this.mingle, this.variants, this.star, this.autoSky, this.nightShare, this.lights, this.greenTime,
+            this.cars, this.taxis, this.vans, this.trucks, this.buses, this.bikes, this.police,
             this.lanes, this.laneWidth, this.oneWay, this.keepLeft, this.loop, this.curved, this.gap, this.speedVariation,
             this.fadeStyle, this.fadeTime, this.ground, this.shadows, this.renderDistance
         ))
@@ -78,6 +91,18 @@ public class TrafficForm extends Form implements StageForm
     public boolean isOnGround()
     {
         return this.ground.get();
+    }
+
+    @Override
+    public ValueString getStar()
+    {
+        return this.star;
+    }
+
+    @Override
+    public boolean isUnderSky()
+    {
+        return this.autoSky.get();
     }
 
     @Override

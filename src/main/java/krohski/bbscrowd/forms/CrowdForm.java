@@ -39,7 +39,24 @@ public class CrowdForm extends Form implements StageForm
     public final ValueFloat stopChance = new ValueFloat("crowd_stop_chance", 0.3F, 0F, 1F);
     public final ValueFloat animationSpeed = new ValueFloat("crowd_animation_speed", 1F, 0F, 10F);
 
+    /** Everyone comes to the star, or runs away from it */
+    public final ValueBoolean surround = new ValueBoolean("crowd_surround", false);
+    public final ValueBoolean flee = new ValueBoolean("crowd_flee", false);
+    public final ValueBoolean rain = new ValueBoolean("crowd_rain", false);
+    public final ValueBoolean night = new ValueBoolean("crowd_night", false);
+
     /* Settings */
+    public final ValueString star = new ValueString("star", "");
+    public final ValueBoolean starLook = new ValueBoolean("star_look", true);
+    public final ValueFloat starRange = new ValueFloat("star_range", 12F, 1F, 200F);
+    /** Off in films from before there was weather */
+    public final ValueBoolean autoSky = new ValueBoolean("auto_sky", false);
+    public final ValueFloat umbrellas = new ValueFloat("umbrellas", 0.55F, 0F, 1F);
+    public final ValueFloat nightShare = new ValueFloat("night_share", 0.4F, 0F, 1F);
+    public final ValueBoolean windows = new ValueBoolean("lit_windows", false);
+    /** How many carry something, and what */
+    public final ValueFloat items = new ValueFloat("items", 0F, 0F, 1F);
+    public final ValueInt itemStyle = new ValueInt("item_style", 0, 0, 1);
     public final CrowdVariants variants = new CrowdVariants("variants");
     public final ValueInt behavior = new ValueInt("behavior", CrowdInput.WALK, 0, 5);
     /** The picture it has in lists */
@@ -85,6 +102,7 @@ public class CrowdForm extends Form implements StageForm
     public final ValueFloat renderDistance = new ValueFloat("render_distance", 96F, 1F, 1000F);
     /** Those who have a replay of their own by now. They are still there for everyone else, but they aren't drawn */
     public final ValueString takenOut = new ValueString("taken_out", "");
+    public final ValueString extras = new ValueString("taken_out_replays", "");
 
     public CrowdForm()
     {
@@ -101,6 +119,20 @@ public class CrowdForm extends Form implements StageForm
         this.add(this.stopChance);
         this.add(this.animationSpeed);
 
+        this.add(this.surround);
+        this.add(this.flee);
+        this.add(this.rain);
+        this.add(this.night);
+
+        this.addSetting(this.star);
+        this.addSetting(this.starLook);
+        this.addSetting(this.starRange);
+        this.addSetting(this.autoSky);
+        this.addSetting(this.umbrellas);
+        this.addSetting(this.nightShare);
+        this.addSetting(this.windows);
+        this.addSetting(this.items);
+        this.addSetting(this.itemStyle);
         this.addSetting(this.variants);
         this.addSetting(this.behavior);
         this.addSetting(this.seed);
@@ -135,6 +167,7 @@ public class CrowdForm extends Form implements StageForm
         this.addSetting(this.shadows);
         this.addSetting(this.renderDistance);
         this.addSetting(this.takenOut);
+        this.addSetting(this.extras);
     }
 
     private void addSetting(mchorse.bbs_mod.settings.values.base.BaseValue value)
@@ -166,6 +199,24 @@ public class CrowdForm extends Form implements StageForm
     public boolean isOnGround()
     {
         return this.ground.get();
+    }
+
+    @Override
+    public ValueString getStar()
+    {
+        return this.star;
+    }
+
+    @Override
+    public String getExtras()
+    {
+        return this.extras.get();
+    }
+
+    @Override
+    public boolean isUnderSky()
+    {
+        return this.autoSky.get();
     }
 
     @Override

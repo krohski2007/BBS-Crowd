@@ -55,6 +55,9 @@ public class FightForm extends Form implements StageForm
     public final ValueString preset = new ValueString("preset", "");
     public final ValueInt style = new ValueInt("fight_style", FightInput.BATTLE, 0, 2);
     public final ValueInt outcome = new ValueInt("fight_outcome", FightInput.OPEN, 0, 3);
+    public final ValueString star = new ValueString("star", "");
+    /** Which side goes for the star: 0 for neither */
+    public final ValueInt against = new ValueInt("fight_against", 0, 0, 2);
     public final ValueInt seed = new ValueInt("seed", 0);
     public final ValueBoolean mingle = new ValueBoolean("fight_mingle", false);
     public final CrowdVariants variants = new CrowdVariants("variants");
@@ -76,6 +79,7 @@ public class FightForm extends Form implements StageForm
     public final ValueFloat renderDistance = new ValueFloat("render_distance", 128F, 1F, 1000F);
     /** Those who have a replay of their own by now. They are still there for everyone else, but they aren't drawn */
     public final ValueString takenOut = new ValueString("taken_out", "");
+    public final ValueString extras = new ValueString("taken_out_replays", "");
 
     public FightForm()
     {
@@ -97,9 +101,9 @@ public class FightForm extends Form implements StageForm
         }
 
         for (BaseValue value : List.of(
-            this.preset, this.style, this.outcome, this.seed, this.mingle, this.variants, this.width, this.walkSpeed, this.runSpeed,
+            this.star, this.against, this.preset, this.style, this.outcome, this.seed, this.mingle, this.variants, this.width, this.walkSpeed, this.runSpeed,
             this.bodyTime, this.warmup, this.covers, this.weapons, this.effects,
-            this.fadeStyle, this.fadeTime, this.ground, this.sizeVariation, this.shadows, this.renderDistance, this.takenOut
+            this.fadeStyle, this.fadeTime, this.ground, this.sizeVariation, this.shadows, this.renderDistance, this.takenOut, this.extras
         ))
         {
             this.addSetting(value);
@@ -137,6 +141,24 @@ public class FightForm extends Form implements StageForm
     public boolean isOnGround()
     {
         return this.ground.get();
+    }
+
+    @Override
+    public ValueString getStar()
+    {
+        return this.star;
+    }
+
+    @Override
+    public String getExtras()
+    {
+        return this.extras.get();
+    }
+
+    @Override
+    public boolean isUnderSky()
+    {
+        return false;
     }
 
     @Override

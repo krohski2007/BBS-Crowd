@@ -1,11 +1,13 @@
 package krohski.bbscrowd;
 
+import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.FightSideForm;
 import krohski.bbscrowd.forms.TrafficForm;
+import krohski.bbscrowd.forms.TrafficSpotForm;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.BBSApi;
 import mchorse.bbs_mod.api.Subscribe;
@@ -36,5 +38,7 @@ public class BBSCrowd implements BBSAddonMod
         event.forms.register(new Link(MOD_ID, "traffic"), TrafficForm.class);
         event.forms.register(new Link(MOD_ID, "fight"), FightForm.class);
         event.forms.register(new Link(MOD_ID, "side"), FightSideForm.class);
+        event.forms.register(new Link(MOD_ID, "spot"), TrafficSpotForm.class);
+        event.forms.register(new Link(MOD_ID, "chase"), ChaseForm.class);
     }
 }
