@@ -1,5 +1,6 @@
 package krohski.bbscrowd.sim;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
@@ -67,16 +68,131 @@ public class BrawlTest
                 }
             }
 
-            StringBuilder places = new StringBuilder("RAID ");
-
-            for (TrafficCar car : fight.raid.cars) places.append(String.format(Locale.ROOT, "1,%.2f,%.2f,%.0f;", car.x, car.z, car.yaw));
-            for (List<Fighter> side : fight.sides) for (Fighter fighter : side) if (fighter.hiddenUntil == 0) places.append(String.format(Locale.ROOT, "%d,%.2f,%.2f,%.0f;", 3 + fighter.arrest * 10, fighter.x, fighter.z, fighter.yaw));
-            for (Fighter officer : fight.raid.officers) if (officer.hiddenUntil == 0) places.append(String.format(Locale.ROOT, "4,%.2f,%.2f,%.0f;", officer.x, officer.z, officer.yaw));
-
-            System.out.println(places);
             System.out.println("raid " + i + ": " + fight.raid.cars.size() + " cars, " + fight.raid.officers.size() + " officers, " + led + " taken away, " + cuffed + " cuffed, " + away + " got away, " + still + " still there");
             SimulationTest.check(led + cuffed > 0, "nobody arrested");
             SimulationTest.check(still <= 1, "some of them are still at it");
+        }
+
+        roads();
+        fear();
+    }
+
+    /** The police cars stop in front of the fight, wherever the road goes. */
+    private static void roads()
+    {
+        double[][][] roads = {
+            {{-46D, 8D}, {-30D, 4D}, {-16D, 0D}, {0D, 0D}, {18D, 0D}, {46D, -9D}},
+            {{-10D, 0D}, {0D, 0D}, {50D, 0D}},
+            {{-40D, 7D}, {40D, 7D}},
+            {{-40D, 25D}, {40D, 25D}},
+            {{0D, 40D}, {0D, 12D}}
+        };
+
+        for (int i = 0; i < roads.length; i++)
+        {
+            List<double[]> points = new ArrayList<>();
+
+            for (double[] point : roads[i]) points.add(new double[] {point[0], 0D, point[1]});
+
+            CrowdPath road = new CrowdPath(points, false, true);
+            int number = i;
+            IntFunction<FightInput> inputs = (t) ->
+            {
+                FightInput input = create(5, 5, number + 4);
+
+                input.police = 1D;
+                input.road = road;
+
+                return input;
+            };
+            FightSimulation fight = new FightSimulation();
+            Timeline timeline = new Timeline(List.of(fight));
+            double closest = 100D;
+            int parked = 0;
+            int hit = 0;
+            int caught = 0;
+
+            for (int tick = 0; tick <= 1300; tick++)
+            {
+                timeline.seek(tick, inputs, Ground.FLAT);
+
+                for (TrafficCar car : fight.raid.cars)
+                {
+                    if (tick <= car.hiddenUntil) continue;
+
+                    closest = Math.min(closest, Math.hypot(car.x, car.z));
+
+                    if (car.speed < 0.02D) continue;
+
+                    double yaw = Math.toRadians(car.yaw);
+
+                    for (List<Fighter> side : fight.sides)
+                    {
+                        for (Fighter fighter : side)
+                        {
+                            double x = fighter.x - car.x;
+                            double z = fighter.z - car.z;
+
+                            if (fighter.hiddenUntil == 0 && Math.abs(-Math.sin(yaw) * x + Math.cos(yaw) * z) < Raid.LENGTH / 2D && Math.abs(Math.cos(yaw) * x + Math.sin(yaw) * z) < Raid.WIDTH / 2D) hit += 1;
+                        }
+                    }
+                }
+            }
+
+            for (TrafficCar car : fight.raid.cars) if (car.speed < 0.02D) parked += 1;
+            for (List<Fighter> side : fight.sides) for (Fighter fighter : side) if (fighter.arrest >= Raid.CUFFED) caught += 1;
+
+            System.out.println(String.format(Locale.ROOT, "road %d: %d cars, %d parked, closest %.1f, %d ticks inside somebody, %d caught", i, fight.raid.cars.size(), parked, closest, hit, caught));
+            SimulationTest.check(!fight.raid.cars.isEmpty() && parked == fight.raid.cars.size(), "police cars that never park");
+            SimulationTest.check(hit < 5 && closest > 3D, "a police car drives through the fight");
+            SimulationTest.check(caught > 2, "the police doesn't get there");
+        }
+    }
+
+    /** Somebody frightening walks into a fight, and away again. */
+    private static void fear()
+    {
+        for (int surrender : new int[] {Fear.RANDOM, Fear.ALL})
+        {
+            for (int style : new int[] {FightInput.BRAWL, FightInput.BATTLE})
+            {
+                TreeMap<String, Integer> afraid = new TreeMap<>();
+                FightSimulation fight = new FightSimulation();
+                Timeline timeline = new Timeline(List.of(fight));
+                double furthest = 0D;
+                int later = 0;
+
+                for (int tick = 0; tick <= 900; tick++)
+                {
+                    timeline.seek(tick, (t) ->
+                    {
+                        FightInput input = create(6, 6, 9);
+
+                        input.style = style;
+                        input.moves = input.spread = style == FightInput.BRAWL;
+                        input.surrender = surrender;
+                        if (t > 200 && t < 420) input.areas.add(new CrowdArea(CrowdArea.FEAR, 0D, 0D, 0D, 9D, 9D, 9D, 0D, 0D, true));
+
+                        return input;
+                    }, Ground.FLAT);
+
+                    for (List<Fighter> side : fight.sides)
+                    {
+                        for (Fighter fighter : side)
+                        {
+                            if (fighter.hiddenUntil != 0) continue;
+
+                            furthest = Math.max(furthest, Math.hypot(fighter.x - fighter.prevX, fighter.z - fighter.prevZ));
+                            if (tick == 380) afraid.merge(fighter.mode.id, 1, Integer::sum);
+                            if (tick == 900 && fighter.fear > Fear.UNAWARE) later += 1;
+                        }
+                    }
+                }
+
+                System.out.println(String.format(Locale.ROOT, "fear in a %s, %s: %s, %d still afraid later, furthest step %.2f", style == FightInput.BRAWL ? "brawl" : "battle", surrender == Fear.ALL ? "all of them" : "everyone differently", afraid, later, furthest));
+                SimulationTest.check(later == 0, "they never get over it");
+                SimulationTest.check(furthest < 0.62D, "somebody jumps out of fear");
+            }
         }
     }
 
@@ -148,7 +264,6 @@ public class BrawlTest
                     double step = Math.hypot(fighter.x - fighter.prevX, fighter.z - fighter.prevZ);
 
                     SimulationTest.check(Double.isFinite(fighter.x) && Double.isFinite(fighter.yaw), "a broken fighter in " + name);
-                    if (step > 0.5D && step > furthest) System.out.println("JUMP " + name + " " + tick + " side " + fighter.side + " " + fighter.index + " " + fighter.mode + " step " + step + " bond " + fighter.bond + " wasdown " + fighter.down + " push " + Math.hypot(fighter.pushX, fighter.pushZ) + " " + fighter.pushFrom + "-" + fighter.pushUntil + " v " + Math.hypot(fighter.velocityX, fighter.velocityZ));
                     furthest = Math.max(furthest, step);
                     modes.merge(fighter.mode.id, 1, Integer::sum);
                     total += 1;

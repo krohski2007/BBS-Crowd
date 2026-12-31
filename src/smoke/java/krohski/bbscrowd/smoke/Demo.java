@@ -745,11 +745,11 @@ public class Demo extends Script
         form.guns.set(true);
         form.seed.set(3);
 
-        if (wide) this.start(name, 500, look(9, -52.5, 76, 5, -59, 62), look(17, -52.5, 74, 9, -59, 62));
-        else this.start(name, 500, look(-8, -54.6, -1.5, 0, -59, 0), look(-6, -54.8, -1.5, 3, -59, 0));
+        if (wide) this.start(name, 500, look(-7, -53, 73, 2, -59, 61), look(14, -53, 73, 4, -59, 61));
+        else this.start(name, 500, look(-9, -54, 3, 0, -59, 0), look(-6, -53.6, 6, 4, -59, 0));
 
         Replay replay = this.add(form, 0D, Town.GROUND, z);
-        int caught = wide ? 115 : 135;
+        int caught = wide ? 45 : 50;
 
         key(replay, form.caught, 0, false);
         key(replay, form.caught, caught, true);
@@ -769,7 +769,7 @@ public class Demo extends Script
         square.version.set(1);
         square.items.set(0.5F);
         square.mingle.set(CrowdInput.MINGLE_TALK);
-        this.start(name, 700, look(-7, -56.2, 1.5, 0, -59.2, 9), look(-3, -56.4, 1, 0, -59.2, 9));
+        this.start(name, 700, look(-1.5, -55.4, 2.6, -0.5, -59.4, 9), look(1.8, -55.4, 2.8, 0.5, -59.4, 9));
 
         Replay replay = this.add(form, 0D, Town.GROUND, 9D);
 
@@ -786,7 +786,7 @@ public class Demo extends Script
         form.seed.set(4);
         form.sides[0].count.set(5);
         form.sides[1].count.set(5);
-        this.start("raid", 900, look(-13, -53, 74, 0, -59, 62), look(-9, -53.5, 74.5, 1, -59, 62));
+        this.start("raid", 900, look(-7, -54.2, 71, -1, -59.4, 62), look(2, -54.2, 72, -1, -59.4, 62));
 
         for (float x : new float[] {-46F, -30F, -16F, 0F, 18F, 32F, 46F}) point(form, x, Math.round(x < -16 ? (-16 - x) / 28F * 8F : x > 18 ? -(x - 18) / 26F * 9F : 0F));
 
@@ -1187,8 +1187,8 @@ public class Demo extends Script
         this.scene(only, "accident", this::createAccident, 170, 370);
         this.scene(only, "chase", this::createChase, 25, 165);
         this.scene(only, "arrest", this::createArrest, 110, 290);
-        this.scene(only, "roundup", () -> this.createRoundup("roundup", true), 85, 285);
-        this.scene(only, "roundup_street", () -> this.createRoundup("roundup_street", false), 100, 280);
+        this.scene(only, "roundup", () -> this.createRoundup("roundup", true), 20, 200);
+        this.scene(only, "roundup_street", () -> this.createRoundup("roundup_street", false), 25, 205);
         this.scene(only, "spread", () -> this.createSpread("spread", true), 40, 340);
         this.scene(only, "heap", () -> this.createSpread("heap", false), 60, 240);
         this.scene(only, "raid", this::createRaid, 110, 510);

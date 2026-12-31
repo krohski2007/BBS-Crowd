@@ -28,7 +28,7 @@ public final class Parking
     private final long seed;
 
     /* Who they're here for */
-    private final double x, y, z;
+    private double x, y, z;
     private final double backX, backZ;
     private final double at;
     /** Nothing on wheels gets closer than this */
@@ -65,6 +65,16 @@ public final class Parking
         this.y = Double.isNaN(floor) ? this.sample[1] : floor;
         this.backX = -this.sample[3];
         this.backZ = -this.sample[4];
+    }
+
+    /** It's about somebody next to the road, and not on it. */
+    public Parking around(double x, double y, double z)
+    {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+
+        return this;
     }
 
     /** A way from where the car is to its place, or null when there is none for it. */

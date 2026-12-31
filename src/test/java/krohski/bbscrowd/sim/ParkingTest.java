@@ -84,7 +84,6 @@ public class ParkingTest
                         if (tick == 410)
                         {
                             before = describe(chase);
-                            System.out.println("PARK " + half + " " + (drives ? 1 : 0) + " " + seed + " " + before);
                         }
                     }
 

@@ -113,7 +113,6 @@ public class DoorTest
                     if (Math.abs(agent.x) < 2.8D && Math.abs(agent.z) < 20D)
                     {
                         bad += 1;
-                        System.out.println("SIGHT " + tick + " agent " + agent.index + " at " + agent.x + ", " + agent.z + " purpose " + agent.purpose + " door " + agent.door + " leaving " + agent.leaving + " stuck " + agent.stuck + " outside " + agent.outside + " dir " + agent.direction + " outro " + agent.outro + " dist " + agent.distance + " friend " + agent.friend);
                     }
                 }
 

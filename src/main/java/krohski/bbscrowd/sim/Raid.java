@@ -150,7 +150,29 @@ final class Raid
 
         if (road != null && road.getLength() > 15D)
         {
-            Parking parking = new Parking(road, road.getLength(), Math.max(4.6D, this.brawl.getRadius() + 2.2D), LENGTH, WIDTH, 0.8D, input.seed + 3L, this.fight.ground);
+            double at = road.getLength();
+            double keep = this.brawl.getRadius() + 2.2D;
+
+            if (input.road != null)
+            {
+                /* The road may go on, or pass by some way off. They come from the end that's further away */
+                at = road.project(this.brawl.x, this.brawl.z);
+
+                if (at < road.getLength() - at)
+                {
+                    road = turn(road);
+                    at = road.project(this.brawl.x, this.brawl.z);
+                }
+
+            }
+
+            road.sample(at, this.sample);
+
+            /* When it's too far from the road, they leave the cars there and walk the rest */
+            boolean near = Math.hypot(this.sample[0] - this.brawl.x, this.sample[2] - this.brawl.z) < keep + 7D;
+            Parking parking = new Parking(road, at, near ? Math.max(4.6D, keep) : 1D, LENGTH, WIDTH, 0.8D, input.seed + 3L, this.fight.ground);
+
+            if (near) parking.around(this.brawl.x, this.brawl.y, this.brawl.z);
 
             for (int i = 0; i < count; i++)
             {
@@ -197,6 +219,22 @@ final class Raid
         }
 
         if (this.cars.isEmpty()) this.walkIn();
+    }
+
+    /** The same road, the other way. */
+    private static CrowdPath turn(CrowdPath road)
+    {
+        List<double[]> points = new ArrayList<>();
+        double[] sample = new double[5];
+        int count = Math.max(1, (int) Math.ceil(road.getLength() / 2D));
+
+        for (int i = count; i >= 0; i--)
+        {
+            road.sample(road.getLength() * i / count, sample);
+            points.add(new double[] {sample[0], sample[1], sample[2]});
+        }
+
+        return new CrowdPath(points, false, false);
     }
 
     /** Through a door, or from as far away as one can see from here. */
