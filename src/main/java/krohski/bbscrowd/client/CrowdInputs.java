@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -336,11 +337,20 @@ public class CrowdInputs
 
         if (!road.isEmpty())
         {
-            /* It always ends where the fight is */
+            /* When it neither passes by nor gets there, it goes on to where the fight is */
             FightInput.Side a = input.sides[0];
             FightInput.Side b = input.sides[1];
+            double[] middle = {(a.x + b.x) / 2D, (a.y + b.y) / 2D, (a.z + b.z) / 2D};
+            CrowdPath path = road.size() < 2 ? null : new CrowdPath(road, false, true);
+            double at = path == null ? 0D : path.project(middle[0], middle[2]);
 
-            road.add(new double[] {(a.x + b.x) / 2D, (a.y + b.y) / 2D, (a.z + b.z) / 2D});
+            if (path == null || at < 1D || at > path.getLength() - 1D)
+            {
+                if (path != null && at < 1D) Collections.reverse(road);
+
+                road.add(middle);
+            }
+
             input.road = new CrowdPath(road, false, true);
         }
 

@@ -116,12 +116,23 @@ public class Demo extends Script
         return new Position((float) x, (float) y, (float) z, (float) (Math.toDegrees(Math.atan2(dx, -dz)) + 360D) % 360F, (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
     }
 
+    private static float nearest(float yaw, float last)
+    {
+        while (yaw - last > 180F) yaw -= 360F;
+        while (yaw - last < -180F) yaw += 360F;
+
+        return yaw;
+    }
+
     private void start(String id, int to, Position... camera)
     {
         PathClip clip = new PathClip();
 
         for (Position position : camera)
         {
+            /* The short way around */
+            if (clip.points.size() > 0) position.angle.yaw = nearest(position.angle.yaw, clip.points.get(clip.points.size() - 1).angle.yaw);
+
             clip.points.add(position);
         }
 
@@ -580,6 +591,7 @@ public class Demo extends Script
         form.star.set("*");
         form.starRange.set(20F);
         form.items.set(0.75F);
+        form.version.set(1);
         form.reactChance.set(0.7F);
         this.start("fans", 500, look(-3, -54, 4.4, -1, -59, 9.2), look(3, -54, 4.6, 3, -59, 10));
 
@@ -745,8 +757,8 @@ public class Demo extends Script
         form.guns.set(true);
         form.seed.set(3);
 
-        if (wide) this.start(name, 500, look(-7, -53, 73, 2, -59, 61), look(14, -53, 73, 4, -59, 61));
-        else this.start(name, 500, look(-9, -54, 3, 0, -59, 0), look(-6, -53.6, 6, 4, -59, 0));
+        if (wide) this.start(name, 500, look(-6, -53, 73, 7, -59, 61), look(2, -53, 74, 12, -59, 61));
+        else this.start(name, 500, look(-5, -54, 3.4, 5, -59, 0), look(-1, -54, 4.4, 9, -59, 0));
 
         Replay replay = this.add(form, 0D, Town.GROUND, z);
         int caught = wide ? 45 : 50;
@@ -786,7 +798,7 @@ public class Demo extends Script
         form.seed.set(4);
         form.sides[0].count.set(5);
         form.sides[1].count.set(5);
-        this.start("raid", 900, look(-7, -54.2, 71, -1, -59.4, 62), look(2, -54.2, 72, -1, -59.4, 62));
+        this.start("raid", 900, look(-6, -54, 71.5, 1, -59.4, 62), look(-2, -54, 72, 2, -59.4, 62));
 
         for (float x : new float[] {-46F, -30F, -16F, 0F, 18F, 32F, 46F}) point(form, x, Math.round(x < -16 ? (-16 - x) / 28F * 8F : x > 18 ? -(x - 18) / 26F * 9F : 0F));
 
