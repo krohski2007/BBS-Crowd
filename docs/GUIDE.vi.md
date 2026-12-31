@@ -20,7 +20,7 @@
 
 <img src="media/film-vi.webp" alt="Đám đông trong film editor">
 
-Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**. Có chín mẫu để bắt đầu:
+Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**. Có mười một mẫu để bắt đầu:
 
 | | | |
 |---|---|---|
@@ -33,6 +33,8 @@ Thêm một replay vào film, bấm *Chọn*, rồi tìm mục **Đám đông**.
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/parade.png" width="56" alt=""> | **Diễu hành** | Từng hàng NPC đi đều bước theo đường |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/escape.png" width="56" alt=""> | **Tháo chạy** | Một con phố sắp có chuyện: đã đặt sẵn một vùng nguy hiểm |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/village.png" width="56" alt=""> | **Dân làng** | Dân làng đủ nghề và vài đứa nhỏ, chọn là dùng được liền |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/evening.png" width="56" alt=""> | **Phố đêm** | Một con phố biết trời tối, trời mưa, và có người cầm đồ trên tay |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/fans.png" width="56" alt=""> | **Người hâm mộ** | Đám đông bu theo một replay |
 
 Các mẫu chỉ khác nhau ở cài đặt, nên sau này đổi qua lại được. Đám đông di chuyển theo replay như mọi form khác.
 
@@ -110,8 +112,24 @@ Chọn riêng một điểm và chỉnh **Dừng ở đây** thì lâu lâu có 
 | 🟧 | **Vòng tròn cấm, ô vuông cấm** (Avoid) | Đi vòng qua |
 | 🟩 | **Phạm vi** (Bounds) | Chỉ ở trong này |
 | 🟥 | **Nguy hiểm** (Danger) | Bỏ chạy khỏi đây khi nó đang bật |
+| 🟪 | **Vùng sợ** (Fear) | Giơ tay, quỳ xuống, lùi lại hoặc bỏ chạy. Ra khỏi vùng một lúc thì hết sợ |
 
 Chọn một vùng để đổi kích thước, hoặc đổi nó thành hình tròn rồi chỉnh *Đường kính*. Riêng điểm chú ý và nguy hiểm có *Tầm ảnh hưởng*, tức là đứng cách bao xa thì vẫn để ý.
+
+**Vùng nào cũng đi theo một replay được:** chọn vùng, bấm *Đi theo* rồi chọn replay. Ví dụ tên cướp đi tới đâu thì người quanh đó giơ tay tới đó. Nút *Đầu hàng* 🔑 ngay dưới chọn *ngẫu nhiên* (mỗi người một kiểu) hay *cả đám* cùng giơ tay.
+
+### Cửa ra vào
+
+<img src="media/doors.webp" alt="Cửa hành lang mở ra, người ta kéo tới">
+
+NPC tự mở cửa bước ra, rồi đi về cũng bằng cửa, và chỉ hiện ra hay biến mất ở sau cánh cửa.
+
+- *Tự tìm cửa dọc đường*: mod tự tìm các cửa ở hai bên đường đi. Mẫu *Hành lang* đã bật sẵn
+- *Thêm cửa*: đặt một điểm cửa trước cửa bất kỳ, hoặc trước chỗ không có cửa như miệng hẻm. Tắt *Tự mở cửa* nếu muốn cửa đứng yên
+
+Cửa gỗ, cửa sắt, cửa đôi và cổng rào đều được. Cửa mở chỉ là hình ảnh, thế giới của bạn không bị đổi block nào. Không có cửa thì họ đi vào từ hai đầu đường.
+
+Muốn hành lang từ vắng thành đông thì đặt keyframe cho *Độ đông* 🔑 ở mục *Đến và đi*: 0 là vắng tanh, 1 là đủ người. Họ kéo tới và bỏ về từng nhóm, không ai hiện ra cùng lúc.
 
 ## 4. Chỉnh cách sinh hoạt
 
@@ -145,7 +163,7 @@ Bên dưới là các mục. Bạn chỉ thấy những mục có tác dụng v�
 | **Diễu hành** | Mấy người một hàng ngang, và các hàng cách nhau bao xa |
 | **Tốc độ** | Đi bộ 🔑 và chạy 🔑 tính bằng block mỗi giây, nhanh chậm khác nhau bao nhiêu, và tốc độ của mọi animation 🔑 |
 | **Bàn tán** | Người đang xem hoặc đang chờ hay quay sang nói nhỏ, vỗ tay, chỉ trỏ, nhún vai cỡ nào 🔑 |
-| **Đến và đi** | Lâu lâu có người đi về và người mới tới 🔑, họ biến mất kiểu gì và trong bao lâu |
+| **Đến và đi** | *Độ đông* 🔑 từ 0 tới 1, lâu lâu có người đi về và người mới tới 🔑, họ biến mất kiểu gì và trong bao lâu |
 | **Khác** | Khoảng cách giữa các NPC, độ lệch chiều cao, khoảng cách hiển thị, bóng và *Bám mặt đất* |
 
 **Biến mất** mặc định là *tan từng điểm ảnh*. *Trong suốt dần* thì mượt hơn nhưng có thể hiện sai khi dùng shader.
@@ -228,7 +246,7 @@ Mục **Đánh nhau** có bốn mẫu:
 | | | |
 |---|---|---|
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/battle.png" width="56" alt=""> | **Chiến trường** | Hai đạo quân có kiếm, khiên, rìu, búa, giáo, và cung thủ đứng sau. Ai hạ được đối thủ thì tìm người tiếp theo |
-| <img src="../src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="56" alt=""> | **Ẩu đả** | Vài người đấm đá tay không, ngã rồi lại đứng dậy |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/brawl.png" width="56" alt=""> | **Ẩu đả** | Cãi nhau, xô đẩy rồi đấm đá, túm cổ áo, quăng ra, ngã rồi lại đứng dậy |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/duel.png" width="56" alt=""> | **Đấu tay đôi** | Một chọi một |
 | <img src="../src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="56" alt=""> | **Đấu súng** | Hai bên chạy tới chỗ núp, ló ra bắn, rồi núp lại |
 
@@ -251,6 +269,15 @@ Mỗi phe có một lá cờ. Kéo hai lá cờ tới chỗ xuất phát là tr�
 
 **Cả đám đánh một người:** ở mục *Nhân vật chính*, chọn một replay rồi chọn phe nhắm vào. Mỗi lúc ba người xông vào, số còn lại vây quanh. Nhân vật đỡ hay té là do keyframe của bạn. Cho phe kia 0 người là thành cả đám đánh một.
 
+**Tản ra** (chỉ có ở ẩu đả): bật thì họ chia thành từng cặp, có chỗ hai người đánh một, có người bị quăng ra rồi chạy vào lại. Tắt thì cả đám dồn một chỗ. Các đòn tự trộn với nhau nên không phải chỉnh gì.
+
+**Công an tới:** kéo *Khả năng công an tới* 🔑 lên. 0 là không bao giờ, 1 là chắc chắn, ở giữa thì tùy *Seed*. Đặt keyframe kéo lên 1 là họ tới đúng lúc đó. Có người giơ tay, có người bỏ chạy, có người chống lại. Bị còng rồi thì vài người bị dẫn ra xe.
+
+- *Thêm đường xe công an*: xe chạy theo các điểm này rồi đậu quanh chỗ đánh nhau. Không vẽ thì xe tự tìm một hướng thoáng
+- Không có đường cho xe, như ở trong nhà, thì họ chạy bộ tới. *Thêm cửa* để họ vào bằng cửa đó
+
+**Vùng sợ** cũng dùng được trong mọi trận đánh: ai ở trong thì buông tay đầu hàng hoặc bỏ chạy.
+
 Đổi *Seed* là ra trận khác. Muốn dùng model của bạn thì thêm ở tab *Model* rồi chọn cho phe nào. Addon tìm animation tên `attack`, `block`, `dodge`, `hurt`, `death`, `ready`, `aim`, `fire`; thiếu animation ngã thì cả người đổ xuống.
 
 <br clear="right">
@@ -270,6 +297,7 @@ Mục **Rượt đuổi** có hai mẫu: *Rượt bộ* và *Rượt xe*. Có ha
 | *Bị bắt* 🔑 | Cảnh sát vây lại, chĩa súng, người trong xe cũng bước ra |
 | *Tốc độ* 🔑, *Cách bao xa* 🔑 | Chạy nhanh hay chậm, và người đuổi bám sát tới đâu |
 | *Cảnh sát chạy bộ*, *Xe cảnh sát* | Có bao nhiêu người, bao nhiêu xe hú còi |
+| *Đậu lộn xộn* | Lúc bắt được thì xe đậu ra sao. 0 là thẳng hàng, 1 là mỗi xe một kiểu. Ngoài trống thì tỏa quanh, trong phố thì đậu chéo, trong hẻm thì nối đuôi nhau |
 | *Hết đường* | Chạy thoát rồi chạy lại từ đầu, hoặc bị bắt ở điểm cuối |
 | *Để ý người khác* | Người đi đường dạt ra và nhìn theo, xe khác tấp vào lề. Bên kia cũng phải bật |
 
@@ -288,7 +316,7 @@ Mục **Rượt đuổi** có hai mẫu: *Rượt bộ* và *Rượt xe*. Có ha
 
 *Theo trời* lấy giờ và thời tiết của thế giới ngay lúc đó cho cả film. Nếu film có curve chỉnh mặt trời hay thời tiết thì mod theo đúng curve ở từng tick. Còn không thì đặt keyframe cho *Mưa* 🔑 và *Ban đêm* 🔑.
 
-Film làm bằng bản cũ không đổi gì: các mục này đều tắt cho tới khi bạn bật.
+Film làm bằng bản cũ không đổi gì: các mục này đều tắt cho tới khi bạn bật. Riêng đám đông và ẩu đả làm từ trước bản 0.5 có thêm nút *Dùng kiểu mới*.
 
 ## 10. Tách một NPC ra riêng
 
@@ -304,7 +332,7 @@ Người đó thành một replay riêng, có sẵn keyframe đường đi, hư�
 | | |
 |---|---|
 | **Game không mở được** | Kiểm tra xem có đúng BBS FS 2.7 cho Minecraft 1.20.1 không, và đừng để BBS CML chung |
-| **Bị lag** | Giảm *Số NPC* hoặc *Khoảng cách hiển thị*. Model đơn giản cũng nhẹ hơn nhiều, nhất là model không dùng *weld* ở khuỷu tay và đầu gối |
+| **Bị lag** | Giảm *Số NPC* hoặc *Khoảng cách hiển thị*. Model chỉ gồm các khối, không dùng *weld* ở khuỷu tay và đầu gối, là nhẹ nhất vì cả đám được vẽ gộp chung |
 | **Thư mục skin trống trơn** | Lần tới mở ra mà thư mục trống thì mod tự vẽ người mới |
 | **NPC đứng trơ hoặc trượt đi mà chân không động** | Model không có animation nào tên quen thuộc. Tự chọn trong tab *Model* |
 | **NPC kẹt vào nhà** | Chúng tự tìm đường vòng trong khoảng 25 block. Nếu vẫn kẹt thì chỗ đó không có lối nào rộng một block, hãy dời đường đi |

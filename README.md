@@ -74,6 +74,22 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/media/raid.webp" alt="The police"></td>
+    <td width="50%"><img src="docs/media/brawl.webp" alt="Brawl"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>The police</b><br>Sirens on, every car parked its own way. Some give up, some run, and some are led away in handcuffs</td>
+    <td align="center"><b>Brawl</b><br>They argue, shove, grab collars, throw each other out and run back in, in pairs all over the place</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/fear.webp" alt="Fear"></td>
+    <td width="50%"><img src="docs/media/doors.webp" alt="Doors"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Fear</b><br>Goes with a replay: wherever it walks, people put their hands up</td>
+    <td align="center"><b>Doors</b><br>People open doors and walk out, and an empty hallway fills up</td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/media/fans.webp" alt="Around the main character"></td>
     <td width="50%"><img src="docs/media/pursuit.webp" alt="Pursuit"></td>
   </tr>
@@ -148,10 +164,10 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
 </table>
 
 - **Everyone looks different.** NPCs wear random skins out of one folder: the ones painted by the addon, your own files, or skins it downloads for you. Whether a skin is wide or slim is found out by itself
-- **Everyone moves differently.** 86 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
+- **Everyone moves differently.** 115 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
 - **Your own models** work too. NPCs wear any BBS form, and you choose its animations
 - **Curved routes** through points you move with the gizmo or with keyframes. Several routes can cross, and NPCs turn off from one into another
-- **Areas** to stay in, to keep out of (boxes or circles of any size), to gather at, to look at, and to run away from
+- **Areas** to stay in, to keep out of (boxes or circles of any size), to gather at, to look at, to run away from, or to be afraid of. Each of them can go with a replay
 - **They know who it's all about.** Pick a replay: crowds step aside, look, come running or run away, cars brake, and one side of a fight can go for it
 - **Things in their hands.** Phones, coffee, handbags, briefcases, baskets and torches. Umbrellas when it rains
 - **Crowds can mind each other.** People of one replay step around those of another, or stop to talk with them. It's off until you turn it on
@@ -186,7 +202,7 @@ The [full guide](docs/GUIDE.md) goes through every setting, with pictures.
 
 ## Good to know
 
-- Every NPC is a whole model, so 100 of them cost nearly as much as 100 replays, even though elbows and knees are only welded for those close by. If it gets slow, lower *NPCs* or *Render distance*
+- A crowd is drawn all at once, which is a lot faster than that many replays, but every NPC is still a whole model. If it gets slow, lower *NPCs* or *Render distance*
 - NPCs follow the ground only in a film. The form editor shows them on a flat floor
 - NPCs find their way around things within about 25 blocks. For anything further, draw the route
 - *Go by the sky* takes the time and the weather of the world as they are right now, for the whole film. For a night or a rain that starts in the middle of it, use the film's curves, or keyframe *Rain* and *Night*

@@ -74,6 +74,22 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/media/raid.webp" alt="Công an tới"></td>
+    <td width="50%"><img src="docs/media/brawl.webp" alt="Ẩu đả"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Công an tới</b><br>Xe hú còi đậu mỗi chiếc một kiểu. Người giơ tay, người bỏ chạy, người bị còng dẫn ra xe</td>
+    <td align="center"><b>Ẩu đả</b><br>Cãi nhau, xô đẩy, túm cổ áo, quăng ra rồi chạy vào lại. Tự tản thành từng cặp</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/fear.webp" alt="Vùng sợ"></td>
+    <td width="50%"><img src="docs/media/doors.webp" alt="Cửa ra vào"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Vùng sợ</b><br>Gắn vào một replay: nhân vật đi tới đâu, người ta giơ tay tới đó</td>
+    <td align="center"><b>Cửa ra vào</b><br>NPC tự mở cửa bước ra, hành lang từ vắng thành đông</td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/media/fans.webp" alt="Bu theo nhân vật chính"></td>
     <td width="50%"><img src="docs/media/pursuit.webp" alt="Rượt đuổi"></td>
   </tr>
@@ -148,10 +164,10 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
 </table>
 
 - **Mỗi người một vẻ.** NPC mặc skin ngẫu nhiên trong một thư mục: skin mod tự vẽ, file của bạn, hoặc skin mod tải về. Mod tự nhận ra skin nào wide, skin nào slim
-- **Mỗi người một dáng.** 86 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng, đánh nhau một kiểu, và quay đầu về phía người đang nói với mình
+- **Mỗi người một dáng.** 115 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng, đánh nhau một kiểu, và quay đầu về phía người đang nói với mình
 - **Model của bạn** cũng dùng được. NPC mặc được mọi form của BBS, và bạn chọn animation cho nó
 - **Đường cong** đi qua các điểm, di chuyển điểm bằng gizmo hoặc keyframe. Nhiều đường cắt nhau thì NPC rẽ từ đường này sang đường kia
-- **Các vùng** để NPC ở trong, không được vào (ô vuông hoặc vòng tròn, cỡ nào cũng được), tụ tập, nhìn vào, hoặc bỏ chạy
+- **Các vùng** để NPC ở trong, không được vào (ô vuông hoặc vòng tròn, cỡ nào cũng được), tụ tập, nhìn vào, bỏ chạy, hoặc sợ hãi giơ tay. Vùng nào cũng đi theo một replay được
 - **Biết nhân vật chính là ai.** Chọn một replay: đám đông né đường, ngoái nhìn, bu theo hoặc bỏ chạy, xe thắng lại, và cả một phe đánh nhau có thể nhắm vào nhân vật đó
 - **Trên tay có đồ.** Điện thoại, cà phê, túi xách, cặp, giỏ, đuốc. Trời mưa thì bung dù
 - **Các đám đông để ý tới nhau.** Người ở replay này né hoặc dừng lại nói chuyện với người ở replay khác. Mặc định là tắt
@@ -186,7 +202,7 @@ Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng 
 
 ## Cần biết
 
-- Mỗi NPC là một model đầy đủ, nên 100 NPC vẫn nặng gần bằng 100 replay, dù khuỷu tay và đầu gối chỉ được nối kín cho người đứng gần. Bị lag thì giảm *Số NPC* hoặc *Khoảng cách hiển thị*
+- Cả đám được vẽ gộp nên nhẹ hơn nhiều so với từng ấy replay, nhưng mỗi NPC vẫn là một model đầy đủ. Bị lag thì giảm *Số NPC* hoặc *Khoảng cách hiển thị*
 - NPC chỉ bám mặt đất khi ở trong film. Bảng chỉnh form luôn hiện sàn phẳng
 - NPC tự tìm đường vòng trong khoảng 25 block. Xa hơn thì hãy vẽ đường
 - *Theo trời* lấy giờ và thời tiết của thế giới ngay lúc đó cho cả film. Muốn trời tối hay đổ mưa giữa film thì dùng curve của film, hoặc keyframe *Mưa* và *Ban đêm*
