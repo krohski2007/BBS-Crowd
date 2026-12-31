@@ -560,6 +560,19 @@ public class Demo extends Script
         this.hero(0, -26, 0, 400, 14, 0);
     }
 
+    /** From the side and close by, to see what is in their hands and where those are. */
+    private void createHands(String name, int style, boolean rain)
+    {
+        CrowdForm form = walkers(46, 2.2F, new float[] {-38F, 0F, 38F, 0F});
+
+        form.items.set(1F);
+        form.itemStyle.set(style);
+        form.talkChance.set(0F);
+        form.rain.set(rain);
+        this.start(name, 300, look(-4, -58.4, 3.9, -4.5, -59, 0), look(0, -58.4, 3.9, -0.5, -59, 0));
+        this.add(form);
+    }
+
     private void createFans()
     {
         CrowdForm form = square(30);
@@ -1040,6 +1053,14 @@ public class Demo extends Script
 
         this.scene(only, "star", this::createStar, 120, 280);
         this.scene(only, "fans", this::createFans, 90, 290);
+
+        if (only.contains("hands"))
+        {
+            this.scene(only, "hands", () -> this.createHands("hands", 0, false), 120, 240);
+            this.scene(only, "hands_old", () -> this.createHands("hands_old", 1, false), 120, 240);
+            this.scene(only, "hands_rain", () -> this.createHands("hands_rain", 0, true), 120, 240);
+        }
+
         this.scene(only, "stop", this::createStop, 100, 330);
         this.scene(only, "accident", this::createAccident, 170, 370);
         this.scene(only, "chase", this::createChase, 25, 165);
