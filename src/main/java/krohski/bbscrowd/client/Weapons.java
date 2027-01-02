@@ -35,12 +35,12 @@ public class Weapons
     {
         if (weapon == Weapon.FISTS) return null;
 
-        boolean own = CrowdModels.isOwn(form.model.get());
+        boolean own = CrowdModels.hasOwnBones(form.model.get());
         String hand = weapon == Weapon.BOW ? own ? "left_arm_item" : getHand(model.getItemsOff()) : own ? "right_arm_item" : getHand(model.getItemsMain());
 
         if (hand == null) return null;
 
-        ModelForm held = create("weapons", weapon.id, weapon.id);
+        ModelForm held = create("weapons", weapon.id, weapon == Weapon.STAFF ? "staff_" + FightForm.COLORS[color] : weapon.id);
         BodyPart part = attach(form, held, hand);
 
         if (!own && (weapon == Weapon.PISTOL || weapon == Weapon.RIFLE))

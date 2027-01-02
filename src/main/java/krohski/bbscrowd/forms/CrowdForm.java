@@ -51,7 +51,13 @@ public class CrowdForm extends Form implements StageForm
     public final ValueBoolean rain = new ValueBoolean("crowd_rain", false);
     public final ValueBoolean night = new ValueBoolean("crowd_night", false);
 
+    /** Everyone at the tables raises their mugs */
+    public final ValueBoolean toast = new ValueBoolean("crowd_toast", false);
+
     /* Settings */
+
+    /** What they wear without looks of their own: 0 is the skin folder, 1 is from long ago */
+    public final ValueInt outfit = new ValueInt("outfit", 0, 0, 1);
     /** 0 for those from before 0.5, which stay the way they are */
     public final ValueInt version = new ValueInt("version", 0, 0, 1);
     /** Uses the doors along the routes, without a marker for each of them */
@@ -136,6 +142,8 @@ public class CrowdForm extends Form implements StageForm
         this.add(this.rain);
         this.add(this.night);
 
+        this.add(this.toast);
+        this.addSetting(this.outfit);
         this.addSetting(this.version);
         this.addSetting(this.autoDoors);
         this.addSetting(this.star);

@@ -27,6 +27,12 @@ public class FightInput extends StageInput
         /** 0 for a bit of everything, otherwise one more than the number of the {@link Weapon} */
         public int weapon = Weapon.MIXED;
         public boolean retreat;
+        /** How many are on horses or know magic, from 0 to 1, and how many monsters there are */
+        public double riders;
+        public double mages;
+        public int bosses;
+        /** Which of the {@link Spell}s they know; 0 for a bit of everything */
+        public int magic;
     }
 
     public int style;
@@ -53,6 +59,8 @@ public class FightInput extends StageInput
     public boolean moves;
     /** Whether a brawl falls apart into pairs, or stays on one heap */
     public boolean spread;
+    /** Whether mugs and stools fly through the air */
+    public boolean things;
     /** What those do who are afraid or arrested, see {@link Fear} */
     public int surrender;
     /** How likely it is that the police comes, from 0 to 1 */

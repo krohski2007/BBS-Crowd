@@ -46,6 +46,12 @@ public class UIFightForm extends UIForm<FightForm>
         private final List<UICirculate> weapons = new ArrayList<>();
         private final List<UICirculate> colors = new ArrayList<>();
         private final List<UICirculate> outfits = new ArrayList<>();
+        private final List<UICirculate> magic = new ArrayList<>();
+        private final List<UICirculate> monsters = new ArrayList<>();
+        /** Riders, wizards and monsters, which only battles have */
+        private final List<UIElement> extras = new ArrayList<>();
+        private final List<UISection> sections = new ArrayList<>();
+        private final UIElement things;
         private final UIElement covers;
         private final UISection looks;
         private final UICirculate against;
@@ -93,6 +99,7 @@ public class UIFightForm extends UIForm<FightForm>
                 UICrowdPanel.number("fight_width", () -> this.form.width),
                 UICrowdPanel.number("body_time", () -> this.form.bodyTime),
                 UICrowdPanel.number("warmup", () -> this.form.warmup),
+                UICrowdPanel.number("fight_ruins", () -> this.form.ruins),
                 UICrowdPanel.toggle("fight_mingle", () -> this.form.mingle),
                 UICrowdPanel.seed(() -> this.form.seed)
             );
@@ -112,6 +119,7 @@ public class UIFightForm extends UIForm<FightForm>
 
             this.surrender = UICrowdPanel.circulate("surrender", (v) -> this.form.surrender.set(v), "random", "all");
             this.spread = UICrowdPanel.toggle("fight_spread", () -> this.form.spread);
+            this.things = UICrowdPanel.toggle("fight_things", () -> this.form.things);
             this.police = this.section(CrowdKeys.lang("section.raid"), "bbscrowd.raid", true);
             this.fear = this.section(CrowdKeys.lang("section.fear"), "bbscrowd.fight_fear", true);
             this.upgrade = new UIButton(CrowdKeys.lang("upgrade"), (b) ->
@@ -152,11 +160,12 @@ public class UIFightForm extends UIForm<FightForm>
         private UISection createSide(int side, String id)
         {
             UISection section = this.section(CrowdKeys.lang("section.side_" + id), "bbscrowd.side_" + id, true);
-            String[] weapons = new String[Weapon.values().length + 1];
+            /* All of them but the last one, which is for those who are big enough */
+            String[] weapons = new String[Weapon.values().length];
 
             weapons[0] = "mixed";
 
-            for (Weapon weapon : Weapon.values()) weapons[weapon.ordinal() + 1] = weapon.id;
+            for (Weapon weapon : Weapon.values()) if (weapon != Weapon.CLUB) weapons[weapon.ordinal() + 1] = weapon.id;
 
             UICirculate color = UICrowdPanel.circulate("side_color", (v) ->
             {
@@ -166,7 +175,9 @@ public class UIFightForm extends UIForm<FightForm>
 
             this.weapons.add(UICrowdPanel.circulate("weapon", (v) -> this.form.sides[side].weapon.set(v), weapons));
             this.colors.add(color);
-            this.outfits.add(UICrowdPanel.circulate("outfit", (v) -> this.form.sides[side].outfit.set(v), "auto", "knight", "gunman", "people"));
+            this.outfits.add(UICrowdPanel.circulate("outfit", (v) -> this.form.sides[side].outfit.set(v), FightForm.OUTFITS));
+            this.magic.add(UICrowdPanel.circulate("magic", (v) -> this.form.sides[side].magic.set(v), FightForm.MAGIC));
+            this.monsters.add(UICrowdPanel.circulate("monster", (v) -> this.form.sides[side].monster.set(v), "ogre", "ogre_grey", "ogre_red", "golem", "golem_sand", "golem_dark"));
 
             section.fields.add(
                 UICrowdPanel.number("fight_count", () -> this.form.sides[side].count),
@@ -175,6 +186,20 @@ public class UIFightForm extends UIForm<FightForm>
                 color,
                 UICrowdPanel.toggle("fight_retreat", () -> this.form.sides[side].retreat)
             );
+
+            /* Closed at first, as most battles do without */
+            UISection extras = this.section(CrowdKeys.lang("section.extras"), "bbscrowd.extras_" + id, false);
+
+            extras.fields.add(
+                UICrowdPanel.number("riders", () -> this.form.sides[side].riders),
+                UICrowdPanel.number("mages", () -> this.form.sides[side].mages),
+                this.magic.get(side),
+                UICrowdPanel.number("bosses", () -> this.form.sides[side].bosses),
+                this.monsters.get(side)
+            );
+
+            this.extras.add(extras);
+            this.sections.add(section);
 
             return section;
         }
@@ -205,6 +230,14 @@ public class UIFightForm extends UIForm<FightForm>
 
             boolean brawl = this.form.style.get() == FightInput.BRAWL;
 
+            for (int i = 0; i < 2; i++)
+            {
+                this.extras.get(i).removeFromParent();
+
+                if (this.form.style.get() == FightInput.BATTLE) this.sections.get(i).fields.add(this.extras.get(i));
+            }
+
+            this.things.removeFromParent();
             this.spread.removeFromParent();
             this.police.removeFromParent();
             this.upgrade.removeFromParent();
@@ -212,6 +245,7 @@ public class UIFightForm extends UIForm<FightForm>
             if (brawl && this.form.version.get() == 0) this.options.addAfter(this.outcome, this.upgrade);
             else if (brawl)
             {
+                this.options.addAfter(this.outcome, this.things);
                 this.options.addAfter(this.outcome, this.spread);
                 this.options.addBefore(this.fear, this.police);
             }
@@ -241,6 +275,8 @@ public class UIFightForm extends UIForm<FightForm>
                 this.weapons.get(i).setValue(form.sides[i].weapon.get());
                 this.colors.get(i).setValue(form.sides[i].color.get());
                 this.outfits.get(i).setValue(form.sides[i].outfit.get());
+                this.magic.get(i).setValue(form.sides[i].magic.get());
+                this.monsters.get(i).setValue(form.sides[i].monster.get());
             }
 
             this.updateColors();

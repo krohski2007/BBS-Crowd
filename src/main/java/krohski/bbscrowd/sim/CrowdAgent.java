@@ -125,6 +125,15 @@ public class CrowdAgent implements Cloneable
     public int fearUntil;
     public double fearX, fearZ;
 
+    /* Shopping, see Place */
+    /** Which place, counted from 1; the slot is where it stands there */
+    public int shop;
+    public int shopAfter;
+    /** When it got there, or 0 */
+    public int shopSince;
+    /** What it has got there: the type of the place, counted from 1, and its goods */
+    public int bought;
+
     /* Talking: 0 is nobody, otherwise the number of the group */
     public int group;
     public double groupX, groupZ;

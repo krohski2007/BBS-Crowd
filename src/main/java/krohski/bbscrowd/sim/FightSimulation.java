@@ -67,6 +67,7 @@ public final class FightSimulation implements Act<FightInput>
     /* Act */
 
     private final Brawl brawl = new Brawl(this);
+    private final Legion legion = new Legion(this);
     final Raid raid = new Raid(this, this.brawl);
 
     private boolean isBrawl()
@@ -132,6 +133,11 @@ public final class FightSimulation implements Act<FightInput>
     public List<Fighter> getSide(int side)
     {
         return side == 2 ? this.raid.officers : this.sides.get(side);
+    }
+
+    public FightInput getInput()
+    {
+        return this.input;
     }
 
     public List<TrafficCar> getCars()
@@ -269,6 +275,8 @@ public final class FightSimulation implements Act<FightInput>
         {
             for (Fighter fighter : side)
             {
+                this.legion.live(fighter);
+
                 if (fighter.hiddenUntil != 0) continue;
 
                 this.wishX = this.wishZ = 0D;
@@ -360,6 +368,8 @@ public final class FightSimulation implements Act<FightInput>
         fighter.officer = -1;
         fighter.velocityX = fighter.velocityZ = 0D;
         fighter.born = this.tick;
+        fighter.tossed = fighter.tossAt = 0;
+        this.legion.enlist(fighter);
     }
 
     private Weapon pickWeapon(Fighter fighter)
@@ -386,11 +396,14 @@ public final class FightSimulation implements Act<FightInput>
 
         int place = 0;
 
-        for (int pass = 0; pass < 2; pass++)
+        for (int pass = 0; pass < 3; pass++)
         {
             for (Fighter fighter : fighters)
             {
-                if ((fighter.weapon == Weapon.BOW) == (pass == 1)) this.places[side][fighter.index] = place++;
+                /* Those with a place of their own don't leave a gap */
+                int own = fighter.mounted || fighter.boss ? 2 : fighter.weapon == Weapon.BOW || fighter.weapon == Weapon.STAFF ? 1 : 0;
+
+                if (own == pass) this.places[side][fighter.index] = place++;
             }
         }
     }
@@ -407,6 +420,10 @@ public final class FightSimulation implements Act<FightInput>
 
     double[] getPlace(Fighter fighter)
     {
+        double[] special = this.legion.getPlace(fighter);
+
+        if (special != null) return special;
+
         FightInput.Side own = this.input.sides[fighter.side];
         List<Fighter> side = this.sides.get(fighter.side);
         double spacing = this.input.style == FightInput.BATTLE ? 1.15D : 1.5D;
@@ -462,7 +479,7 @@ public final class FightSimulation implements Act<FightInput>
         fighter.z = fighter.prevZ = place[1];
         fighter.yaw = fighter.prevYaw = fighter.headYaw = fighter.prevHeadYaw = (float) getYaw(dirX, dirZ);
         fighter.headPitch = fighter.prevHeadPitch = 0F;
-        fighter.mode = fighter.phase == HIDING ? CrowdMode.CROUCH : late ? CrowdMode.CHARGE : CrowdMode.READY;
+        fighter.mode = fighter.mounted ? CrowdMode.RIDE : fighter.phase == HIDING ? CrowdMode.CROUCH : late ? CrowdMode.CHARGE : CrowdMode.READY;
         fighter.stride = (float) (this.input.runSpeed / 20D);
         fighter.modeStart = this.tick;
         fighter.modeTicks = 0;
@@ -542,6 +559,7 @@ public final class FightSimulation implements Act<FightInput>
     /** How many times someone has to be knocked down to stay there. */
     int getLastFall(Fighter fighter)
     {
+        if (fighter.spared) return FOREVER;
         if (this.input.style != FightInput.BRAWL) return 1;
 
         boolean wins = this.input.outcome == FightInput.ENDLESS || this.input.outcome == FightInput.FIRST_WINS + fighter.side;
@@ -696,7 +714,7 @@ public final class FightSimulation implements Act<FightInput>
         }
 
         if (this.isBrawl() && this.raid.decide(fighter)) return;
-        if (fighter.law == 0 && this.isAfraid(fighter)) return;
+        if (fighter.law == 0 && !fighter.boss && !fighter.mounted && this.isAfraid(fighter)) return;
 
         if (this.isBrawl())
         {
@@ -704,6 +722,8 @@ public final class FightSimulation implements Act<FightInput>
 
             return;
         }
+
+        if (this.legion.decide(fighter)) return;
 
         if (this.tick < fighter.until && fighter.phase == LOOKING)
         {
@@ -854,7 +874,7 @@ public final class FightSimulation implements Act<FightInput>
 
             for (Fighter fighter : side)
             {
-                if (left > 0 && fighter.hiddenUntil == 0 && !fighter.down && !fighter.leaving && fighter.weapon != Weapon.BOW) able.add(fighter);
+                if (left > 0 && fighter.hiddenUntil == 0 && !fighter.down && !fighter.leaving && fighter.weapon != Weapon.BOW && fighter.weapon != Weapon.STAFF && !fighter.mounted && !fighter.boss) able.add(fighter);
                 else fighter.hunts = false;
             }
 
@@ -994,7 +1014,7 @@ public final class FightSimulation implements Act<FightInput>
 
     /* Hand to hand */
 
-    private Fighter findFoe(Fighter fighter)
+    Fighter findFoe(Fighter fighter)
     {
         Fighter foe = this.getFoe(fighter);
 
@@ -1010,7 +1030,7 @@ public final class FightSimulation implements Act<FightInput>
             double distance = Math.hypot(other.x - fighter.x, other.z - fighter.z) + Math.abs(other.y - fighter.y) * 2D;
             int crowd = this.attackers[other.side][other.index] - (other == foe ? 1 : 0);
             /* Rather someone who has nobody to fight with yet */
-            double score = distance + crowd * (crowd > 1 ? 3D : 1.2D) - (other == foe ? 1.5D : 0D) - (other.foe == fighter.index ? 1.2D : 0D);
+            double score = distance + crowd * (crowd > 1 ? 3D : 1.2D) - (other == foe ? 1.5D : 0D) - (other.foe == fighter.index ? 1.2D : 0D) + (other.mounted ? 5D : other.boss ? -2D * Math.min(1, crowd) : 0D);
 
             if (score < best)
             {
@@ -1057,11 +1077,29 @@ public final class FightSimulation implements Act<FightInput>
             return;
         }
 
-        double reach = fighter.weapon.reach;
+        if (fighter.weapon == Weapon.STAFF && distance > 3D)
+        {
+            this.legion.cast(fighter, foe, distance);
+
+            return;
+        }
+
+        /* There's more of them to hit */
+        double reach = fighter.weapon.reach + (foe.boss ? 0.9D : foe.mounted ? 0.5D : 0D);
 
         if (distance > reach + (fighter.mode.moving ? 0.1D : 0.4D))
         {
             boolean far = distance > (this.input.style == FightInput.BRAWL ? 3D : 4D);
+
+            if (foe.boss && distance < 9D)
+            {
+                /* All around it, and not on one heap */
+                double angle = Math.atan2(-dz, -dx) + (fighter.getTrait(74) - 0.5D) * 3.6D * Math.min(1D, (9D - distance) / 3D);
+
+                this.goTo(foe.x + Math.cos(angle) * reach * 0.9D, foe.z + Math.sin(angle) * reach * 0.9D, fighter, this.input.runSpeed * 0.9D, CrowdMode.CHARGE);
+
+                return;
+            }
 
             this.goTo(foe.x - dx / distance * reach * 0.9D, foe.z - dz / distance * reach * 0.9D, fighter, far ? this.input.runSpeed : this.input.walkSpeed, far ? CrowdMode.CHARGE : CrowdMode.STEP);
 
@@ -1075,7 +1113,7 @@ public final class FightSimulation implements Act<FightInput>
             this.wishZ = -dz / distance * 0.05D;
         }
 
-        if (this.tick >= fighter.nextAttack && this.tick >= foe.until + this.getBreak(foe) && foe.reaction == null)
+        if (this.tick >= fighter.nextAttack && (foe.boss || foe.mounted || this.tick >= foe.until + this.getBreak(foe)) && foe.reaction == null)
         {
             this.strike(fighter, foe, distance);
         }
@@ -1096,7 +1134,7 @@ public final class FightSimulation implements Act<FightInput>
         return this.getLuck(1 - foe.side) > 1.5D ? 22 : 0;
     }
 
-    private void strike(Fighter fighter, Fighter foe, double distance)
+    void strike(Fighter fighter, Fighter foe, double distance)
     {
         Weapon weapon = fighter.weapon;
         double pace = this.getPace();
@@ -1121,6 +1159,10 @@ public final class FightSimulation implements Act<FightInput>
 
         /* In a brawl it takes a while until someone goes down */
         double fatal = (0.05D + 0.4D * pace) * (this.input.style == FightInput.BRAWL ? 0.55D : 1D) * this.getLuck(foe.side);
+
+        /* Horses don't like spears */
+        if (foe.mounted && weapon == Weapon.SPEAR) fatal *= 1.7D;
+
         double random = fighter.random();
         CrowdMode reaction;
 
@@ -1173,6 +1215,8 @@ public final class FightSimulation implements Act<FightInput>
     /** Decide on what the other one does when the blow, the arrow or the bullet arrives. */
     void answer(Fighter fighter, Fighter foe, CrowdMode reaction, int contact, double dx, double dz)
     {
+        if (this.legion.takes(fighter, foe, reaction, contact)) return;
+
         int lead = reaction == CrowdMode.BLOCK ? BLOCK_LEAD : reaction == CrowdMode.DODGE ? DODGE_LEAD : 0;
 
         foe.reaction = reaction;
@@ -1202,6 +1246,7 @@ public final class FightSimulation implements Act<FightInput>
             case STUMBLE -> 24;
             case HURT -> 12;
             case FALL, RISE -> 24;
+            case FROZEN -> Spell.FROZEN;
             default -> 10;
         };
     }
@@ -1234,10 +1279,22 @@ public final class FightSimulation implements Act<FightInput>
         fighter.phase = LOOKING;
         fighter.covered = false;
 
-        this.begin(fighter, reaction, fighter.reactTake, getLength(reaction));
+        this.begin(fighter, reaction, fighter.reactTake, fighter.boss ? reaction == CrowdMode.FALL ? 50 : 20 : getLength(reaction));
+
+        if (reaction == CrowdMode.FROZEN) fighter.frozenAt = fighter.hitTick;
+
+        if (reaction == CrowdMode.FROZEN && fighter.doomed)
+        {
+            fighter.doomed = false;
+            fighter.reaction = CrowdMode.FALL;
+            fighter.reactAt = fighter.until;
+            fighter.reactTake = 1;
+        }
 
         if (reaction == CrowdMode.FALL)
         {
+            if (fighter.mounted) this.legion.dismount(fighter);
+
             fighter.down = true;
             fighter.downAt = this.tick;
             fighter.falls += 1;
@@ -1259,7 +1316,13 @@ public final class FightSimulation implements Act<FightInput>
             if (other.hiddenUntil == 0) this.face = getYaw(other.x - fighter.x, other.z - fighter.z);
         }
 
-        if (fighter.mode == CrowdMode.SHOOT && this.tick == fighter.modeStart + 18) this.loose(fighter);
+        if (fighter.mode == CrowdMode.TOSS && this.tick == fighter.modeStart + 8) this.brawl.letFly(fighter);
+
+        if (fighter.weapon == Weapon.STAFF)
+        {
+            if (fighter.mode == CrowdMode.SHOOT && this.tick == fighter.modeStart + Spell.RELEASE) this.legion.release(fighter);
+        }
+        else if (fighter.mode == CrowdMode.SHOOT && this.tick == fighter.modeStart + 18) this.loose(fighter);
     }
 
     void lie(Fighter fighter)
@@ -1268,6 +1331,12 @@ public final class FightSimulation implements Act<FightInput>
 
         if (fighter.falls < this.getLastFall(fighter) && this.tick >= fighter.downAt + 34 + (fighter.index * 13 + fighter.falls * 29) % 40)
         {
+            if (fighter.spared)
+            {
+                fighter.spared = false;
+                fighter.falls = Math.max(0, fighter.falls - 1);
+            }
+
             fighter.down = false;
             fighter.nextAttack = this.tick + 30 + (int) fighter.random(0D, 20D);
             this.begin(fighter, CrowdMode.RISE, fighter.take, getLength(CrowdMode.RISE));
@@ -1312,6 +1381,18 @@ public final class FightSimulation implements Act<FightInput>
         double fatal = (0.06D + 0.3D * this.getPace()) * this.getLuck(foe.side);
         CrowdMode reaction = !free ? null : random < fatal ? CrowdMode.FALL : random < fatal + 0.2D ? CrowdMode.HURT : random < fatal + 0.4D && foe.weapon == Weapon.SWORD ? CrowdMode.BLOCK : null;
 
+        if (this.legion.isStopped(fighter, foe, flight))
+        {
+            double stopX = fighter.shotX, stopY = fighter.shotY, stopZ = fighter.shotZ;
+
+            this.send(fighter, foe, flight, true, 1.3D);
+            fighter.shotX = stopX;
+            fighter.shotY = stopY;
+            fighter.shotZ = stopZ;
+
+            return;
+        }
+
         this.send(fighter, foe, flight, reaction != null, 1.3D);
 
         if (reaction != null)
@@ -1321,7 +1402,7 @@ public final class FightSimulation implements Act<FightInput>
     }
 
     /** @param wide how far a miss is off */
-    private void send(Fighter fighter, Fighter foe, int flight, boolean hits, double wide)
+    void send(Fighter fighter, Fighter foe, int flight, boolean hits, double wide)
     {
         double yaw = Math.toRadians(fighter.yaw);
 
@@ -1612,7 +1693,7 @@ public final class FightSimulation implements Act<FightInput>
         boolean moving = this.wishMode.moving;
         boolean busy = this.tick < fighter.until && fighter.phase == LOOKING || fighter.bond != Brawl.FREE;
 
-        if (busy) return;
+        if (busy || fighter.mounted) return;
 
         double wish = Math.hypot(this.wishX, this.wishZ);
         double pushX = 0D;
@@ -1633,7 +1714,7 @@ public final class FightSimulation implements Act<FightInput>
                     double dx = fighter.x - other.x;
                     double dz = fighter.z - other.z;
                     double distance = Math.hypot(dx, dz);
-                    double personal = other.side == fighter.side ? 0.95D : 0.8D;
+                    double personal = (other.side == fighter.side ? 0.95D : 0.8D) + (other.boss || fighter.boss ? 0.9D : other.mounted ? 0.35D : 0D);
 
                     if (distance >= personal) continue;
 
@@ -1804,7 +1885,9 @@ public final class FightSimulation implements Act<FightInput>
 
         double turn = wrap(target - fighter.yaw);
 
-        fighter.yaw += (float) Math.max(-30D, Math.min(30D, turn * 0.45D));
+        double most = fighter.boss ? 8D : 30D;
+
+        fighter.yaw += (float) Math.max(-most, Math.min(most, turn * 0.45D));
 
         double head = Double.isNaN(this.face) ? fighter.yaw : this.face;
 

@@ -4,7 +4,10 @@ package krohski.bbscrowd.sim;
 public enum Weapon
 {
     FISTS("fists", "fists", 1.05D, 5, 12, 4), SWORD("sword", "blade", 1.6D, 7, 16, 3), AXE("axe", "heavy", 1.75D, 10, 22, 2), HAMMER("hammer", "heavy", 1.75D, 10, 22, 2), SPEAR("spear", "pole", 2.3D, 7, 16, 2),
-    BOW("bow", "bow", 1.05D, 5, 12, 1), PISTOL("pistol", "pistol", 1.05D, 5, 12, 1), RIFLE("rifle", "rifle", 1.05D, 5, 12, 1);
+    BOW("bow", "bow", 1.05D, 5, 12, 1), PISTOL("pistol", "pistol", 1.05D, 5, 12, 1), RIFLE("rifle", "rifle", 1.05D, 5, 12, 1),
+    STAFF("staff", "staff", 1.7D, 7, 16, 1),
+    /** Only for those who are big enough */
+    CLUB("club", "giant", 3.4D, 18, 38, 3);
 
     public static final int MIXED = 0;
 

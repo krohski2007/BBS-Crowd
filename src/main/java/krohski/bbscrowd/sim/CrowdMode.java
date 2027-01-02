@@ -19,7 +19,14 @@ public enum CrowdMode
     HOLD("hold", false), HELD("held", false), HELD_HURT("held_hurt", false, true),
 
     /* Afraid of someone, and arrested */
-    STARTLE("startle", false, true), SCARED("scared", false), BACK_OFF("scared_step", true), CUFF("cuff", false), CUFFED("cuffed", false), LED("led", true), ESCORT("escort", true), GUARD("guard", false);
+    STARTLE("startle", false, true), SCARED("scared", false), BACK_OFF("scared_step", true), CUFF("cuff", false), CUFFED("cuffed", false), LED("led", true), ESCORT("escort", true), GUARD("guard", false),
+
+    /* At a table, in front of a counter and behind it, see Residents */
+    SIT("sit", false), SIT_TALK("sit_talk", false), SIT_DRINK("sit_drink", false, true), SIT_TOAST("sit_toast", false, true), MUG("mug", false), DRINK("drink", false, true), TOAST("toast", false, true),
+    SELL("sell", false), HAWK("hawk", false), OFFER("offer", false, true), BUY("buy", false, true), BROWSE("browse", false), STRUM("strum", false),
+
+    /* On a horse, and all the other things that don't happen every day */
+    RIDE("ride_horse", false), MOUNT("mount", false), MOUNT_HIT("mount_hit", false, true), TOSS("toss", false, true), FROZEN("frozen", false, true), ROAR("roar", false, true);
 
     public static final List<CrowdMode> PEOPLE = List.of(IDLE, WALK, RUN, TALK, PANIC, WATCH, REACT, STROLL);
     public static final List<CrowdMode> CHASERS = List.of(IDLE, RUN, PANIC, READY, AIM, SURRENDER);

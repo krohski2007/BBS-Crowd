@@ -45,6 +45,9 @@ public class TrafficForm extends Form implements StageForm
     public final ValueInt buses = new ValueInt("mix_bus", 1, 0, 20);
     public final ValueInt bikes = new ValueInt("mix_bike", 3, 0, 20);
     public final ValueInt police = new ValueInt("mix_police", 0, 0, 20);
+    public final ValueInt horses = new ValueInt("mix_horse", 0, 0, 20);
+    public final ValueInt carts = new ValueInt("mix_cart", 0, 0, 20);
+    public final ValueInt carriages = new ValueInt("mix_carriage", 0, 0, 20);
 
     public final ValueInt lanes = new ValueInt("lanes", 1, 1, 4);
     public final ValueFloat laneWidth = new ValueFloat("lane_width", 3F, 1F, 20F);
@@ -71,7 +74,7 @@ public class TrafficForm extends Form implements StageForm
 
         for (BaseValue value : List.of(
             this.preset, this.seed, this.mingle, this.variants, this.star, this.autoSky, this.nightShare, this.lights, this.greenTime,
-            this.cars, this.taxis, this.vans, this.trucks, this.buses, this.bikes, this.police,
+            this.cars, this.taxis, this.vans, this.trucks, this.buses, this.bikes, this.police, this.horses, this.carts, this.carriages,
             this.lanes, this.laneWidth, this.oneWay, this.keepLeft, this.loop, this.curved, this.gap, this.speedVariation,
             this.fadeStyle, this.fadeTime, this.ground, this.shadows, this.renderDistance
         ))

@@ -103,6 +103,11 @@ public class CrowdAnimations
             case BACK_OFF, LED, ESCORT -> get(form, variant, animations, CrowdMode.WALK, style, pick);
             case HOLD, CUFF -> get(form, variant, animations, CrowdMode.READY, style, pick);
             case HELD, STARTLE, SCARED, GUARD -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
+            case SIT_TALK, SIT_DRINK, SIT_TOAST, RIDE, MOUNT, MOUNT_HIT -> get(form, variant, animations, CrowdMode.SIT, style, pick);
+            case SIT, MUG, DRINK, BROWSE, BUY, SELL, OFFER, FROZEN -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
+            case TOAST, ROAR, STRUM -> get(form, variant, animations, CrowdMode.CHEER, style, pick);
+            case HAWK -> get(form, variant, animations, CrowdMode.TALK, style, pick);
+            case TOSS -> get(form, variant, animations, CrowdMode.ATTACK, style, pick);
             case CUFFED -> get(form, variant, animations, CrowdMode.SURRENDER, style, pick);
             case CROUCH, AIM, ATTACK, SHOOT, BLOCK -> get(form, variant, animations, CrowdMode.READY, style, pick);
             case FIRE -> get(form, variant, animations, CrowdMode.AIM, style, pick);
@@ -132,8 +137,8 @@ public class CrowdAnimations
             case SHOOT -> new String[] {held, "shoot", "shooting"};
             case BLOCK -> new String[] {held, "block", "blocking", "parry", "guard", "pole_block"};
             case DODGE -> new String[] {"dodge", "evade", "roll"};
-            case HURT -> new String[] {"hurt", "damage", "damaged", "flinch"};
-            case FALL -> new String[] {"death", "die", "dying", "dead", "knockdown", "fall"};
+            case HURT -> new String[] {held, "hurt", "damage", "damaged", "flinch"};
+            case FALL -> new String[] {held, "death", "die", "dying", "dead", "knockdown", "fall"};
             case RISE -> new String[] {"rise", "get_up", "getup", "stand_up"};
             case SURRENDER -> new String[] {"surrender", "hands_up", "handsup"};
             case ARGUE -> new String[] {"argue", "angry", "shout"};
@@ -141,6 +146,11 @@ public class CrowdAnimations
             case SCARED -> new String[] {"scared", "afraid", "fear"};
             case GUARD -> new String[] {"guard"};
             case SHOVE, GRAB, GRABBED, THROW, THROWN, HOLD, HELD, HELD_HURT, STARTLE, BACK_OFF, CUFF, CUFFED, LED, ESCORT -> new String[] {mode.id};
+            case SIT_TALK, SIT_DRINK, SIT_TOAST, DRINK, TOAST, SELL, HAWK, OFFER, BUY, BROWSE, STRUM, TOSS, FROZEN, ROAR -> new String[] {mode.id};
+            case SIT -> new String[] {"sit", "sitting"};
+            case MUG -> new String[] {"mug"};
+            case RIDE -> new String[] {"ride_horse", "ride", "riding", "sitting"};
+            case MOUNT, MOUNT_HIT -> new String[] {held, mode.id};
             case IDLE -> new String[] {"idle", "stand", "standing"};
             case WALK -> new String[] {"walk", "walking", "running"};
             case RUN -> new String[] {"run", "sprint", "sprinting"};
@@ -181,7 +191,7 @@ public class CrowdAnimations
 
     private static boolean isRanged(String style)
     {
-        return "bow".equals(style) || "pistol".equals(style) || "rifle".equals(style);
+        return "bow".equals(style) || "pistol".equals(style) || "rifle".equals(style) || "staff".equals(style);
     }
 
     /** Whether there is an animation for just that, and not only something that comes close. */

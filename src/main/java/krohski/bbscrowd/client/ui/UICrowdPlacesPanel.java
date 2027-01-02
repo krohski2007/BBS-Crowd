@@ -7,6 +7,7 @@ import krohski.bbscrowd.client.CrowdRoutes;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdDoorForm;
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPlaceForm;
 import krohski.bbscrowd.sim.CrowdArea;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
@@ -64,7 +65,20 @@ public class UICrowdPlacesPanel extends UIFormPanel<CrowdForm>
         door.tooltip(CrowdKeys.lang("door.hint"));
         doors.fields.add(door, UICrowdPanel.toggle("auto_doors", () -> this.form.autoDoors));
 
-        this.options.add(new UIText(CrowdKeys.lang("places.hint")), routes, doors, areas);
+        UISection places = this.section(CrowdKeys.lang("section.places"), "bbscrowd.places", true);
+
+        for (int i = 0; i < CrowdPlaceForm.TYPES.length; i++)
+        {
+            int type = i;
+
+            places.fields.add(new UIButton(CrowdKeys.lang("add." + CrowdPlaceForm.TYPES[i]), (b) ->
+            {
+                CrowdPresets.addPlace(this.form, type, 0F, 3F, 0F);
+                this.editor.editor.refreshFormList();
+            }));
+        }
+
+        this.options.add(new UIText(CrowdKeys.lang("places.hint")), routes, places, doors, areas);
     }
 
     private UIButton createAreaButton(String key, int type, boolean round)

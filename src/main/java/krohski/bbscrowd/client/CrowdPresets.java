@@ -4,6 +4,7 @@ import krohski.bbscrowd.BBSCrowd;
 import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPlaceForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.forms.FightForm;
@@ -14,6 +15,7 @@ import krohski.bbscrowd.forms.TrafficSpotForm;
 import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.FightInput;
+import krohski.bbscrowd.sim.Place;
 import krohski.bbscrowd.sim.TrafficInput;
 import krohski.bbscrowd.sim.Weapon;
 import mchorse.bbs_mod.BBSModClient;
@@ -31,6 +33,9 @@ import java.util.List;
 public class CrowdPresets
 {
     public static final List<String> ALL = List.of("street", "rush", "square", "audience", "hall", "queue", "parade", "escape", "village", "evening", "fans");
+    public static final List<String> TALES = List.of("market", "tavern", "farm", "country", "cavalry", "monsters", "boss", "magic", "tavern_brawl", "aftermath");
+    private static final List<String> TALE_ROADS = List.of("country");
+    private static final List<String> TALE_FIGHTS = List.of("cavalry", "monsters", "boss", "magic", "tavern_brawl", "aftermath");
     public static final List<String> TRAFFIC = List.of("road", "jam", "bikes", "highway", "crossroads", "bus_stop", "accident");
     public static final List<String> FIGHTS = List.of("battle", "brawl", "duel", "shootout");
 
@@ -38,7 +43,18 @@ public class CrowdPresets
 
     public static Form createAny(String id)
     {
-        return TRAFFIC.contains(id) ? createTraffic(id) : FIGHTS.contains(id) ? createFight(id) : CHASES.contains(id) ? createChase(id) : create(id);
+        return TRAFFIC.contains(id) || TALE_ROADS.contains(id) ? createTraffic(id) : FIGHTS.contains(id) || TALE_FIGHTS.contains(id) ? createFight(id) : CHASES.contains(id) ? createChase(id) : create(id);
+    }
+
+    /** In front of a stall, and around it, is where people are. */
+    public static CrowdPlaceForm addPlace(CrowdForm form, int type, float x, float z, float turn)
+    {
+        CrowdPlaceForm place = new CrowdPlaceForm();
+
+        place.type.set(type);
+        CrowdFormSection.addPart(form, place, x, z).transform.get().rotate.y = (float) Math.toRadians(turn);
+
+        return place;
     }
 
     public static TrafficForm createTraffic(String id)
@@ -91,6 +107,22 @@ public class CrowdPresets
                 form.buses.set(4);
                 form.taxis.set(2);
                 addSpot(form, TrafficInput.STOP, 4F, 0F);
+            }
+            case "country" ->
+            {
+                half = 30F;
+                form.count.set(8);
+                form.speed.set(3.2F);
+                form.laneWidth.set(2.4F);
+                form.cars.set(0);
+                form.taxis.set(0);
+                form.vans.set(0);
+                form.trucks.set(0);
+                form.buses.set(0);
+                form.bikes.set(0);
+                form.horses.set(4);
+                form.carts.set(4);
+                form.carriages.set(2);
             }
             case "accident" ->
             {
@@ -164,6 +196,62 @@ public class CrowdPresets
                 setCount(form, 4);
                 form.outcome.set(FightInput.ENDLESS);
                 form.bodyTime.set(0F);
+            }
+            case "tavern_brawl" ->
+            {
+                half = 2.6F;
+                form.style.set(FightInput.BRAWL);
+                form.width.set(5F);
+                form.spread.set(true);
+                form.things.set(true);
+                form.mingle.set(true);
+                setCount(form, 4);
+                form.outcome.set(FightInput.ENDLESS);
+                form.bodyTime.set(0F);
+
+                for (FightForm.Side side : form.sides) side.outfit.set(FightForm.OUTFIT_FOLK);
+            }
+            case "cavalry" ->
+            {
+                half = 22F;
+                form.width.set(18F);
+                form.sides[0].count.set(14);
+                form.sides[0].riders.set(1F);
+                form.sides[1].count.set(24);
+            }
+            case "monsters" ->
+            {
+                half = 14F;
+                form.width.set(15F);
+                form.sides[0].count.set(18);
+                form.sides[1].count.set(26);
+                form.sides[1].outfit.set(FightForm.OUTFIT_GOBLIN);
+                form.sides[1].color.set(2);
+            }
+            case "boss" ->
+            {
+                half = 11F;
+                form.width.set(14F);
+                form.sides[0].count.set(22);
+                form.sides[1].count.set(1);
+                form.sides[1].bosses.set(1);
+                form.sides[1].outfit.set(FightForm.OUTFIT_ORC);
+                form.bodyTime.set(12F);
+            }
+            case "magic" ->
+            {
+                half = 10F;
+                form.width.set(13F);
+                setCount(form, 14);
+
+                for (FightForm.Side side : form.sides) side.mages.set(0.35F);
+            }
+            case "aftermath" ->
+            {
+                half = 12F;
+                form.width.set(20F);
+                setCount(form, 0);
+                form.ruins.set(1F);
             }
             case "duel" ->
             {
@@ -308,6 +396,66 @@ public class CrowdPresets
                 form.count.set(30);
                 danger.radius.set(12F);
             }
+            case "market" ->
+            {
+                form.behavior.set(CrowdInput.WANDER);
+                form.count.set(22);
+                form.walkSpeed.set(1.6F);
+                form.outfit.set(1);
+                form.items.set(0.2F);
+                form.itemStyle.set(1);
+                form.umbrellas.set(0F);
+                form.leaveChance.set(0.15F);
+                form.mingle.set(CrowdInput.MINGLE_DODGE);
+
+                /* Two rows with a street in between */
+                for (int i = 0; i < 3; i++)
+                {
+                    addPlace(form, Place.STALL, -4.4F, -4.4F + i * 4.4F, -90F).goods.set(new int[] {1, 2, 3}[i]);
+                    addPlace(form, Place.STALL, 4.4F, -4.4F + i * 4.4F, 90F).goods.set(new int[] {4, 6, 7}[i]);
+                }
+
+                CrowdAreaForm bounds = addArea(form, CrowdArea.BOUNDS, false, 20F, 0F, 0F);
+
+                bounds.sizeX.set(7.2F);
+            }
+            case "farm" ->
+            {
+                form.behavior.set(CrowdInput.WANDER);
+                form.count.set(22);
+                form.walkSpeed.set(0.9F);
+                form.runSpeed.set(4F);
+                form.stopChance.set(0.85F);
+                form.spacing.set(1.5F);
+                form.talking.set(false);
+                form.reactChance.set(0F);
+                form.sizeVariation.set(0.1F);
+                form.umbrellas.set(0F);
+                form.nightShare.set(1F);
+
+                for (String animal : new String[] {"chicken:6", "sheep:5", "cow:3", "pig:3", "goat:1", "cat:1", "wolf:1"})
+                {
+                    addMob(form, "minecraft:" + animal.split(":")[0], "", Integer.parseInt(animal.split(":")[1]));
+                }
+
+                addArea(form, CrowdArea.BOUNDS, false, 16F, 0F, 0F);
+            }
+            case "tavern" ->
+            {
+                form.behavior.set(CrowdInput.WANDER);
+                form.count.set(4);
+                form.walkSpeed.set(1.5F);
+                form.outfit.set(1);
+                form.umbrellas.set(0F);
+                form.mingle.set(CrowdInput.MINGLE_DODGE);
+                addPlace(form, Place.BAR, 0F, 5.2F, 0F);
+                addPlace(form, Place.TABLE, -2.6F, 0.6F, 0F);
+                addPlace(form, Place.TABLE, 2.6F, 0.6F, 0F);
+                addPlace(form, Place.TABLE, -2.6F, -3.6F, 0F);
+                addPlace(form, Place.BARREL, 2.4F, -3.4F, 0F);
+                addPlace(form, Place.MUSICIAN, -4.2F, 4.4F, 20F);
+                addArea(form, CrowdArea.BOUNDS, false, 11F, 0F, 0F);
+            }
             case "village" ->
             {
                 form.behavior.set(CrowdInput.WANDER);
@@ -337,11 +485,16 @@ public class CrowdPresets
 
     private static void addVillager(CrowdForm form, String data, int weight)
     {
+        addMob(form, "minecraft:villager", data, weight);
+    }
+
+    private static void addMob(CrowdForm form, String id, String data, int weight)
+    {
         CrowdVariant variant = form.variants.addVariant();
         MobForm villager = new MobForm();
 
-        villager.mobID.set("minecraft:villager");
-        villager.mobNBT.set(data);
+        villager.mobID.set(id);
+        if (!data.isEmpty()) villager.mobNBT.set(data);
         variant.setForm(villager);
         variant.weight.set(weight);
     }
@@ -375,12 +528,14 @@ public class CrowdPresets
 
     static String getPicture(TrafficForm form)
     {
-        return TRAFFIC.contains(form.preset.get()) ? form.preset.get() : form.lanes.get() > 1 ? "highway" : "road";
+        return TRAFFIC.contains(form.preset.get()) || TALES.contains(form.preset.get()) ? form.preset.get() : form.lanes.get() > 1 ? "highway" : "road";
     }
 
     static String getPicture(FightForm form)
     {
         String preset = form.preset.get();
+
+        if (TALES.contains(preset)) return preset;
 
         /* The duel is a battle, too, but the others are something else entirely */
         return switch (form.style.get())
@@ -393,7 +548,7 @@ public class CrowdPresets
 
     static String getPicture(CrowdForm form)
     {
-        if (ALL.contains(form.preset.get())) return form.preset.get();
+        if (ALL.contains(form.preset.get()) || TALES.contains(form.preset.get())) return form.preset.get();
 
         return switch (form.behavior.get())
         {

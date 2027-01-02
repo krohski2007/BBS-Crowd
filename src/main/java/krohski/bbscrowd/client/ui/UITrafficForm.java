@@ -81,7 +81,10 @@ public class UITrafficForm extends UIForm<TrafficForm>
                 this.amount("mix_truck", (form) -> form.trucks),
                 this.amount("mix_bus", (form) -> form.buses),
                 this.amount("mix_bike", (form) -> form.bikes),
-                this.amount("mix_police", (form) -> form.police)
+                this.amount("mix_police", (form) -> form.police),
+                this.amount("mix_horse", (form) -> form.horses),
+                this.amount("mix_cart", (form) -> form.carts),
+                this.amount("mix_carriage", (form) -> form.carriages)
             );
             things.fields.add(
                 UICrowdPanel.toggle("road_lights", () -> this.form.lights),
