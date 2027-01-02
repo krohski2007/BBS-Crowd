@@ -437,6 +437,14 @@ class Legion
     /** Through the air, and flat on the ground. Those who don't die of it get up again. */
     private void fling(Fighter by, Fighter foe, int contact, double dx, double dz, double far, double high, boolean dies)
     {
+        /* Not all of them on the same heap */
+        double turn = (foe.getTrait(75) - 0.5D) * 1.1D;
+        double turned = dx * Math.cos(turn) - dz * Math.sin(turn);
+
+        dz = dz * Math.cos(turn) + dx * Math.sin(turn);
+        dx = turned;
+        far *= 0.65D + foe.getTrait(76) * 0.75D;
+
         double length = Math.max(0.01D, Math.hypot(dx, dz));
 
         this.fight.answer(by, foe, CrowdMode.FALL, contact, dx / length, dz / length);
@@ -561,7 +569,7 @@ class Legion
 
             if (!hit || Math.abs(other.y - fighter.y) > 2.5D) continue;
 
-            double fatal = (0.35D + 0.5D * this.fight.getPace()) * this.fight.getLuck(other.side);
+            double fatal = (0.2D + 0.45D * this.fight.getPace()) * this.fight.getLuck(other.side);
             boolean dies = fighter.random() < fatal;
             double weight = fighter.random(0.8D, 1.25D);
 
@@ -585,7 +593,7 @@ class Legion
             foe.hitKind = Fighter.HIT_LANDED;
             foe.health -= fighter.weapon == Weapon.STAFF ? 4 : fighter.mounted ? 3 : fighter.boss ? 9 : 1;
 
-            if (foe.health <= 0 && this.fight.getLuck(foe.side) > 0D)
+            if (foe.health <= 0 && this.fight.input.outcome != FightInput.FIRST_WINS + foe.side)
             {
                 foe.reaction = CrowdMode.FALL;
                 foe.reactTo = fighter.index;

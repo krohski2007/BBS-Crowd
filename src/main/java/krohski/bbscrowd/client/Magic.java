@@ -187,7 +187,21 @@ public class Magic
 
             double[] place = this.follow(fighter, since / flight, 0.1D);
 
-            this.box(place[0], place[1], place[2], 0.13F, since * 40F, 0xfff0b8, 1F);
+            /* Light alone can't be seen in front of a bright sky */
+            for (int i = 8; i >= 1; i--)
+            {
+                float at = (since - i * 0.7F) / flight;
+
+                if (at < 0F) continue;
+
+                double[] last = this.follow(fighter, at, 0.1D);
+
+                this.box(last[0] + (random(seed + i * 3L) - 0.5F) * 0.05D * i, last[1] + (random(seed + i * 5L) - 0.5F) * 0.05D * i, last[2] + (random(seed + i * 7L) - 0.5F) * 0.05D * i, 0.24F - i * 0.018F, since * 30F + i * 50F, i < 3 ? 0xff9a2c : i < 6 ? 0xe2501a : 0x4a3a34, 0.62F - i * 0.055F);
+            }
+
+            this.box(place[0], place[1], place[2], 0.3F, since * 26F, 0xff6a1e, 0.55F);
+            this.box(place[0], place[1], place[2], 0.22F, since * 34F + 30F, 0xffa832, 0.85F);
+            this.box(place[0], place[1], place[2], 0.13F, since * 40F, 0xfff4cc, 1F);
 
             return;
         }

@@ -461,7 +461,7 @@ public class Demo extends Script
         CrowdForm form = CrowdPresets.create("tavern");
 
         form.seed.set(4);
-        this.start("tavern", 500, look(Hamlet.TAVERN + 4.8, -57.2, Hamlet.Z - 6, Hamlet.TAVERN - 1.4, -59.4, Hamlet.Z + 1), look(Hamlet.TAVERN + 1, -57.6, Hamlet.Z - 6.4, Hamlet.TAVERN - 1.4, -59.3, Hamlet.Z + 1.4));
+        this.start("tavern", 500, look(Hamlet.TAVERN + 1.2, -57.4, Hamlet.Z - 2.6, Hamlet.TAVERN - 2.4, -59.2, Hamlet.Z + 0.8), look(Hamlet.TAVERN + 0.2, -57.3, Hamlet.Z - 1.4, Hamlet.TAVERN - 1.2, -59, Hamlet.Z + 3));
 
         Replay replay = this.add(form, Hamlet.TAVERN, Town.GROUND, Hamlet.Z);
 
@@ -518,7 +518,7 @@ public class Demo extends Script
         CrowdForm form = CrowdPresets.create("farm");
 
         form.seed.set(2);
-        this.start("farm", 400, look(-6.6, -57.6, 102.6, 0, -59.6, 110), look(-4.4, -57.8, 101.6, 0, -59.6, 110));
+        this.start("farm", 400, look(-7.6, -56, 101.6, 0, -59.8, 109), look(-3.4, -56.2, 100.6, 0, -59.8, 109));
         this.add(form, 0D, Town.GROUND, 110D);
     }
 

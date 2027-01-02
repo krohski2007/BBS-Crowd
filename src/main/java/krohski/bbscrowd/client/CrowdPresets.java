@@ -426,6 +426,7 @@ public class CrowdPresets
                 form.walkSpeed.set(0.9F);
                 form.runSpeed.set(4F);
                 form.stopChance.set(0.85F);
+                form.spacing.set(1.5F);
                 form.talking.set(false);
                 form.reactChance.set(0F);
                 form.sizeVariation.set(0.1F);
