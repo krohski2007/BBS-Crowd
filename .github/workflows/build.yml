@@ -58,7 +58,11 @@ jobs:
           mkdir -p run/smoke
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nsimulationDistance:5\nguiScale:2\nmaxFps:30\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > run/smoke/options.txt
           if [ "$GITHUB_REF_NAME" = smoke ]; then python3 .github/scripts/smoke_model.py bbs-fs run/smoke; fi
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 1800 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runSmoke ${{ github.ref_name == 'demo' && '-Pdemo' || '-Pshaders' }} --no-daemon | tee game.log || true
+          mkdir -p run/smoke/shaderpacks run/smoke/config
+          U=$(curl -sG https://api.modrinth.com/v2/project/complementary-reimagined/version --data-urlencode 'game_versions=["1.20.1"]' | python3 -c "import json,sys; print(json.load(sys.stdin)[-1]['files'][0]['url'])")
+          echo "$U"; curl -sL "$U" -o run/smoke/shaderpacks/pack.zip; ls -la run/smoke/shaderpacks
+          printf 'enableShaders=true\nshaderPack=pack.zip\ndisableUpdateMessage=true\n' > run/smoke/config/iris.properties
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1800 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runSmoke ${{ github.ref_name == 'demo' && '-Pdemo' || '-Pshaders -Pdemo -Pstills -Pscenes=magic,boss,tavern,cavalry,aftermath' }} --no-daemon | tee game.log || true
           mkdir out
           for f in run/smoke/shots/*.png; do convert "$f" -quality 82 "out/$(basename $f .png).jpg"; done
           for f in $(find run/smoke -name '*.mp4'); do ffmpeg -v error -i "$f" -c:v libx264 -preset slow -crf 22 "out/$(basename $f)"; done

@@ -1519,7 +1519,7 @@ public class Demo extends Script
         this.sky("weather clear", "time set 15500");
         this.then(1, () -> MinecraftClient.getInstance().options.getGamma().setValue(0.45D));
         this.scene(only, "evening", this::createEvening, 120, 270);
-        this.scene(only, "pursuit", this::createPursuit, 25, 145);
+        this.scene(only, "pursuit", this::createPursuit, 85, 145);
         this.sky("time set 4000");
         this.then(1, () -> MinecraftClient.getInstance().options.getGamma().setValue(1D));
         this.then(1, Demo::prepareCorner);
