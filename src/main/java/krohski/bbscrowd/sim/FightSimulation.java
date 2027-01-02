@@ -1134,7 +1134,7 @@ public final class FightSimulation implements Act<FightInput>
         return this.getLuck(1 - foe.side) > 1.5D ? 22 : 0;
     }
 
-    private void strike(Fighter fighter, Fighter foe, double distance)
+    void strike(Fighter fighter, Fighter foe, double distance)
     {
         Weapon weapon = fighter.weapon;
         double pace = this.getPace();

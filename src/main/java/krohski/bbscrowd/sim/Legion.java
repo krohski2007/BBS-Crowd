@@ -255,6 +255,9 @@ class Legion
                 if (Math.abs(angle) > 40D) speed = top * 0.66D;
 
                 if (!striking && this.tick() >= fighter.nextAttack) this.tilt(fighter, foe, distance);
+
+                /* Whoever is on the side that loses doesn't get past everybody */
+                if (fight.getLuck(fighter.side) > 1.2D && distance < 2.8D && fighter.reaction == null && !foe.boss && !foe.mounted && this.tick() >= foe.until && foe.reaction == null && foe.weapon != Weapon.BOW && foe.weapon != Weapon.STAFF) fight.strike(foe, fighter, Math.max(0.1D, distance));
             }
 
             this.trample(fighter);

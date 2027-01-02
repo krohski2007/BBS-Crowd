@@ -234,7 +234,7 @@ public class TaleTest
 
         check(riders.get(CrowdMode.MOUNT_HIT) > 50 && riders.unhorsed > 0 && riders.gait > 7D, "riders charge, hit, and fall");
 
-        Sum losing = fight("riders who lose", 900, Ground.FLAT, (input) ->
+        Sum losing = fight("riders who lose", 1300, Ground.FLAT, (input) ->
         {
             input.outcome = FightInput.SECOND_WINS;
             input.sides[0].riders = 0.5D;
