@@ -108,6 +108,10 @@ public class TaleTest
             }
         }
 
+        int talking = modes.getOrDefault(CrowdMode.SIT_TALK, 0);
+        int drinking = modes.getOrDefault(CrowdMode.SIT_DRINK, 0) + modes.getOrDefault(CrowdMode.SIT_TOAST, 0);
+
+        check(talking > drinking, "they talk more than they drink: " + talking + " and " + drinking);
         check(bought >= 8, "people buy something: " + bought);
         check(away > 6, "they run when there is a panic: " + away);
 

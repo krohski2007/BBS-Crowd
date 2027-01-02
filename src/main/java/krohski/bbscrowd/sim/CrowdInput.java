@@ -130,4 +130,6 @@ public class CrowdInput extends StageInput
     public final List<Place> places = new ArrayList<>();
     /** Everyone raises their mugs */
     public boolean toast;
+    /** How much they drink instead of talking, from 0 to 1 */
+    public double drink = 0.25D;
 }

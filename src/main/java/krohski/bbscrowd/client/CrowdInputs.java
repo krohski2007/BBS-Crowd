@@ -121,6 +121,7 @@ public class CrowdInputs
         }
 
         input.toast = form.toast.get();
+        input.drink = form.drink.get();
 
         for (BodyPart part : form.parts.getAllTyped())
         {

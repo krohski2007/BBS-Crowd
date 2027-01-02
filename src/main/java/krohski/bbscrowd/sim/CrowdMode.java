@@ -22,7 +22,7 @@ public enum CrowdMode
     STARTLE("startle", false, true), SCARED("scared", false), BACK_OFF("scared_step", true), CUFF("cuff", false), CUFFED("cuffed", false), LED("led", true), ESCORT("escort", true), GUARD("guard", false),
 
     /* At a table, in front of a counter and behind it, see Residents */
-    SIT("sit", false), SIT_TALK("sit_talk", false), SIT_DRINK("sit_drink", false, true), SIT_TOAST("sit_toast", false, true), MUG("mug", false), DRINK("drink", false, true), TOAST("toast", false, true),
+    SIT("sit", false), SIT_TALK("sit_talk", false), SIT_DRINK("sit_drink", false, true), SIT_TOAST("sit_toast", false, true), MUG("mug", false), MUG_TALK("mug_talk", false), DRINK("drink", false, true), TOAST("toast", false, true),
     SELL("sell", false), HAWK("hawk", false), OFFER("offer", false, true), BUY("buy", false, true), BROWSE("browse", false), STRUM("strum", false),
 
     /* On a horse, and all the other things that don't happen every day */

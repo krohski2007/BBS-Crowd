@@ -58,7 +58,9 @@ ANIMATIONS = {
     "drink": play(40, {**STAND, "lean": 2}, drink({**STAND, "lean": 2}, 58)),
     "toast": play(50, {**STAND, "lean": 2}, toast({**STAND, "lean": 2})),
     "mug": play(80, {**STAND, "lean": 2}, {0: {}, 26: {"turn": 12, "sway": 2, "rh": (4.8, 18.6, -6.8)}, 54: {"turn": -10, "sway": -2}}, True, breathe(2, 0.8)),
-    "mug_2": play(60, {**STAND, "lean": 3}, {0: {}, 8: {"lh": (-4.5, 20.5, -9), "ease": "out"}, 16: {"lh": (-8.5, 19, -6), "tilt": 6}, 24: {"lh": (-5, 21, -8.6), "nod": 5}, 34: {"lh": (-7, 13.5, -2.5), "lean": -3, "nod": -10, "tilt": 0}, 40: {"lean": 2, "nod": -2}, 46: {"lean": -2, "nod": -9}}, True, breathe(2, 0.6)),
+    "mug_talk": play(60, {**STAND, "lean": 3}, {0: {}, 8: {"lh": (-4.5, 20.5, -9), "ease": "out"}, 16: {"lh": (-8.5, 19, -6), "tilt": 6}, 24: {"lh": (-5, 21, -8.6), "nod": 5}, 34: {"lh": (-7, 13.5, -2.5), "lean": -3, "nod": -10, "tilt": 0}, 40: {"lean": 2, "nod": -2}, 46: {"lean": -2, "nod": -9}}, True, breathe(2, 0.6)),
+
+    "mug_talk_2": play(70, {**STAND, "lean": 5}, {0: {}, 8: {"rh": (4, 21, -8.6), "twist": -8, "lean": 8, "ease": "out"}, 16: {"rh": (5.6, 20, -7.6), "nod": 7}, 24: {"rh": (3.8, 21.6, -8.8), "nod": -3}, 34: {"rh": (4.6, 18, -7), "twist": 0, "lean": 4}, 42: {"lh": (-3.6, 20, -9), "turn": -10, "ease": "out"}, 52: {"lh": (-8, 18.6, -6.4), "tilt": -5}, 60: {"lh": (-7, 13.5, -2.5), "tilt": 0, "turn": 0}}, True, breathe(2, 0.6)),
 
     # Behind the counter
     "sell": play(90, STALL, {0: {}, 26: {"turn": 20, "twist": 8}, 48: {"turn": -16, "twist": -8, "sway": -2}, 70: {"turn": 0, "lean": 5}}, True, breathe(2, 0.6)),

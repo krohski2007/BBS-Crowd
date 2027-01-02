@@ -64,6 +64,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
     private final UICirculate itemStyle;
     private final UICirculate outfit;
     private final UIElement toast;
+    private final UIElement drink;
     private final UIElement surround;
     private final UIElement upgrade;
 
@@ -116,6 +117,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.sky = this.section(CrowdKeys.lang("section.sky"), "bbscrowd.sky", false);
         this.itemStyle = circulate("item_style", (v) -> this.form.itemStyle.set(v), "modern", "old");
         this.toast = toggle("toast", () -> this.form.toast);
+        this.drink = number("drink", () -> this.form.drink);
         this.surround = toggle("surround", () -> this.form.surround);
 
         this.items.fields.add(number("items", () -> this.form.items), this.itemStyle);
@@ -195,6 +197,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         boolean hall = behavior == CrowdInput.HALL;
 
         this.toast.removeFromParent();
+        this.drink.removeFromParent();
 
         for (UIElement element : List.of(this.run, this.gather, this.panic, this.lines, this.hurry, this.speed, this.talking, this.hall, this.queue, this.parade, this.react, this.coming, this.looks, this.star, this.items, this.sky))
         {
@@ -206,7 +209,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
 
         this.options.add(this.panic);
 
-        if (this.form.parts.getAllTyped().stream().anyMatch((part) -> part.getForm() instanceof CrowdPlaceForm)) this.options.add(this.toast);
+        if (this.form.parts.getAllTyped().stream().anyMatch((part) -> part.getForm() instanceof CrowdPlaceForm)) this.options.add(this.toast, this.drink);
 
         this.updateStar();
         this.options.add(this.star);

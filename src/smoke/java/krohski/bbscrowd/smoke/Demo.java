@@ -466,8 +466,8 @@ public class Demo extends Script
         Replay replay = this.add(form, Hamlet.TAVERN, Town.GROUND, Hamlet.Z);
 
         key(replay, form.toast, 0, false);
-        key(replay, form.toast, 190, true);
-        key(replay, form.toast, 250, false);
+        key(replay, form.toast, 300, true);
+        key(replay, form.toast, 340, false);
     }
 
     private void createTavernBrawl()
@@ -1470,7 +1470,7 @@ public class Demo extends Script
         this.scene(only, "village", this::createVillage, 100, 220);
         this.scene(only, "market", this::createMarket, 120, 300);
         this.scene(only, "stall", this::createStall, 120, 300);
-        this.scene(only, "tavern", this::createTavern, 100, 300);
+        this.scene(only, "tavern", this::createTavern, 100, 360);
         this.scene(only, "tavern_brawl", this::createTavernBrawl, 60, 240);
         this.scene(only, "country", this::createCountry, 100, 260);
         this.scene(only, "farm", this::createFarm, 80, 200);

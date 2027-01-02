@@ -106,7 +106,7 @@ public class CrowdAnimations
             case SIT_TALK, SIT_DRINK, SIT_TOAST, RIDE, MOUNT, MOUNT_HIT -> get(form, variant, animations, CrowdMode.SIT, style, pick);
             case SIT, MUG, DRINK, BROWSE, BUY, SELL, OFFER, FROZEN -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
             case TOAST, ROAR, STRUM -> get(form, variant, animations, CrowdMode.CHEER, style, pick);
-            case HAWK -> get(form, variant, animations, CrowdMode.TALK, style, pick);
+            case HAWK, MUG_TALK -> get(form, variant, animations, CrowdMode.TALK, style, pick);
             case TOSS -> get(form, variant, animations, CrowdMode.ATTACK, style, pick);
             case CUFFED -> get(form, variant, animations, CrowdMode.SURRENDER, style, pick);
             case CROUCH, AIM, ATTACK, SHOOT, BLOCK -> get(form, variant, animations, CrowdMode.READY, style, pick);
@@ -149,6 +149,7 @@ public class CrowdAnimations
             case SIT_TALK, SIT_DRINK, SIT_TOAST, DRINK, TOAST, SELL, HAWK, OFFER, BUY, BROWSE, STRUM, TOSS, FROZEN, ROAR -> new String[] {mode.id};
             case SIT -> new String[] {"sit", "sitting"};
             case MUG -> new String[] {"mug"};
+            case MUG_TALK -> new String[] {"mug_talk"};
             case RIDE -> new String[] {"ride_horse", "ride", "riding", "sitting"};
             case MOUNT, MOUNT_HIT -> new String[] {held, mode.id};
             case IDLE -> new String[] {"idle", "stand", "standing"};

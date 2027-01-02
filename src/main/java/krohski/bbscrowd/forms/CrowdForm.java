@@ -53,6 +53,8 @@ public class CrowdForm extends Form implements StageForm
 
     /** Everyone at the tables raises their mugs */
     public final ValueBoolean toast = new ValueBoolean("crowd_toast", false);
+    /** How much they drink instead of talking */
+    public final ValueFloat drink = new ValueFloat("crowd_drink", 0.25F, 0F, 1F);
 
     /* Settings */
 
@@ -143,6 +145,7 @@ public class CrowdForm extends Form implements StageForm
         this.add(this.night);
 
         this.add(this.toast);
+        this.add(this.drink);
         this.addSetting(this.outfit);
         this.addSetting(this.version);
         this.addSetting(this.autoDoors);

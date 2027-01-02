@@ -366,7 +366,7 @@ Mọi thứ của cái thời chưa có điện thoại nằm trong một mục 
 | **Đống lửa trại** | Tám người ngồi quanh lửa |
 | **Nhạc công** | Gảy đàn |
 
-*Kín chỗ* là bao nhiêu chỗ có người. Gặp nguy hiểm thì họ bỏ chạy, trong vùng sợ thì giơ tay, xong chuyện thì về chỗ ngồi lại. Có đánh lộn bên cạnh thì họ ngó. *Nâng ly!* 🔑 là cả quán giơ ly cùng lúc.
+*Kín chỗ* là bao nhiêu chỗ có người. Gặp nguy hiểm thì họ bỏ chạy, trong vùng sợ thì giơ tay, xong chuyện thì về chỗ ngồi lại. Có đánh lộn bên cạnh thì họ ngó. *Nâng ly!* 🔑 là cả quán giơ ly cùng lúc. *Uống nhiều* 🔑 là uống với cụng ly nhiều cỡ nào so với nói chuyện, để 0 thì chỉ ngồi tám.
 
 *Trang phục* ở tab đầu là cho cả đám đông: *thời xưa*, hoặc thư mục skin của bạn. Có thêm model riêng thì model riêng vẫn được ưu tiên.
 

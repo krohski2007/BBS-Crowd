@@ -210,7 +210,7 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
 </table>
 
 - **Everyone looks different.** NPCs wear random skins out of one folder: the ones painted by the addon, your own files, or skins it downloads for you. Whether a skin is wide or slim is found out by itself
-- **Everyone moves differently.** 165 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
+- **Everyone moves differently.** 166 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
 - **Your own models** work too. NPCs wear any BBS form, and you choose its animations
 - **Curved routes** through points you move with the gizmo or with keyframes. Several routes can cross, and NPCs turn off from one into another
 - **Areas** to stay in, to keep out of (boxes or circles of any size), to gather at, to look at, to run away from, or to be afraid of. Each of them can go with a replay

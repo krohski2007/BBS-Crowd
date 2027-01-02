@@ -366,7 +366,7 @@ Any crowd can have them: open **Routes and areas** and look for *Stalls and tabl
 | **Campfire** | Eight people around a fire |
 | **Musician** | Plays the lute |
 
-*Seats taken* says how many of them are there. They run from danger, put their hands up in a fear area, and go back to their seats when it's over. When there is a brawl next to them, they watch. *Cheers!* 🔑 makes everyone raise their mug at the same time.
+*Seats taken* says how many of them are there. They run from danger, put their hands up in a fear area, and go back to their seats when it's over. When there is a brawl next to them, they watch. *Cheers!* 🔑 makes everyone raise their mug at the same time. *Drinking* 🔑 is how much they drink and toast instead of talking.
 
 *Clothes* in the first tab is for the whole crowd: *long ago*, or your skin folder. Models of your own still come first.
 

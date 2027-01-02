@@ -106,6 +106,7 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register("crowd_density", Icons.EXCHANGE, Colors.CYAN, CrowdKeys.lang("density"));
         event.register("crowd_surrender", Icons.LIKE, Colors.ORANGE, CrowdKeys.lang("surrender"));
         event.register("crowd_toast", Icons.FAVORITE, Colors.YELLOW, CrowdKeys.lang("toast"));
+        event.register("crowd_drink", Icons.DROP, Colors.ORANGE, CrowdKeys.lang("drink"));
         event.register("crowd_surround", Icons.FAVORITE, Colors.PINK, CrowdKeys.lang("surround"));
         event.register("crowd_flee", Icons.EXCLAMATION, Colors.ORANGE, CrowdKeys.lang("flee"));
         event.register("crowd_rain", Icons.DROP, Colors.BLUE, CrowdKeys.lang("rain"));

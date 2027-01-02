@@ -408,29 +408,31 @@ public class Residents
         if (this.tick >= agent.idleUntil || agent.mode == toast || agent.mode == sip || agent.mode.moving || !this.isAtTable(agent.mode))
         {
             double what = agent.random();
-            boolean talks = agent.mode == CrowdMode.SIT_TALK || agent.mode == CrowdMode.TALK;
+            boolean talks = isTalking(agent.mode);
+            double thirst = this.input.drink * 0.75D;
 
             if (agent.mode == toast || agent.mode == sip || agent.mode.moving || !this.isAtTable(agent.mode))
             {
                 this.setMode(agent, idle);
-                agent.idleUntil = this.tick + (int) agent.random(12D, 90D);
+                agent.idleUntil = this.tick + (int) agent.random(10D, 50D);
             }
-            else if (!talks && what < 0.5D && this.countTalkers(first) < 2)
-            {
-                this.setMode(agent, sits ? CrowdMode.SIT_TALK : CrowdMode.MUG);
-                agent.idleUntil = this.tick + (int) agent.random(60D, 170D);
-            }
-            else if (what < 0.74D)
+            else if (what < thirst)
             {
                 this.setMode(agent, sip);
                 agent.idleUntil = this.tick + DRINK;
 
                 return;
             }
+            else if (!talks && this.countTalkers(first) < (sits ? 2 : 1))
+            {
+                /* That's what they came for */
+                this.setMode(agent, sits ? CrowdMode.SIT_TALK : CrowdMode.MUG_TALK);
+                agent.idleUntil = this.tick + (int) agent.random(80D, 220D);
+            }
             else
             {
                 this.setMode(agent, idle);
-                agent.idleUntil = this.tick + (int) agent.random(30D, 130D);
+                agent.idleUntil = this.tick + (int) agent.random(30D, 110D);
             }
         }
 
@@ -449,7 +451,7 @@ public class Residents
         {
             CrowdAgent other = this.agents.get(i);
 
-            if (i != agent.index && other.hiddenUntil == 0 && other.purpose == SEATED && (speaker == null || other.mode == CrowdMode.SIT_TALK && speaker.mode != CrowdMode.SIT_TALK)) speaker = other;
+            if (i != agent.index && other.hiddenUntil == 0 && other.purpose == SEATED && (speaker == null || isTalking(other.mode) && !isTalking(speaker.mode))) speaker = other;
         }
 
         if (speaker == null || Math.floorMod(this.tick / 34 + agent.index * 3, 7) == 0) this.look(agent, agent.yaw + (agent.getTrait(65) - 0.5D) * 40D, 12D);
@@ -471,9 +473,14 @@ public class Residents
     {
         return switch (mode)
         {
-            case SIT, SIT_TALK, SIT_DRINK, SIT_TOAST, MUG, DRINK, TOAST -> true;
+            case SIT, SIT_TALK, SIT_DRINK, SIT_TOAST, MUG, MUG_TALK, DRINK, TOAST -> true;
             default -> false;
         };
+    }
+
+    private static boolean isTalking(CrowdMode mode)
+    {
+        return mode == CrowdMode.SIT_TALK || mode == CrowdMode.MUG_TALK;
     }
 
     private int countTalkers(int first)
@@ -482,7 +489,7 @@ public class Residents
 
         for (int i = first; i < Math.min(first + Place.SEATS, this.agents.size()); i++)
         {
-            if (this.agents.get(i).hiddenUntil == 0 && this.agents.get(i).mode == CrowdMode.SIT_TALK) count += 1;
+            if (this.agents.get(i).hiddenUntil == 0 && isTalking(this.agents.get(i).mode)) count += 1;
         }
 
         return count;
@@ -499,7 +506,12 @@ public class Residents
         int shift = (int) Math.floorMod(seed >> 20, (long) period);
         int at = this.tick - Math.floorMod(this.tick + shift, period);
 
-        return this.tick - at < 8 ? at : -1;
+        if (this.tick - at >= 8) return -1;
+
+        /* The more they drink, the more often there is something to drink to */
+        double chance = Math.floorMod(CrowdAgent.mix(seed + at * 7919L), 1000L) / 1000D;
+
+        return chance < this.input.drink * 1.3D ? at : -1;
     }
 
     private void sell(CrowdAgent agent, List<CrowdAgent> crowd)

@@ -36,7 +36,7 @@ public class CrowdModels
     private static final String LIGHT_SLIM = "crowd/light/slim";
 
     /** Goes up when the animations change, so that older copies get replaced */
-    private static final int VERSION = 6;
+    private static final int VERSION = 7;
 
     /** Everything else, by the folder it goes into, with the texture it has when nothing else is set */
     private static final Map<String, List<String>> PROPS = Map.of(
