@@ -7,9 +7,10 @@ import java.util.function.Consumer;
 public class Hamlet
 {
     /** The middle of the street */
-    public static final int Z = 170;
+    public static final int X = -98;
+    public static final int Z = 20;
     /** The middle of the tavern */
-    public static final int TAVERN = 40;
+    public static final int TAVERN = X + 36;
 
     private static final int GROUND = Town.GROUND;
 
@@ -35,18 +36,18 @@ public class Hamlet
     {
         int floor = GROUND - 1;
 
-        this.fill(-7, floor, Z - 34, 7, floor, Z + 34, "coarse_dirt");
-        this.fill(-5, floor, Z - 34, 5, floor, Z + 34, "dirt_path");
+        this.fill(X - 7, floor, Z - 34, X + 7, floor, Z + 34, "coarse_dirt");
+        this.fill(X - 5, floor, Z - 34, X + 5, floor, Z + 34, "dirt_path");
 
         for (int i = 0; i < 260; i++)
         {
-            this.set(this.random.nextInt(13) - 6, floor, Z - 34 + this.random.nextInt(69), new String[] {"cobblestone", "gravel", "coarse_dirt", "mossy_cobblestone"}[this.random.nextInt(4)]);
+            this.set(X + this.random.nextInt(13) - 6, floor, Z - 34 + this.random.nextInt(69), new String[] {"cobblestone", "gravel", "coarse_dirt", "mossy_cobblestone"}[this.random.nextInt(4)]);
         }
 
         for (int i = -3; i <= 2; i++)
         {
-            this.house(-9, Z + i * 11, -1, i);
-            this.house(9, Z + i * 11 + 2, 1, i + 1);
+            this.house(X - 9, Z + i * 11, -1, i);
+            this.house(X + 9, Z + i * 11 + 2, 1, i + 1);
         }
 
         this.tavern();
@@ -55,7 +56,7 @@ public class Hamlet
         {
             int x = (this.random.nextBoolean() ? 1 : -1) * (20 + this.random.nextInt(14));
 
-            if (x < 20) this.set(x, GROUND, Z - 34 + this.random.nextInt(69), new String[] {"grass", "poppy", "fern", "oxeye_daisy", "dandelion"}[this.random.nextInt(5)]);
+            if (x < 20) this.set(X + x, GROUND, Z - 34 + this.random.nextInt(69), new String[] {"grass", "poppy", "fern", "oxeye_daisy", "dandelion"}[this.random.nextInt(5)]);
         }
     }
 

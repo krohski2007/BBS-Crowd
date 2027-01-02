@@ -442,8 +442,8 @@ public class Demo extends Script
 
         form.count.set(26);
         form.seed.set(3);
-        this.start("market", 500, look(-1.6, -56.6, Hamlet.Z - 11.5, 0.4, -59.2, Hamlet.Z), look(2, -57.3, Hamlet.Z - 7.4, -1.4, -59.2, Hamlet.Z + 3));
-        this.add(form, 0D, Town.GROUND, Hamlet.Z);
+        this.start("market", 500, look(Hamlet.X + -1.6, -56.6, Hamlet.Z - 11.5, Hamlet.X + 0.4, -59.2, Hamlet.Z), look(Hamlet.X + 2, -57.3, Hamlet.Z - 7.4, Hamlet.X + -1.4, -59.2, Hamlet.Z + 3));
+        this.add(form, Hamlet.X, Town.GROUND, Hamlet.Z);
     }
 
     private void createStall()
@@ -452,8 +452,8 @@ public class Demo extends Script
 
         form.count.set(26);
         form.seed.set(3);
-        this.start("stall", 500, look(-0.4, -58, Hamlet.Z - 2.6, -5, -59, Hamlet.Z), look(0.2, -58, Hamlet.Z + 1.8, -5, -59, Hamlet.Z + 0.4));
-        this.add(form, 0D, Town.GROUND, Hamlet.Z);
+        this.start("stall", 500, look(Hamlet.X + -0.4, -58, Hamlet.Z - 2.6, Hamlet.X + -5, -59, Hamlet.Z), look(Hamlet.X + 0.2, -58, Hamlet.Z + 1.8, Hamlet.X + -5, -59, Hamlet.Z + 0.4));
+        this.add(form, Hamlet.X, Town.GROUND, Hamlet.Z);
     }
 
     private void createTavern()
