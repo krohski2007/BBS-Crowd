@@ -77,6 +77,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
             this.updateFields();
         }, "walk", "wander", "stand", "queue", "parade", "hall");
         this.mingle = circulate("mingle", (v) -> this.form.mingle.set(v), "off", "dodge", "talk");
+        this.outfit = circulate("crowd_outfit", (v) -> this.form.outfit.set(v), "today", "tales");
         this.contact = circulate("contact", (v) -> this.form.contact.set(v), "dodge", "bump");
         this.hallSide = circulate("hall_side", (v) -> this.form.hallSide.set(v), "both", "right", "left", "middle");
         this.fadeStyle = circulate("fade_style", (v) -> this.form.fadeStyle.set(v), "noise", "smooth", "none");
@@ -114,7 +115,6 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.items = this.section(CrowdKeys.lang("section.items"), "bbscrowd.items", true);
         this.sky = this.section(CrowdKeys.lang("section.sky"), "bbscrowd.sky", false);
         this.itemStyle = circulate("item_style", (v) -> this.form.itemStyle.set(v), "modern", "old");
-        this.outfit = circulate("crowd_outfit", (v) -> this.form.outfit.set(v), "today", "tales");
         this.toast = toggle("toast", () -> this.form.toast);
         this.surround = toggle("surround", () -> this.form.surround);
 
