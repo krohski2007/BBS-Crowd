@@ -555,5 +555,6 @@
     "bbscrowd.fight_ruins.tooltip": "How much is left of the battle: weapons in the ground, torn flags, fires and smoke. From 0 to 1, and keyframes let it grow",
     "bbscrowd.mix_horse.tooltip": "How common it is compared to the others. 0 for none at all",
     "bbscrowd.mix_cart.tooltip": "How common it is compared to the others. 0 for none at all",
-    "bbscrowd.mix_carriage.tooltip": "How common it is compared to the others. 0 for none at all"
+    "bbscrowd.mix_carriage.tooltip": "How common it is compared to the others. 0 for none at all",
+    "bbscrowd.section.extras": "Horses, magic, giants"
 }

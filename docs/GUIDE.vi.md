@@ -14,7 +14,8 @@
 8. [Rượt đuổi](#8-rượt-đuổi)
 9. [Nhân vật chính, mưa và ban đêm](#9-nhân-vật-chính-mưa-và-ban-đêm)
 10. [Tách một NPC ra riêng](#10-tách-một-npc-ra-riêng)
-11. [Khi có gì đó không ổn](#khi-có-gì-đó-không-ổn)
+11. [Thời xưa](#11-thời-xưa)
+12. [Khi có gì đó không ổn](#khi-có-gì-đó-không-ổn)
 
 ## 1. Thêm đám đông
 
@@ -332,6 +333,61 @@ Khi muốn tự tay chỉnh một người trong đám đông hoặc trong trậ
 2. Bấm vào người bạn muốn. Người đang trỏ chuột vào có khung xanh bao quanh
 
 Người đó thành một replay riêng, có sẵn keyframe đường đi, hướng nhìn và animation, còn trong nhóm thì không vẽ nữa. Người khác vẫn né chỗ đó như cũ. Muốn trả về thì bấm *Trả NPC đã tách về* ở mục *Khác*.
+
+## 11. Thời xưa
+
+Mọi thứ của cái thời chưa có điện thoại nằm trong một mục riêng, **Thời xưa**. Chúng cũng là đám đông, đường xe và trận đánh như mấy mẫu khác, nên cái gì bạn biết rồi thì ở đây cũng xài được.
+
+| | | |
+|---|---|---|
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/market.png" width="56" alt=""> | **Chợ phiên** | Sáu sạp hàng có người bán, đám đông tự ghé mua |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/tavern.png" width="56" alt=""> | **Quán rượu** | Bàn nhậu, quầy rượu, thùng rượu đứng uống và một nhạc công |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/farm.png" width="56" alt=""> | **Động vật nông trại** | Gà, cừu, bò, heo, dê, mèo, chó đi loanh quanh |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/country.png" width="56" alt=""> | **Đường làng** | Người cưỡi ngựa, xe chở hàng, xe ngựa quý tộc thay cho xe hơi |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/cavalry.png" width="56" alt=""> | **Kỵ binh** | Hiệp sĩ cưỡi ngựa đánh hiệp sĩ đi bộ |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/monsters.png" width="56" alt=""> | **Quái vật** | Yêu tinh đánh hiệp sĩ |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/boss.png" width="56" alt=""> | **Trùm khổng lồ** | Hai chục hiệp sĩ đánh một con to như cái nhà |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/magic.png" width="56" alt=""> | **Đấu phép** | Hai phe, mỗi phe có vài pháp sư |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/tavern_brawl.png" width="56" alt=""> | **Đánh lộn quán rượu** | Ẩu đả có chai, ly, ghế bay tứ tung |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/aftermath.png" width="56" alt=""> | **Tàn cuộc** | Bãi chiến trường sau trận, không có ai |
+
+<img src="media/market.webp" width="640" alt="Chợ phiên">
+
+### Sạp hàng, bàn ghế và lửa trại
+
+Đám đông nào cũng thêm được: mở tab **Đường đi và vùng**, tìm mục *Sạp hàng, bàn ghế*. Người bán, người ngồi có sẵn luôn và không tính vào *Số NPC*. Mũi tên dưới đất là mặt trước.
+
+| | |
+|---|---|
+| **Sạp hàng** | Trái cây, bánh mì, cá, vải, gốm, vũ khí hoặc thuốc phép. Người trong đám đông ghé lại, ngó hàng, trả tiền rồi xách đi |
+| **Bàn nhậu** | Sáu người nói chuyện, uống, lâu lâu cụng ly |
+| **Thùng rượu** | Ba người đứng quanh |
+| **Quầy rượu** | Có người đứng quầy bán cho ai ghé |
+| **Đống lửa trại** | Tám người ngồi quanh lửa |
+| **Nhạc công** | Gảy đàn |
+
+*Kín chỗ* là bao nhiêu chỗ có người. Gặp nguy hiểm thì họ bỏ chạy, trong vùng sợ thì giơ tay, xong chuyện thì về chỗ ngồi lại. Có đánh lộn bên cạnh thì họ ngó. *Nâng ly!* 🔑 là cả quán giơ ly cùng lúc.
+
+*Trang phục* ở tab đầu là cho cả đám đông: *thời xưa*, hoặc thư mục skin của bạn. Có thêm model riêng thì model riêng vẫn được ưu tiên.
+
+### Kỵ binh, pháp sư và trùm
+
+Nằm trong phần chỉnh của từng phe, mục *Ngựa, phép thuật, trùm*, khi kiểu đánh là chiến trường:
+
+| Cài đặt | |
+|---|---|
+| *Cưỡi ngựa* | Bao nhiêu người cưỡi ngựa xông trận, từ 0 tới 1. Giáo khắc chế ngựa |
+| *Pháp sư* | Bao nhiêu người đánh bằng phép, từ 0 tới 1. Họ đứng phía sau như cung thủ |
+| *Phép* | Đủ loại, hoặc chỉ lửa, băng, sét, hay hồi máu và khiên |
+| *Số trùm* | Mấy người đầu của phe này to như cái nhà |
+| *Trùm* | Con nào: ba con ogre, ba con golem |
+| *Trang phục* | Ngoài mấy bộ cũ còn có dân thời xưa, pháp sư, yêu tinh, orc, bộ xương |
+
+Ai thắng vẫn do bạn chọn. Trùm ở phe thắng thì không ai hạ được, ở phe thua thì sớm muộn cũng ngã.
+
+### Sau trận đánh
+
+*Tàn tích* 🔑 nằm trong mục *Trận đánh*. Để 0 là không có gì, để 1 là đầy bãi. Keyframe từ 0 lên 1 thì nó hiện dần trong lúc đang đánh.
 
 ## Khi có gì đó không ổn
 

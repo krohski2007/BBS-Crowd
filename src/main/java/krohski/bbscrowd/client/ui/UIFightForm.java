@@ -19,7 +19,6 @@ import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
-import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.ArrayList;
@@ -188,7 +187,10 @@ public class UIFightForm extends UIForm<FightForm>
                 UICrowdPanel.toggle("fight_retreat", () -> this.form.sides[side].retreat)
             );
 
-            UIElement extras = UI.column(
+            /* Closed at first, as most battles do without */
+            UISection extras = this.section(CrowdKeys.lang("section.extras"), "bbscrowd.extras_" + id, false);
+
+            extras.fields.add(
                 UICrowdPanel.number("riders", () -> this.form.sides[side].riders),
                 UICrowdPanel.number("mages", () -> this.form.sides[side].mages),
                 this.magic.get(side),

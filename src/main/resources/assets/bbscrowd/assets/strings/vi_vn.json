@@ -555,5 +555,6 @@
     "bbscrowd.fight_ruins.tooltip": "Vũ khí cắm đất, cờ rách, lửa khói nhiều cỡ nào, từ 0 tới 1. Keyframe cho nó hiện dần cũng được",
     "bbscrowd.mix_horse.tooltip": "Gặp nhiều hay ít so với loại khác. 0 là không có",
     "bbscrowd.mix_cart.tooltip": "Gặp nhiều hay ít so với loại khác. 0 là không có",
-    "bbscrowd.mix_carriage.tooltip": "Gặp nhiều hay ít so với loại khác. 0 là không có"
+    "bbscrowd.mix_carriage.tooltip": "Gặp nhiều hay ít so với loại khác. 0 là không có",
+    "bbscrowd.section.extras": "Ngựa, phép thuật, trùm"
 }

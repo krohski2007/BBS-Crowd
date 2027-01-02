@@ -28,7 +28,7 @@
 
 ## What it does
 
-BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole crowd, a road full of cars or a battle is **one replay** in your film: pick it, drag a few points around, and it comes to life. There are 24 of them to start from:
+BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole crowd, a road full of cars or a battle is **one replay** in your film: pick it, drag a few points around, and it comes to life. There are 34 of them to start from:
 
 **Crowds**
 
@@ -69,6 +69,52 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="84" alt=""><br><b>Shootout</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/chase.png" width="84" alt=""><br><b>Chase</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/pursuit.png" width="84" alt=""><br><b>Pursuit</b></td>
+  </tr>
+</table>
+
+**Long ago**
+
+<table>
+  <tr>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/market.png" width="84" alt=""><br><b>Market</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/tavern.png" width="84" alt=""><br><b>Tavern</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/farm.png" width="84" alt=""><br><b>Farm animals</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/country.png" width="84" alt=""><br><b>Country road</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/cavalry.png" width="84" alt=""><br><b>Cavalry</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/monsters.png" width="84" alt=""><br><b>Goblins</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/boss.png" width="84" alt=""><br><b>Giant</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/magic.png" width="84" alt=""><br><b>Battle of magic</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/tavern_brawl.png" width="84" alt=""><br><b>Tavern brawl</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/aftermath.png" width="84" alt=""><br><b>After the battle</b></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/cavalry.webp" alt="Cavalry"></td>
+    <td width="50%"><img src="docs/media/boss.webp" alt="Giants"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Cavalry</b><br>Riders charge right through, turn around and come back. Whoever falls off leaves a horse that runs on alone</td>
+    <td align="center"><b>Giants</b><br>It roars, and then one blow sends everybody flying. Some of them get up again</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/magic.webp" alt="Magic"></td>
+    <td width="50%"><img src="docs/media/market.webp" alt="Market"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Magic</b><br>Fireballs, lightning, ice, shields, and the fallen get up again</td>
+    <td align="center"><b>Market</b><br>People look at what is there, pay, and walk off with a basket</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/tavern.webp" alt="Tavern"></td>
+    <td width="50%"><img src="docs/media/aftermath.webp" alt="After the battle"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Tavern</b><br>They drink, talk and sing. One keyframe, and everybody raises their mug</td>
+    <td align="center"><b>After the battle</b><br>Weapons in the ground, torn flags, fires and smoke. Keyframes let it grow</td>
   </tr>
 </table>
 
@@ -164,7 +210,7 @@ BBS Crowd is an addon for [BBS FS](https://github.com/Wemppy4/bbs-fs). A whole c
 </table>
 
 - **Everyone looks different.** NPCs wear random skins out of one folder: the ones painted by the addon, your own files, or skins it downloads for you. Whether a skin is wide or slim is found out by itself
-- **Everyone moves differently.** 115 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
+- **Everyone moves differently.** 165 animations with elbows and knees: they walk, stand, talk, react and fight in their own way, and turn their heads to who they talk to
 - **Your own models** work too. NPCs wear any BBS form, and you choose its animations
 - **Curved routes** through points you move with the gizmo or with keyframes. Several routes can cross, and NPCs turn off from one into another
 - **Areas** to stay in, to keep out of (boxes or circles of any size), to gather at, to look at, to run away from, or to be afraid of. Each of them can go with a replay
