@@ -335,6 +335,8 @@ final class Brawl
             return;
         }
 
+        if (input.things && this.toss(fighter)) return;
+
         Fighter foe = this.get(1 - fighter.side, fighter.foe);
 
         if (foe == null) this.watch(fighter);
@@ -438,6 +440,82 @@ final class Brawl
     }
 
     /* While it's going on */
+
+    /** Whatever is there goes through the air: bottles, mugs, and now and then a stool. */
+    private boolean toss(Fighter fighter)
+    {
+        if (fighter.tossAt == 0) fighter.tossAt = this.from + 12 + (int) (fighter.getTrait(80) * 110D);
+        if (this.tick() < fighter.tossAt || !this.isIdle(fighter)) return false;
+
+        Fighter foe = null;
+        double best = Double.MAX_VALUE;
+
+        for (Fighter other : this.fight.sides.get(1 - fighter.side))
+        {
+            if (!this.isAble(other) || !this.isIdle(other) || other.fade < 1F) continue;
+
+            double distance = Math.hypot(other.x - fighter.x, other.z - fighter.z);
+
+            if (distance < 0.8D || distance > 7.5D || Math.abs(other.y - fighter.y) > 1.5D) continue;
+
+            /* Rather somebody who isn't right in front of it */
+            double score = Math.abs(distance - 3.6D) + other.getTrait(81) * 2D;
+
+            if (score < best)
+            {
+                best = score;
+                foe = other;
+            }
+        }
+
+        if (foe == null)
+        {
+            fighter.tossAt = this.tick() + 8;
+
+            return false;
+        }
+
+        double what = fighter.random();
+
+        fighter.tossed = what < 0.42D ? 1 : what < 0.76D ? 2 : 3;
+        fighter.tossAt = this.tick() + 50 + (int) fighter.random(0D, 170D);
+        fighter.opponent = foe.index;
+        this.fight.face = FightSimulation.getYaw(foe.x - fighter.x, foe.z - fighter.z);
+        this.fight.begin(fighter, CrowdMode.TOSS, 0, 18);
+        this.fight.wishMode = CrowdMode.TOSS;
+
+        return true;
+    }
+
+    /** It leaves the hand, and somebody gets it. */
+    void letFly(Fighter fighter)
+    {
+        Fighter foe = this.get(1 - fighter.side, fighter.opponent);
+
+        if (foe == null) return;
+
+        double dx = foe.x - fighter.x;
+        double dz = foe.z - fighter.z;
+        double distance = Math.max(0.1D, Math.hypot(dx, dz));
+        int flight = Math.max(2, (int) Math.round(distance / 0.62D));
+        double random = fighter.random();
+        boolean able = this.isAble(foe) && this.isIdle(foe) && foe.until <= this.tick() + flight;
+        boolean hits = able && random < 0.72D;
+
+        this.fight.send(fighter, foe, flight, hits, 0.9D);
+        fighter.shotFromY = fighter.y + 1.5D;
+
+        if (hits)
+        {
+            fighter.shotY = foe.y + 1.45D;
+            this.fight.answer(fighter, foe, fighter.random() < (fighter.tossed == 3 ? 0.55D : 0.2D) * this.fight.getLuck(foe.side) ? CrowdMode.FALL : CrowdMode.HURT, this.tick() + flight, dx / distance, dz / distance);
+        }
+        else if (able && random < 0.9D)
+        {
+            /* Ducks just in time */
+            this.fight.answer(fighter, foe, CrowdMode.DODGE, this.tick() + flight, dx / distance, dz / distance);
+        }
+    }
 
     private void box(Fighter fighter, Fighter foe)
     {

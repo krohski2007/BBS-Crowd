@@ -130,6 +130,7 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register("fight_retreat_b", Icons.BACKWARD, Colors.ORANGE, CrowdKeys.lang("fight_retreat_b"));
         event.register("fight_police", Icons.EXCLAMATION, Colors.BLUE, CrowdKeys.lang("fight_police"));
         event.register("fight_surrender", Icons.LIKE, Colors.ORANGE, CrowdKeys.lang("surrender"));
+        event.register("fight_ruins", Icons.LIGHT, Colors.ORANGE, CrowdKeys.lang("fight_ruins"));
         event.register("fight_pace", Icons.TIME, Colors.YELLOW, CrowdKeys.lang("fight_pace"));
     }
 

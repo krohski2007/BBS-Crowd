@@ -307,6 +307,7 @@ public class CrowdInputs
         input.mingle = form.mingle.get();
         input.moves = form.version.get() > 0;
         input.spread = form.spread.get();
+        input.things = form.things.get();
         input.surrender = form.surrender.get();
         input.police = form.police.get();
 
@@ -345,6 +346,10 @@ public class CrowdInputs
             side.count = form.sides[i].count.get();
             side.weapon = form.sides[i].weapon.get();
             side.retreat = form.sides[i].retreat.get();
+            side.riders = form.sides[i].riders.get();
+            side.mages = form.sides[i].mages.get();
+            side.magic = form.sides[i].magic.get();
+            side.bosses = form.sides[i].bosses.get();
         }
 
         if (!road.isEmpty())

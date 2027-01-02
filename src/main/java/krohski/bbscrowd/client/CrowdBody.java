@@ -45,6 +45,8 @@ public class CrowdBody
     private boolean armed;
     /** The colour of its side, or -1 when it doesn't get to show its weapon */
     public int color;
+    /** How big it is compared to a person */
+    public float stature = 1F;
 
     private final CrowdVariant variant;
     private final int index;
@@ -199,7 +201,7 @@ public class CrowdBody
 
     public float getScale(float variation)
     {
-        return Math.max(0.01F, (1F + this.size * variation) * (this.variant == null ? 1F : this.variant.scale.get()));
+        return Math.max(0.01F, this.stature * (1F + this.size * variation) * (this.variant == null ? 1F : this.variant.scale.get()));
     }
 
     /** The past isn't what it was, so the animation has to be played again. */
@@ -407,14 +409,14 @@ public class CrowdBody
             return 1F;
         }
 
-        if (!mode.moving || stride <= 0F || !(this.form instanceof ModelForm form) || !CrowdModels.isOwn(form.model.get()))
+        if (!mode.moving || stride <= 0F || !(this.form instanceof ModelForm form) || !CrowdModels.hasOwnBones(form.model.get()))
         {
             return this.tempo;
         }
 
-        float speed = stride * 20F / CrowdModels.getSpeed(mode);
+        float speed = stride * 20F / CrowdModels.getSpeed(mode) / this.stature;
 
-        return Math.round(Math.max(0.55F, Math.min(1.7F, speed)) * 20F) / 20F;
+        return Math.round(Math.max(this.stature > 1.5F ? 0.3F : 0.55F, Math.min(1.7F, speed)) * 20F) / 20F;
     }
 
     private void applyActions()

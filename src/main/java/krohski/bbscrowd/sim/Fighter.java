@@ -72,6 +72,45 @@ public class Fighter extends CrowdAgent
     public double peekX, peekZ;
     public int cycles;
 
+    /* See Legion */
+    /** On a horse, which goes this way, this fast */
+    public boolean mounted;
+    public double heading, gait;
+    /** How many times the legs of the horse have gone around */
+    public double gallop, prevGallop;
+    /** The horse after its rider has fallen off */
+    public double horseX, horseY, horseZ, horseSpeed;
+    public double prevHorseX, prevHorseY, prevHorseZ;
+    public float horseYaw, prevHorseYaw;
+    public int horseUntil;
+    /** As big as a house */
+    public boolean boss;
+    public int health;
+    public boolean roared;
+    /** In the air */
+    public float hop, prevHop;
+    public int hopFrom, hopUntil;
+    public double hopBase, hopHigh;
+    /** Gets up again after this fall */
+    public boolean spared;
+    /** Falls as soon as the ice is gone */
+    public boolean doomed;
+    /** When the blow came that turned it into ice */
+    public int frozenAt = -1000;
+
+    /* Magic, see Spell. Where it comes from and goes to is the same as with arrows */
+    public int spell;
+    public int chained;
+    public double chainX, chainY, chainZ, chain2X, chain2Y, chain2Z;
+    public int domeFrom, domeUntil;
+    public double domeX, domeY, domeZ;
+    public int domeHit = -1000;
+    public double domeHitX, domeHitY, domeHitZ;
+
+    /** What it throws in a brawl, counted from 1, and when it does that again */
+    public int tossed;
+    public int tossAt;
+
     /* The last bullet or arrow it sent off */
     public int shotTick = -1000;
     public int shotFlight = 1;

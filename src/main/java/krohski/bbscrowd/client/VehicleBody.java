@@ -34,6 +34,16 @@ public class VehicleBody
     /** On a motorbike */
     private ModelForm rider;
     private final boolean own;
+
+    /* Horses */
+    private List<Steed> steeds = List.of();
+    private long seed;
+    public boolean old;
+    /** Two lanterns, which is all there was */
+    public boolean lamps;
+    /** How far ahead it's drawn, in blocks */
+    public float shift;
+    private double speed;
     private boolean police;
     private int offset;
     private ModelInstance model;
@@ -63,6 +73,8 @@ public class VehicleBody
 
     public static VehicleBody create(Vehicle vehicle, int generation, long seed)
     {
+        if (vehicle.isOld()) return createOld(vehicle, generation, seed);
+
         ModelForm form = Weapons.create("vehicles", vehicle.id, vehicle.textures.get((int) Math.floorMod(seed >> 7, (long) vehicle.textures.size())));
 
         ModelForm rider = null;
@@ -86,6 +98,61 @@ public class VehicleBody
         body.rider = rider;
         body.police = vehicle == Vehicle.POLICE;
         body.offset = (int) Math.floorMod(seed >> 13, 16L);
+
+        return body;
+    }
+
+    /** Somebody on a horse, or on whatever one or two of them pull. */
+    private static VehicleBody createOld(Vehicle vehicle, int generation, long seed)
+    {
+        boolean alone = vehicle == Vehicle.HORSE;
+        List<Steed> steeds = new ArrayList<>();
+        ModelForm form;
+
+        if (alone)
+        {
+            steeds.add(Steed.createRiding(seed));
+            form = steeds.get(0).form;
+        }
+        else
+        {
+            form = Weapons.create("horses", vehicle.id, vehicle.textures.get((int) Math.floorMod(seed >> 7, (long) vehicle.textures.size())));
+
+            for (int i = 0; i < (vehicle == Vehicle.CARRIAGE ? 2 : 1); i++)
+            {
+                /* The two in front of a carriage look alike */
+                Steed steed = Steed.createPulling(vehicle == Vehicle.CARRIAGE ? seed >> 3 << 3 : seed);
+
+                Weapons.attach(form, steed.form, "horse").transform.get().translate.x = vehicle == Vehicle.CARRIAGE ? i == 0 ? -0.5F : 0.5F : 0F;
+                steeds.add(steed);
+            }
+
+            if (vehicle == Vehicle.CART)
+            {
+                String[] loads = {"load_hay", "load_sacks", "load_barrels"};
+                int load = (int) Math.floorMod(seed >> 17, 4L);
+
+                for (int i = 0; i < loads.length; i++) form.pose.get().getOrCreate(loads[i]).visible = i == load;
+            }
+        }
+
+        ModelForm rider = Costumes.createFolk(seed);
+        ActionsConfig actions = new ActionsConfig();
+        BodyPart part = Weapons.attach(form, rider, "seat");
+
+        actions.actions.put("idle", new ActionConfig(alone ? "ride_horse" : "drive"));
+        rider.actions.set(actions);
+        part.transform.get().translate.set(0F, alone ? -0.39F : -0.38F, 0F);
+
+        VehicleBody body = new VehicleBody(form, false, generation, 1F, vehicle.length, vehicle.width);
+
+        body.rider = rider;
+        body.steeds = steeds;
+        body.old = true;
+        body.lamps = vehicle == Vehicle.CARRIAGE;
+        body.seed = seed;
+        /* The middle is between the horse and what it pulls */
+        body.shift = vehicle == Vehicle.CART ? -1.3F : vehicle == Vehicle.CARRIAGE ? -1.5F : 0F;
 
         return body;
     }
@@ -134,6 +201,12 @@ public class VehicleBody
         }
     }
 
+    /** In blocks per tick, for how the horses go. */
+    public void setSpeed(double speed)
+    {
+        this.speed = speed;
+    }
+
     /**
      * @param way how far it has gone, in blocks
      * @param steer in degrees, to the right
@@ -149,6 +222,14 @@ public class VehicleBody
         }
 
         if (!(this.form instanceof ModelForm form)) return;
+
+        for (Steed steed : this.steeds)
+        {
+            /* Two of them are never quite in step */
+            steed.update(way / 2.35D + this.steeds.indexOf(steed) * 0.13D, this.speed, tick, this.seed + this.steeds.indexOf(steed));
+        }
+
+        if (this.lamps) form.pose.get().getOrCreate("lights").lighting = 1F;
 
         this.findWheels(form);
 

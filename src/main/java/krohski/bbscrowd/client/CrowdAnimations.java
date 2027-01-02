@@ -137,8 +137,8 @@ public class CrowdAnimations
             case SHOOT -> new String[] {held, "shoot", "shooting"};
             case BLOCK -> new String[] {held, "block", "blocking", "parry", "guard", "pole_block"};
             case DODGE -> new String[] {"dodge", "evade", "roll"};
-            case HURT -> new String[] {"hurt", "damage", "damaged", "flinch"};
-            case FALL -> new String[] {"death", "die", "dying", "dead", "knockdown", "fall"};
+            case HURT -> new String[] {held, "hurt", "damage", "damaged", "flinch"};
+            case FALL -> new String[] {held, "death", "die", "dying", "dead", "knockdown", "fall"};
             case RISE -> new String[] {"rise", "get_up", "getup", "stand_up"};
             case SURRENDER -> new String[] {"surrender", "hands_up", "handsup"};
             case ARGUE -> new String[] {"argue", "angry", "shout"};
@@ -191,7 +191,7 @@ public class CrowdAnimations
 
     private static boolean isRanged(String style)
     {
-        return "bow".equals(style) || "pistol".equals(style) || "rifle".equals(style);
+        return "bow".equals(style) || "pistol".equals(style) || "rifle".equals(style) || "staff".equals(style);
     }
 
     /** Whether there is an animation for just that, and not only something that comes close. */

@@ -11,6 +11,7 @@ import krohski.bbscrowd.sim.FightCovers;
 import krohski.bbscrowd.sim.FightInput;
 import krohski.bbscrowd.sim.FightSimulation;
 import krohski.bbscrowd.sim.Fighter;
+import krohski.bbscrowd.sim.Ground;
 import krohski.bbscrowd.sim.ModeLog;
 import krohski.bbscrowd.sim.Weapon;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -28,7 +29,9 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Draws a fight: both sides, what they shoot with, and what they hide behind. */
@@ -46,6 +49,9 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     private final Doorways doorways = new Doorways();
     private final ModelForm[] props = {createProp("crate"), createProp("crates"), createProp("barrel"), createProp("sandbags")};
     private final ModelForm arrow = Weapons.create("weapons", "arrow", "arrow");
+    private final ModelForm[] thrown = {Weapons.create("items", "bottle", "bottle_green"), Weapons.create("items", "tankard", "tankard"), Weapons.create("props", "stool", "stool")};
+    private final Map<Integer, Steed> steeds = new HashMap<>();
+    private final Ruins ruins = new Ruins();
     private final StubEntity stub = new StubEntity();
     private final Joints joints = new Joints();
     private int key;
@@ -88,7 +94,8 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     {
         int key = this.form.seed.get();
 
-        for (int value : new int[] {this.form.style.get(), this.form.outcome.get(), this.form.sides[0].weapon.get(), this.form.sides[1].weapon.get(), this.form.covers.get(), Math.round(this.form.warmup.get() * 20F)})
+        for (FightForm.Side side : this.form.sides) key = key * 31 + Math.round(side.riders.get() * 100F) + Math.round(side.mages.get() * 100F) * 101 + side.bosses.get() * 7 + side.magic.get() * 3;
+        for (int value : new int[] {this.form.things.get() ? 1 : 0, this.form.style.get(), this.form.outcome.get(), this.form.sides[0].weapon.get(), this.form.sides[1].weapon.get(), this.form.covers.get(), Math.round(this.form.warmup.get() * 20F)})
         {
             key = key * 31 + value;
         }
@@ -124,6 +131,8 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     protected void clearBodies()
     {
         for (List<CrowdBody> side : this.bodies) side.clear();
+
+        this.steeds.clear();
     }
 
     @Override
@@ -230,6 +239,8 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
     {
         FightSimulation fight = (FightSimulation) act;
         FightEffects effects = new FightEffects(frame);
+        Glow light = new Glow(frame);
+        Magic magic = new Magic(frame, light);
         MatrixStack stack = frame.stack;
         float between = frame.between;
         boolean smooth = this.form.fadeStyle.get() == CrowdForm.FADE_SMOOTH;
@@ -240,6 +251,8 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
         {
             this.updateBodies(fight);
             this.renderCovers(frame, fight);
+
+            if (this.form.ruins.get() > 0F) this.ruins.render(this, frame, this.form, fight.getInput(), this.form.isOnGround() && frame.film ? this.getGround() : Ground.FLAT, this.form.ruins.get(), light);
         }
 
         if (!fight.getCars().isEmpty())
@@ -265,20 +278,27 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
                 float fade = Lerps.lerp(fighter.prevFade, fighter.fade, between);
 
                 if (fighter.weapon == Weapon.BOW && !frame.picking) this.renderArrow(frame, effects, fighter);
+                if (!frame.picking && fighter.tossed > 0) this.renderTossed(frame, magic, fighter);
+                if (!frame.picking && frame.tick < fighter.horseUntil) this.renderRunaway(frame, fighter, s, smooth);
                 if (fighter.hiddenUntil != 0 && fighter.prevFade <= 0F || fade <= 0.02F) continue;
                 if (!takenOut.isEmpty() && takenOut.contains(People.getKey(s * SIDE + i, People.getGeneration(fighter)))) continue;
 
                 double x = Lerps.lerp(fighter.prevX, fighter.x, between);
-                double y = Lerps.lerp(fighter.prevY, fighter.y, between);
+                double floor = Lerps.lerp(fighter.prevY, fighter.y, between);
+                double y = floor + Lerps.lerp(fighter.prevHop, fighter.hop, between);
                 double z = Lerps.lerp(fighter.prevZ, fighter.z, between);
 
                 frame.push(x, y, z);
 
-                boolean visible = frame.isVisible(3F);
+                boolean visible = frame.isVisible(fighter.boss ? 6F : fighter.mounted ? 4F : 3F);
 
                 if (frame.picking)
                 {
-                    if (visible) CrowdGuides.pickBox(stack, -0.35F, 0F, -0.35F, 0.35F, 1.8F, 0.35F);
+                    if (visible) {
+                        float wide = fighter.boss ? 1.3F : 0.35F;
+
+                        CrowdGuides.pickBox(stack, -wide, 0F, -wide, wide, fighter.boss ? 4.6F : fighter.mounted ? 3F : 1.8F, wide);
+                    }
 
                     stack.pop();
 
@@ -294,7 +314,9 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
                     /* What they shoot may be on screen when they aren't */
                     effects.addShot(fighter, x, y, z, yaw, scale);
 
-                    if (visible) effects.addHit(fighter, x, y, z, yaw);
+                    if (visible && !fighter.boss) effects.addHit(fighter, x, y, z, yaw);
+
+                    magic.add(fighter, x, floor, z, yaw);
                 }
 
                 if (!visible)
@@ -304,7 +326,26 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
                     continue;
                 }
 
-                frame.drawShadow(x, y, z, (fighter.down ? 0.7F : 0.45F) * scale, fade * fade);
+                if (fighter.mounted)
+                {
+                    stack.pop();
+                    y = floor + this.renderHorse(frame, fighter, this.getSteed(s, i, fighter), x, floor, z, yaw, Lerps.lerp(fighter.prevGallop, fighter.gallop, between), fighter.gait, fade, smooth);
+
+                    if (!frame.shadowPass && this.form.effects.get()) magic.addHooves(x, floor, z, yaw, fighter.gallop, fighter.gait, fighter.index * 7L + s);
+
+                    frame.push(x, y, z);
+                }
+                else if (y > floor + 0.01D)
+                {
+                    stack.pop();
+                    frame.push(x, floor, z);
+                    frame.drawShadow(x, floor, z, 0.5F * scale, fade * fade * 0.7F);
+                    stack.pop();
+                    frame.push(x, y, z);
+                }
+                else frame.drawShadow(x, y, z, (fighter.down ? 0.7F : 0.45F) * scale, fade * fade);
+
+                double height = y;
 
                 body.update(fighter, fight.getLog(s, i), frame.tick, 1F, frame.world);
                 body.place(x, y, z, yaw, Lerps.lerp(fighter.prevHeadYaw, fighter.headYaw, between), Lerps.lerp(fighter.prevHeadPitch, fighter.headPitch, between));
@@ -325,7 +366,7 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
                     float struck = frame.getTime() - fighter.hitTick;
                     boolean hurt = this.form.effects.get() && fighter.hitKind == Fighter.HIT_LANDED && struck >= 0F && struck < 4F;
 
-                    this.joints.render(frame, body.form, () -> this.renderOne(frame, body.form, body.entity, frame.getLight(x, y, z), hurt ? HURT : frame.context.overlay, smooth && fade < 1F ? mulAlpha(frame.context.color, fade) : frame.context.color));
+                    this.joints.render(frame, body.form, () -> this.renderOne(frame, body.form, body.entity, frame.getLight(x, height, z), hurt ? HURT : frame.context.overlay, smooth && fade < 1F ? mulAlpha(frame.context.color, fade) : frame.context.color));
                 }
 
                 stack.pop();
@@ -334,6 +375,90 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
 
         this.joints.finish(frame);
         effects.draw();
+        magic.draw();
+    }
+
+    /** @return how high up the rider is */
+    private double renderHorse(StageFrame frame, Fighter fighter, Steed steed, double x, double y, double z, float yaw, double around, double speed, float fade, boolean smooth)
+    {
+        float up = steed.update(around, speed, frame.getTime(), fighter.index * 13L + fighter.side * 5L);
+        double sin = Math.sin(Math.toRadians(yaw));
+        double cos = Math.cos(Math.toRadians(yaw));
+
+        for (int i = -1; i <= 1; i++)
+        {
+            frame.push(x - sin * i * 0.6D, y, z + cos * i * 0.6D);
+            frame.drawShadow(x - sin * i * 0.6D, y, z + cos * i * 0.6D, 0.55F, fade * fade * 0.7F);
+            frame.stack.pop();
+        }
+
+        frame.push(x, y, z);
+        frame.stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+
+        if (!smooth) steed.fader.fade(fade);
+
+        this.renderOne(frame, steed.form, steed.entity, frame.getLight(x, y + 0.5D, z), frame.context.overlay, smooth && fade < 1F ? mulAlpha(frame.context.color, fade) : frame.context.color);
+        frame.stack.pop();
+
+        return Steed.SEAT + up;
+    }
+
+    /** Its rider is somewhere on the ground. */
+    private void renderRunaway(StageFrame frame, Fighter fighter, int side, boolean smooth)
+    {
+        float between = frame.between;
+        float left = fighter.horseUntil - frame.getTime();
+        float fade = Math.min(1F, left / 24F);
+
+        if (fade <= 0.02F || fighter.hiddenUntil != 0) return;
+
+        double x = Lerps.lerp(fighter.prevHorseX, fighter.horseX, between);
+        double y = Lerps.lerp(fighter.prevHorseY, fighter.horseY, between);
+        double z = Lerps.lerp(fighter.prevHorseZ, fighter.horseZ, between);
+
+        frame.push(x, y, z);
+
+        boolean visible = frame.isVisible(4F);
+
+        frame.stack.pop();
+
+        if (visible) this.renderHorse(frame, fighter, this.getSteed(side, fighter.index, fighter), x, y, z, Lerps.lerp(fighter.prevHorseYaw, fighter.horseYaw, between), Lerps.lerp(fighter.prevGallop, fighter.gallop, between), fighter.horseSpeed, fade, smooth);
+    }
+
+    private Steed getSteed(int side, int index, Fighter fighter)
+    {
+        return this.steeds.computeIfAbsent(side * SIDE + index, (key) -> this.form.getOutfit(side) == FightForm.OUTFIT_KNIGHT ? Steed.createWar(this.form.sides[side].color.get(), false) : this.form.getOutfit(side) == FightForm.OUTFIT_SKELETON ? Steed.createWar(0, true) : Steed.createRiding(fighter.index * 7919L + side * 31L + 5L));
+    }
+
+    /** A bottle, a mug or a stool, until it hits something. */
+    private void renderTossed(StageFrame frame, Magic magic, Fighter fighter)
+    {
+        float since = frame.getTime() - fighter.shotTick;
+
+        if (since < 0F) return;
+
+        if (since > fighter.shotFlight)
+        {
+            if (!frame.shadowPass) magic.addPieces(fighter);
+
+            return;
+        }
+
+        float at = since / fighter.shotFlight;
+        double dx = fighter.shotX - fighter.shotFromX;
+        double dy = fighter.shotY - fighter.shotFromY;
+        double dz = fighter.shotZ - fighter.shotFromZ;
+        ModelForm form = this.thrown[fighter.tossed - 1];
+
+        frame.push(fighter.shotFromX + dx * at, fighter.shotFromY + dy * at + Math.hypot(dx, dz) * 0.3D * at * (1D - at), fighter.shotFromZ + dz * at);
+        frame.stack.multiply(RotationAxis.POSITIVE_Y.rotation((float) Math.atan2(dx, dz)));
+        frame.stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(since * 47F));
+
+        if (fighter.tossed == 3) frame.stack.translate(0F, -0.3F, 0F);
+
+        this.stub.setWorld(frame.world);
+        this.renderOne(frame, form, this.stub, frame.getLight(fighter.shotFromX, fighter.shotFromY, fighter.shotFromZ), OverlayTexture.DEFAULT_UV, frame.context.color);
+        frame.stack.pop();
     }
 
     /** For those without an animation for it: over they go, all in one piece. */
@@ -389,7 +514,7 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
 
         for (int i = 0; i < 2; i++)
         {
-            key = (key * 31 + this.form.getOutfit(i)) * 31 + this.form.sides[i].color.get();
+            key = ((key * 31 + this.form.getOutfit(i)) * 31 + this.form.sides[i].color.get()) * 31 + this.form.sides[i].monster.get();
         }
 
         if (this.key != key)
@@ -435,19 +560,37 @@ public class FightFormRenderer extends StageRenderer<FightForm, FightInput> impl
         }
 
         long seed = FormFader.createSeed(this.form.seed.get() * 2 + side, index, generation);
+
+        if (weapon == Weapon.CLUB)
+        {
+            String[] monster = FightForm.MONSTERS[this.form.sides[side].monster.get()];
+            CrowdBody boss = new CrowdBody(null, Weapons.create("monsters", monster[0], monster[1]), index, generation, seed, false, weapon);
+
+            boss.stature = monster[0].equals("golem") ? 2.8F : 2.5F;
+            boss.color = monster[0].equals("golem") || !this.form.weapons.get() ? -1 : 0;
+
+            return boss;
+        }
+
         CrowdVariant variant = CrowdFormRenderer.pickVariant(this.form.variants, seed, side + 1);
-        Form form = variant == null ? this.createPerson(side, seed) : CrowdFormRenderer.dress(variant, seed);
+        Form form = variant == null ? this.createPerson(side, seed, weapon) : CrowdFormRenderer.dress(variant, seed);
         CrowdBody body = new CrowdBody(variant, form, index, generation, seed, false, weapon);
 
         body.color = this.form.weapons.get() ? this.form.sides[side].color.get() : -1;
 
+        if (variant == null && this.form.getOutfit(side) == FightForm.OUTFIT_GOBLIN) body.stature = 0.8F;
+        if (variant == null && this.form.getOutfit(side) == FightForm.OUTFIT_ORC) body.stature = 1.13F;
+
         return body;
     }
 
-    private Form createPerson(int side, long seed)
+    private Form createPerson(int side, long seed, Weapon weapon)
     {
         int outfit = this.form.getOutfit(side);
 
+        if (outfit >= FightForm.OUTFIT_GOBLIN) return Costumes.createMonster(outfit, seed);
+        if (outfit == FightForm.OUTFIT_WIZARD || weapon == Weapon.STAFF && outfit == FightForm.OUTFIT_KNIGHT) return Costumes.createWizard(this.form.sides[side].color.get(), seed);
+        if (outfit == FightForm.OUTFIT_FOLK) return Costumes.createFolk(seed);
         if (outfit == FightForm.OUTFIT_PEOPLE) return CrowdFormRenderer.createPerson(seed);
 
         ModelForm form = new ModelForm();

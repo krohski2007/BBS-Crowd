@@ -80,6 +80,8 @@ ANIMATIONS = {
     # On a horse
     "ride_horse": play(16, {**SADDLE, **REINS}, {0: {}}, True, bob(1, 0.7)),
     "ride_horse_2": play(16, {**SADDLE, **REINS, "lean": 10, "rh": (6.6, 14.5, -3)}, {0: {}}, True, bob(1, 0.7)),
+    # With the reins, on the seat of a cart
+    "drive": play(60, {**SEAT, "held": 0, "lean": 7, "lh": (-2.4, 16.8, -7.6), "rh": (2.4, 16.8, -7.6)}, {0: {}, 22: {"turn": 9, "sway": 1}, 44: {"turn": -9, "sway": -1}}, True, breathe(2, 0.7)),
     "blade_mount": play(12, {**SADDLE, "lean": 12, "lh": (-3.5, 18.5, -7.5), "rh": (8.6, 26, -2), "w": (92, 14, 0)}, {0: {}}, True, bob(1, 1)),
     "pole_mount": play(12, {**SADDLE, "lean": 18, "twist": 16, "lh": (-2.6, 17.6, -7.5), "rh": (7.4, 17.6, -2.6), "w": (-5, -3, 0), "two": 0}, {0: {}}, True, bob(1, 1)),
     "mount": play(12, {**SADDLE, "lean": 14, "lh": (-3.5, 18.5, -7.5), "rh": (8.6, 25, -2), "w": (80, 14, 0), "two": 0}, {0: {}}, True, bob(1, 1)),

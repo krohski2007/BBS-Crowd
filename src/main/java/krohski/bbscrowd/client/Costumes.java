@@ -74,6 +74,19 @@ public class Costumes
         return create("wizard_" + name + "_" + (1 + roll(seed, 8, 3)), "wizard_hat", "wizard_hat_" + name);
     }
 
+    /** @param kind one of the outfits of a fight */
+    public static ModelForm createMonster(int kind, long seed)
+    {
+        int number = roll(seed, 10, kind == FightForm.OUTFIT_GOBLIN ? 4 : 3) + 1;
+
+        return switch (kind)
+        {
+            case FightForm.OUTFIT_GOBLIN -> create("goblin_" + number, "goblin_ears", "goblin_ears_" + number);
+            case FightForm.OUTFIT_ORC -> roll(seed, 11, 3) == 0 ? create("orc_" + number, "horns") : create("orc_" + number);
+            default -> create("skeleton_" + number);
+        };
+    }
+
     /** Whoever belongs to a stall or a table. */
     public static ModelForm createResident(Place.Role role, long seed)
     {

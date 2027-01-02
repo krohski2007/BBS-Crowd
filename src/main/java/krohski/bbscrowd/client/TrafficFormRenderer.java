@@ -155,6 +155,8 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
             stack.scale(body.scale, body.scale, body.scale);
 
             body.siren = false;
+            body.setSpeed(car.way - car.prevWay);
+            stack.translate(0F, 0F, body.shift);
             body.update(frame.tick, Lerps.lerp(car.prevWay, car.way, between), Lerps.lerp(car.prevSteer, car.steer, between), Lerps.lerp(car.prevBrake, car.brake, between) > 0.5F, frame.world);
 
             if (!smooth) body.fader.fade(fade);
@@ -164,7 +166,11 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
                 body.render(frame, () -> this.renderOne(frame, body.form, body.entity, frame.getLight(x, y + 0.5D, z), frame.context.overlay, smooth && fade < 1F ? mulAlpha(frame.context.color, fade) : frame.context.color));
             }
 
-            if (lit && !car.isWreck() && !frame.shadowPass) addHeadlights(glow, body, fade * (dark ? 1F : 0.35F), dark);
+            if (body.old)
+            {
+                if (body.lamps && dark && !frame.shadowPass) addLanterns(glow, fade);
+            }
+            else if (lit && !car.isWreck() && !frame.shadowPass) addHeadlights(glow, body, fade * (dark ? 1F : 0.35F), dark);
 
             stack.pop();
         }
@@ -180,7 +186,7 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
     private CrowdBody createPassenger(int index, CrowdAgent agent)
     {
         long seed = FormFader.createSeed(this.form.seed.get() * 3 + 17, index, People.getGeneration(agent));
-        CrowdBody body = new CrowdBody(null, CrowdFormRenderer.createPerson(seed), index, People.getGeneration(agent), seed, false);
+        CrowdBody body = new CrowdBody(null, this.form.carriages.get() > 0 && this.form.cars.get() == 0 ? Costumes.createFolk(seed) : CrowdFormRenderer.createPerson(seed), index, People.getGeneration(agent), seed, false);
         double look = agent.getTrait(41);
 
         body.carry(agent.getTrait(40) < 0.55D ? Carried.pick(0, look) : null, true, agent.getTrait(42));
@@ -210,6 +216,15 @@ public class TrafficFormRenderer extends StageRenderer<TrafficForm, TrafficInput
         /* A bright patch close by, and a weaker one further down the road */
         glow.addPool(0F, 0.04F, front + 4F, bike ? 1.3F : 2.1F, 3.6F, 0xffedc4, 0.34F * strength);
         glow.addPool(0F, 0.045F, front + 6.5F, bike ? 1.8F : 2.9F, 6F, 0xffedc4, 0.2F * strength);
+    }
+
+    private static void addLanterns(Glow glow, float strength)
+    {
+        for (int i = -1; i <= 1; i += 2)
+        {
+            glow.addHalo(i * 0.72F, 1.46F, 0.58F, 0.5F, 0xffc46a, 0.7F * strength);
+            glow.addPool(i * 0.9F, 0.04F, 1.2F, 2.6F, 2.6F, 0xffb45a, 0.3F * strength);
+        }
     }
 
     /** Shadows are round, so a car gets a row of them. */

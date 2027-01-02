@@ -14,7 +14,12 @@ public enum Vehicle
     TRUCK("truck", 6.6D, 2.4D, "truck_white", "truck_blue", "truck_red", "truck_green"),
     BUS("bus", 8.75D, 2.55D, "bus_teal", "bus_red", "bus_yellow"),
     BIKE("bike", 2D, 0.8D, "bike_red", "bike_black", "bike_blue", "bike_white", "bike_teal"),
-    POLICE("police", 4.25D, 1.95D, "police");
+    POLICE("police", 4.25D, 1.95D, "police"),
+
+    /* From before there were engines. The textures are those of the carriage, as horses come in all colours */
+    HORSE("horse", 2.5D, 0.8D, "horse_brown"),
+    CART("cart", 5.1D, 1.9D, "cart"),
+    CARRIAGE("carriage", 5.7D, 2D, "carriage_red", "carriage_blue", "carriage_black", "carriage_white");
 
     public final String id;
     public final double length;
@@ -28,8 +33,14 @@ public enum Vehicle
         this.id = id;
         this.length = length;
         this.width = width;
-        this.carries = id.equals("bike") || id.equals("truck") || id.equals("police") ? TrafficInput.NOBODY : id.equals("bus") || id.equals("taxi") ? TrafficInput.PASSENGERS : TrafficInput.SOMEONE;
+        this.carries = id.equals("bike") || id.equals("horse") || id.equals("cart") || id.equals("truck") || id.equals("police") ? TrafficInput.NOBODY : id.equals("bus") || id.equals("taxi") ? TrafficInput.PASSENGERS : TrafficInput.SOMEONE;
         this.textures = List.of(textures);
+    }
+
+    /** Whether it has legs in front of it, or is nothing but legs. */
+    public boolean isOld()
+    {
+        return this == HORSE || this == CART || this == CARRIAGE;
     }
 
     public int getWeight(TrafficForm form)
@@ -43,6 +54,9 @@ public enum Vehicle
             case BUS -> form.buses.get();
             case BIKE -> form.bikes.get();
             case POLICE -> form.police.get();
+            case HORSE -> form.horses.get();
+            case CART -> form.carts.get();
+            case CARRIAGE -> form.carriages.get();
         };
     }
 }

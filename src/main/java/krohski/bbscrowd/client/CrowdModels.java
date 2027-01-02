@@ -56,6 +56,12 @@ public class CrowdModels
         return !toLight(model).equals(model) || !toFull(model).equals(model);
     }
 
+    /** Whether its bones are called like those of the addon's people: its monsters, too. */
+    public static boolean hasOwnBones(String model)
+    {
+        return isOwn(model) || model.startsWith("crowd/monsters/");
+    }
+
     /** What is worn in a crowd instead of the given model. */
     public static String toLight(String model)
     {
@@ -123,8 +129,24 @@ public class CrowdModels
             config.addProperty("procedural", false);
             config.addProperty("culling", true);
 
+            JsonObject model = read(new Link(BBSCrowd.MOD_ID, "models/" + name + "/model.bbs.json"));
+
+            if (id.startsWith("monsters/"))
+            {
+                /* Only what monsters do */
+                JsonObject all = read(new Link(BBSCrowd.MOD_ID, "animations/person.json"));
+                JsonObject animations = new JsonObject();
+
+                for (String key : all.keySet())
+                {
+                    if (key.startsWith("giant_") || key.startsWith("cheer") || key.equals("roar") || key.equals("walk") || key.equals("idle")) animations.add(key, all.get(key));
+                }
+
+                model.add("animations", animations);
+            }
+
             folder.mkdirs();
-            Files.writeString(new File(folder, name + ".bbs.json").toPath(), new Gson().toJson(read(new Link(BBSCrowd.MOD_ID, "models/" + name + "/model.bbs.json"))));
+            Files.writeString(new File(folder, name + ".bbs.json").toPath(), new Gson().toJson(model));
             Files.writeString(new File(folder, "config.json").toPath(), new Gson().toJson(config));
             Files.writeString(marker.toPath(), String.valueOf(VERSION));
 

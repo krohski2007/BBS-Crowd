@@ -9,6 +9,7 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -134,6 +135,139 @@ public class Glow
                 vertex(builder, flat, (float) Math.cos(b) * radius, (float) Math.sin(b) * radius, 0F, color, 0F);
             }
         });
+    }
+
+    /** Flat on the ground, soft on both sides. */
+    public void addRing(float radius, float width, float x, float y, int color, float alpha)
+    {
+        if (alpha <= 0F || radius <= 0F) return;
+
+        Matrix4f matrix = this.here();
+
+        this.shapes.add((builder) ->
+        {
+            float[] rings = {Math.max(0F, radius - width), radius, radius + width};
+
+            for (int r = 0; r < 2; r++)
+            {
+                for (int i = 0; i < SEGMENTS * 2; i++)
+                {
+                    double a = Math.PI * i / SEGMENTS;
+                    double b = Math.PI * (i + 1) / SEGMENTS;
+                    float ax = (float) Math.cos(a), az = (float) Math.sin(a);
+                    float bx = (float) Math.cos(b), bz = (float) Math.sin(b);
+                    float in = r == 0 ? 0F : alpha, out = r == 0 ? alpha : 0F;
+
+                    vertex(builder, matrix, x + ax * rings[r], y, az * rings[r], color, in);
+                    vertex(builder, matrix, x + bx * rings[r], y, bz * rings[r], color, in);
+                    vertex(builder, matrix, x + bx * rings[r + 1], y, bz * rings[r + 1], color, out);
+                    vertex(builder, matrix, x + ax * rings[r], y, az * rings[r], color, in);
+                    vertex(builder, matrix, x + bx * rings[r + 1], y, bz * rings[r + 1], color, out);
+                    vertex(builder, matrix, x + ax * rings[r + 1], y, az * rings[r + 1], color, out);
+                }
+            }
+        });
+    }
+
+    /** From one place to another, always turned to the camera, brightest along the middle. */
+    public void addLine(float x1, float y1, float z1, float x2, float y2, float z2, float width, int color, float alpha)
+    {
+        if (alpha <= 0F) return;
+
+        Matrix4f matrix = this.here();
+        Vector3f from = matrix.transformPosition(new Vector3f(x1, y1, z1));
+        Vector3f to = matrix.transformPosition(new Vector3f(x2, y2, z2));
+        /* The camera is where everything is counted from */
+        Vector3f side = new Vector3f(to).sub(from).cross(new Vector3f(from).add(to).mul(-0.5F));
+
+        if (side.lengthSquared() < 1.0E-9F) return;
+
+        side.normalize().mul(width);
+
+        Matrix4f none = new Matrix4f();
+
+        this.shapes.add((builder) ->
+        {
+            for (int i = -1; i <= 1; i += 2)
+            {
+                float sx = side.x * i, sy = side.y * i, sz = side.z * i;
+
+                vertex(builder, none, from.x, from.y, from.z, color, alpha);
+                vertex(builder, none, to.x, to.y, to.z, color, alpha);
+                vertex(builder, none, to.x + sx, to.y + sy, to.z + sz, color, 0F);
+                vertex(builder, none, from.x, from.y, from.z, color, alpha);
+                vertex(builder, none, to.x + sx, to.y + sy, to.z + sz, color, 0F);
+                vertex(builder, none, from.x + sx, from.y + sy, from.z + sz, color, 0F);
+            }
+        });
+    }
+
+    /** Light that goes up from the ground, and gets lost on the way. */
+    public void addColumn(float radius, float height, int color, float alpha)
+    {
+        if (alpha <= 0F) return;
+
+        Matrix4f matrix = this.here();
+
+        this.shapes.add((builder) ->
+        {
+            for (int i = 0; i < SEGMENTS; i++)
+            {
+                double a = Math.PI * 2D * i / SEGMENTS;
+                double b = Math.PI * 2D * (i + 1) / SEGMENTS;
+                float ax = (float) Math.cos(a) * radius, az = (float) Math.sin(a) * radius;
+                float bx = (float) Math.cos(b) * radius, bz = (float) Math.sin(b) * radius;
+
+                vertex(builder, matrix, ax, 0F, az, color, alpha);
+                vertex(builder, matrix, bx, 0F, bz, color, alpha);
+                vertex(builder, matrix, bx, height, bz, color, 0F);
+                vertex(builder, matrix, ax, 0F, az, color, alpha);
+                vertex(builder, matrix, bx, height, bz, color, 0F);
+                vertex(builder, matrix, ax, height, az, color, 0F);
+            }
+        });
+    }
+
+    /** Half of a bubble: clear in the middle, bright along the edge, with waves that go down it. */
+    public void addDome(float radius, float time, int color, float alpha)
+    {
+        if (alpha <= 0F || radius <= 0F) return;
+
+        Matrix4f matrix = this.here();
+        Vector3f center = matrix.transformPosition(new Vector3f());
+        int rows = 9;
+        int columns = 28;
+
+        this.shapes.add((builder) ->
+        {
+            for (int r = 0; r < rows; r++)
+            {
+                for (int i = 0; i < columns; i++)
+                {
+                    this.domeVertex(builder, matrix, center, radius, r, i, rows, columns, time, color, alpha);
+                    this.domeVertex(builder, matrix, center, radius, r, i + 1, rows, columns, time, color, alpha);
+                    this.domeVertex(builder, matrix, center, radius, r + 1, i + 1, rows, columns, time, color, alpha);
+                    this.domeVertex(builder, matrix, center, radius, r, i, rows, columns, time, color, alpha);
+                    this.domeVertex(builder, matrix, center, radius, r + 1, i + 1, rows, columns, time, color, alpha);
+                    this.domeVertex(builder, matrix, center, radius, r + 1, i, rows, columns, time, color, alpha);
+                }
+            }
+        });
+    }
+
+    private void domeVertex(BufferBuilder builder, Matrix4f matrix, Vector3f center, float radius, int row, int column, int rows, int columns, float time, int color, float alpha)
+    {
+        double up = Math.PI / 2D * row / rows;
+        double around = Math.PI * 2D * column / columns;
+        float x = (float) (Math.cos(around) * Math.cos(up)) * radius;
+        float y = (float) Math.sin(up) * radius;
+        float z = (float) (Math.sin(around) * Math.cos(up)) * radius;
+        Vector3f place = matrix.transformPosition(new Vector3f(x, y, z));
+        Vector3f normal = new Vector3f(place).sub(center).normalize();
+        float edge = 1F - Math.abs(normal.dot(new Vector3f(place).normalize()));
+        float wave = 0.5F + 0.5F * (float) Math.sin(up * 9D + time * 0.22D + Math.sin(around * 3D) * 0.8D);
+
+        vertex(builder, matrix, x, y, z, color, alpha * (0.07F + edge * edge * 0.55F + wave * 0.07F));
     }
 
     /** All at once, after everything solid: light adds up, and hides nothing. */
