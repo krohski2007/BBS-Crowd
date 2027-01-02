@@ -204,6 +204,7 @@ public class CrowdPresets
                 form.width.set(5F);
                 form.spread.set(true);
                 form.things.set(true);
+                form.mingle.set(true);
                 setCount(form, 4);
                 form.outcome.set(FightInput.ENDLESS);
                 form.bodyTime.set(0F);
@@ -405,6 +406,7 @@ public class CrowdPresets
                 form.itemStyle.set(1);
                 form.umbrellas.set(0F);
                 form.leaveChance.set(0.15F);
+                form.mingle.set(CrowdInput.MINGLE_DODGE);
 
                 /* Two rows with a street in between */
                 for (int i = 0; i < 3; i++)
@@ -444,6 +446,7 @@ public class CrowdPresets
                 form.walkSpeed.set(1.5F);
                 form.outfit.set(1);
                 form.umbrellas.set(0F);
+                form.mingle.set(CrowdInput.MINGLE_DODGE);
                 addPlace(form, Place.BAR, 0F, 5.2F, 0F);
                 addPlace(form, Place.TABLE, -2.6F, 0.6F, 0F);
                 addPlace(form, Place.TABLE, 2.6F, 0.6F, 0F);

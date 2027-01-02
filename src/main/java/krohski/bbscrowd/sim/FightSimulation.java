@@ -1091,6 +1091,16 @@ public final class FightSimulation implements Act<FightInput>
         {
             boolean far = distance > (this.input.style == FightInput.BRAWL ? 3D : 4D);
 
+            if (foe.boss && distance < 9D)
+            {
+                /* All around it, and not on one heap */
+                double angle = Math.atan2(-dz, -dx) + (fighter.getTrait(74) - 0.5D) * 3.6D * Math.min(1D, (9D - distance) / 3D);
+
+                this.goTo(foe.x + Math.cos(angle) * reach * 0.9D, foe.z + Math.sin(angle) * reach * 0.9D, fighter, this.input.runSpeed * 0.9D, CrowdMode.CHARGE);
+
+                return;
+            }
+
             this.goTo(foe.x - dx / distance * reach * 0.9D, foe.z - dz / distance * reach * 0.9D, fighter, far ? this.input.runSpeed : this.input.walkSpeed, far ? CrowdMode.CHARGE : CrowdMode.STEP);
 
             return;

@@ -434,6 +434,15 @@ public class Residents
             }
         }
 
+        CrowdArea show = this.getShow(agent);
+
+        if (show != null && agent.getTrait(67) < 0.85D)
+        {
+            this.look(agent, Math.toDegrees(Math.atan2(-(show.x - agent.x), show.z - agent.z)), 0D);
+
+            return;
+        }
+
         CrowdAgent speaker = null;
 
         for (int i = first; i < Math.min(first + Place.SEATS, this.agents.size()); i++)
@@ -445,6 +454,17 @@ public class Residents
 
         if (speaker == null || Math.floorMod(this.tick / 34 + agent.index * 3, 7) == 0) this.look(agent, agent.yaw + (agent.getTrait(65) - 0.5D) * 40D, 12D);
         else this.look(agent, Math.toDegrees(Math.atan2(-(speaker.x - agent.x), speaker.z - agent.z)), 2D);
+    }
+
+    /** There is something better to look at than the others at the table. */
+    private CrowdArea getShow(CrowdAgent agent)
+    {
+        for (CrowdArea area : this.input.areas)
+        {
+            if (area.type == CrowdArea.FOCUS && Math.hypot(area.x - agent.x, area.z - agent.z) < area.radius && Math.abs(area.y - agent.y) < 5D) return area;
+        }
+
+        return null;
     }
 
     private boolean isAtTable(CrowdMode mode)

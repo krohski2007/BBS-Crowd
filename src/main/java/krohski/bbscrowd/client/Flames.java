@@ -60,7 +60,7 @@ public class Flames
     /** Goes up, and with the wind. */
     public static void addSmoke(BufferBuilder builder, MatrixStack stack, float time, long seed, float size, int color, float strength)
     {
-        int count = 12;
+        int count = 15;
 
         for (int i = 0; i < count; i++)
         {
@@ -72,8 +72,8 @@ public class Flames
             float up = age * size * 7F;
             float x = (random(key) - 0.5F) * size * (0.5F + age) + age * age * size * 2.4F;
             float z = (random(key + 1) - 0.5F) * size * (0.5F + age) + age * size * 0.6F;
-            float half = size * (0.16F + age * 0.4F) * (0.8F + random(key + 2) * 0.4F);
-            float alpha = Math.min(1F, age * 6F) * (1F - age) * 0.34F * strength;
+            float half = size * (0.15F + age * 0.3F) * (0.8F + random(key + 2) * 0.4F);
+            float alpha = Math.min(1F, age * 6F) * (1F - age) * 0.3F * strength;
 
             CrowdGuides.box(builder, stack, x - half, up - half, z - half, x + half, up + half, z + half, color, alpha);
         }

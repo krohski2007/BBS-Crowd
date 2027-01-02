@@ -534,7 +534,7 @@ public class Demo extends Script
 
         form.seed.set(3);
         form.width.set(16F);
-        this.start("cavalry", 500, look(-3, -57.2, 97.6, -12, -58.6, 110), look(7, -57.4, 99.6, 2, -58.8, 110));
+        this.start("cavalry", 170, look(-9, -57.2, 101, -14, -58.4, 110), look(7, -57.2, 99.8, 5, -58.8, 110), look(7.4, -57, 99.4, 4, -58.8, 110));
 
         Replay replay = this.add(form, 0D, Town.GROUND, 110D);
 
@@ -1474,7 +1474,7 @@ public class Demo extends Script
         this.scene(only, "tavern_brawl", this::createTavernBrawl, 60, 240);
         this.scene(only, "country", this::createCountry, 100, 260);
         this.scene(only, "farm", this::createFarm, 80, 200);
-        this.scene(only, "cavalry", this::createCavalry, 15, 195);
+        this.scene(only, "cavalry", this::createCavalry, 15, 165);
         this.scene(only, "monsters", this::createMonsters, 50, 200);
         this.scene(only, "boss", this::createBoss, 20, 260);
         this.scene(only, "golem", this::createGolem, 60, 240);

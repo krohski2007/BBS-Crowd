@@ -55,7 +55,7 @@ public class Ruins
         double length = Math.max(1D, Math.hypot(b.x - a.x, b.z - a.z));
         double dirX = (b.x - a.x) / length;
         double dirZ = (b.z - a.z) / length;
-        int count = (int) Math.max(16, Math.min(150, (length + 4D) * (input.width + 4D) * 0.2D));
+        int count = (int) Math.max(16, Math.min(150, (length + 4D) * (input.width + 4D) * 0.14D));
 
         for (int i = 0; i < count; i++)
         {
