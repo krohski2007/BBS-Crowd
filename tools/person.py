@@ -322,6 +322,13 @@ def pack(length, frames, head=True):
     return {"duration": round(length, 4), "groups": groups}
 
 
+def looks(name):
+    """Of those in tales.py, the ones that go on and on."""
+    import tales
+
+    return name in tales.ANIMATIONS and tales.ANIMATIONS[name][2] and name != "frozen"
+
+
 def write():
     out = {}
 
@@ -333,7 +340,7 @@ def write():
         out[name] = pack(length, frames)
 
     for name, (length, frames, _) in fight.build(ANIMATIONS["walk"], ANIMATIONS["run"]).items():
-        out[name] = pack(length / 20, frames, name.split("_")[-1] in ("ready", "step", "charge", "aim", "crouch", "ride") or name.startswith("cheer") or name.split("_")[0] in ("argue", "scared", "surrender", "guard", "escort", "led"))
+        out[name] = pack(length / 20, frames, name.split("_")[-1] in ("ready", "step", "charge", "aim", "crouch", "ride") or name.startswith("cheer") or name.split("_")[0] in ("argue", "scared", "surrender", "guard", "escort", "led") or looks(name))
 
     with open(FILE, "w") as file:
         json.dump(out, file, separators=(",", ":"))
