@@ -57,7 +57,7 @@ loom {
 			}
 
 			if (project.hasProperty('demo')) {
-				vmArgs '-Dbbscrowd.demo=true', "-Dbbscrowd.scenes=${project.findProperty('scenes') ?: ''}", "-Dbbscrowd.stills=${project.hasProperty('stills')}"
+				vmArgs '-Dbbscrowd.demo=true', "-Dbbscrowd.scenes=${project.findProperty('scenes') ?: 'tavern'}", "-Dbbscrowd.stills=${project.hasProperty('stills')}"
 			}
 		}
 	}
