@@ -434,6 +434,189 @@ public class Demo extends Script
         this.add(form, 0D, Town.GROUND, 12D);
     }
 
+    /* Long ago */
+
+    private void createMarket()
+    {
+        CrowdForm form = CrowdPresets.create("market");
+
+        form.count.set(26);
+        form.seed.set(3);
+        this.start("market", 500, look(Hamlet.X + -1.6, -56.6, Hamlet.Z - 11.5, Hamlet.X + 0.4, -59.2, Hamlet.Z), look(Hamlet.X + 2, -57.3, Hamlet.Z - 7.4, Hamlet.X + -1.4, -59.2, Hamlet.Z + 3));
+        this.add(form, Hamlet.X, Town.GROUND, Hamlet.Z);
+    }
+
+    private void createStall()
+    {
+        CrowdForm form = CrowdPresets.create("market");
+
+        form.count.set(26);
+        form.seed.set(3);
+        this.start("stall", 500, look(Hamlet.X + -0.4, -58, Hamlet.Z - 2.6, Hamlet.X + -5, -59, Hamlet.Z), look(Hamlet.X + 0.2, -58, Hamlet.Z + 1.8, Hamlet.X + -5, -59, Hamlet.Z + 0.4));
+        this.add(form, Hamlet.X, Town.GROUND, Hamlet.Z);
+    }
+
+    private void createTavern()
+    {
+        CrowdForm form = CrowdPresets.create("tavern");
+
+        form.seed.set(4);
+        this.start("tavern", 500, look(Hamlet.TAVERN + 1.2, -57.4, Hamlet.Z - 2.6, Hamlet.TAVERN - 2.4, -59.2, Hamlet.Z + 0.8), look(Hamlet.TAVERN + 0.2, -57.3, Hamlet.Z - 1.4, Hamlet.TAVERN - 1.2, -59, Hamlet.Z + 3));
+
+        Replay replay = this.add(form, Hamlet.TAVERN, Town.GROUND, Hamlet.Z);
+
+        key(replay, form.toast, 0, false);
+        key(replay, form.toast, 190, true);
+        key(replay, form.toast, 250, false);
+    }
+
+    private void createTavernBrawl()
+    {
+        CrowdForm guests = CrowdPresets.create("tavern");
+        FightForm form = CrowdPresets.createFight("tavern_brawl");
+
+        guests.seed.set(4);
+        guests.count.set(0);
+
+        /* Room for it in the middle */
+        for (var part : List.copyOf(guests.parts.getAllTyped()))
+        {
+            if (part.getForm() instanceof krohski.bbscrowd.forms.CrowdPlaceForm place && place.type.get() != 3 && part.transform.get().translate.x > 0F) guests.parts.removeBodyPart(part);
+        }
+
+        form.seed.set(8);
+        form.pace.set(0.4F);
+        this.start("tavern_brawl", 500, look(Hamlet.TAVERN + 5.4, -57.6, Hamlet.Z - 5.6, Hamlet.TAVERN + 1, -59.2, Hamlet.Z), look(Hamlet.TAVERN + 4.6, -57.8, Hamlet.Z - 6, Hamlet.TAVERN + 0.6, -59.2, Hamlet.Z + 0.4));
+        this.add(form, Hamlet.TAVERN + 2, Town.GROUND, Hamlet.Z - 0.6);
+        this.add(guests, Hamlet.TAVERN, Town.GROUND, Hamlet.Z);
+    }
+
+    private void createCountry()
+    {
+        TrafficForm form = CrowdPresets.createTraffic("country");
+        CrowdForm people = new CrowdForm();
+
+        form.seed.set(6);
+        form.count.set(7);
+        people.count.set(12);
+        people.outfit.set(1);
+        people.version.set(1);
+        people.pathEnds.set(CrowdInput.END_FADE);
+        people.pathWidth.set(1.4F);
+        people.items.set(0.4F);
+        people.itemStyle.set(1);
+        people.seed.set(3);
+        point(people, 5.4F, -30F);
+        point(people, 5.4F, 30F);
+        this.start("country", 500, look(Hamlet.X + 4.6, -57.6, Hamlet.Z - 8, Hamlet.X - 1, -58.9, Hamlet.Z + 3), look(Hamlet.X + 4.2, -57.9, Hamlet.Z - 2, Hamlet.X - 1, -58.9, Hamlet.Z + 9));
+        this.add(form, Hamlet.X, Town.GROUND, Hamlet.Z);
+        this.add(people, Hamlet.X, Town.GROUND, Hamlet.Z);
+    }
+
+    private void createFarm()
+    {
+        CrowdForm form = CrowdPresets.create("farm");
+
+        form.seed.set(2);
+        this.start("farm", 400, look(-7.6, -56, 101.6, 0, -59.8, 109), look(-3.4, -56.2, 100.6, 0, -59.8, 109));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    /** The two sides along X. */
+    private static FightForm tale(String preset, float half)
+    {
+        return fight(preset, -half, 0F, half, 0F);
+    }
+
+    private void createCavalry()
+    {
+        FightForm form = tale("cavalry", 20F);
+
+        form.seed.set(3);
+        form.width.set(16F);
+        this.start("cavalry", 170, look(-9, -57.2, 101, -14, -58.4, 110), look(7, -57.2, 99.8, 5, -58.8, 110), look(7.4, -57, 99.4, 4, -58.8, 110));
+
+        Replay replay = this.add(form, 0D, Town.GROUND, 110D);
+
+        key(replay, form.fighting, 0, false);
+        key(replay, form.fighting, 20, true);
+    }
+
+    private void createMonsters()
+    {
+        FightForm form = tale("monsters", 11F);
+
+        form.seed.set(5);
+        form.width.set(13F);
+        this.start("monsters", 500, look(-4.6, -57.2, 101.6, 0.6, -59, 110), look(1.6, -57.4, 102, 0.6, -59, 110));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    private void createBoss()
+    {
+        FightForm form = tale("boss", 10F);
+
+        form.seed.set(4);
+        form.width.set(12F);
+        form.pace.set(0.35F);
+        form.sides[1].monster.set(2);
+        this.start("boss", 600, look(-7.4, -57.6, 102.6, 4, -57.2, 110), look(-3.6, -57.4, 101, 2.4, -57.6, 110));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    private void createGolem()
+    {
+        FightForm form = tale("boss", 10F);
+
+        form.seed.set(9);
+        form.width.set(12F);
+        form.pace.set(0.35F);
+        form.sides[1].monster.set(3);
+        form.sides[0].mages.set(0.3F);
+        form.sides[0].color.set(4);
+        this.start("golem", 600, look(-6.4, -57.4, 101.6, 3, -57.4, 110), look(-1, -57.2, 100.6, 2, -57.8, 110));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    private void createMagic()
+    {
+        FightForm form = tale("magic", 10F);
+
+        form.seed.set(3);
+        form.width.set(11F);
+        this.start("magic", 500, look(-5, -57, 99.6, 0, -58.6, 110), look(3.6, -57.2, 99.4, 0, -58.6, 110));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    private void createWizards()
+    {
+        FightForm form = tale("magic", 6.5F);
+
+        form.seed.set(6);
+        form.width.set(6F);
+
+        for (FightForm.Side side : form.sides)
+        {
+            side.count.set(4);
+            side.mages.set(1F);
+        }
+
+        form.sides[0].color.set(4);
+        form.sides[1].color.set(0);
+        this.start("wizards", 500, look(-5.6, -57.6, 103.4, 1, -58.6, 110), look(-2.6, -57.4, 102.4, 0.6, -58.7, 110));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
+    private void createAftermath()
+    {
+        FightForm form = tale("aftermath", 12F);
+
+        form.seed.set(4);
+        form.width.set(18F);
+        this.start("aftermath", 400, look(-9, -57.4, 99, 0, -59.2, 110), look(-3, -58, 100.4, 1, -59, 111));
+        this.add(form, 0D, Town.GROUND, 110D);
+    }
+
     /* Traffic */
 
     private static TrafficForm road(String preset, float... points)
@@ -1259,7 +1442,11 @@ public class Demo extends Script
             BBSSettings.videoPlaySoundAfterExport.set(false);
             System.out.println("[smoke] skins: " + CrowdSkins.count(CrowdVariant.SKINS_WIDE) + " wide, " + CrowdSkins.count(CrowdVariant.SKINS_SLIM) + " slim");
         });
-        this.then(60, () -> new Town(Script::command).build());
+        this.then(60, () ->
+        {
+            new Town(Script::command).build();
+            new Hamlet(Script::command).build();
+        });
         this.then(100, () -> UIScreen.open(BBSModClient.getDashboard()));
         this.then(40, () -> {});
 
@@ -1281,6 +1468,19 @@ public class Demo extends Script
         this.scene(only, "duel", this::createDuel, 40, 180);
         this.scene(only, "shootout", this::createShootout, 60, 240);
         this.scene(only, "village", this::createVillage, 100, 220);
+        this.scene(only, "market", this::createMarket, 120, 300);
+        this.scene(only, "stall", this::createStall, 120, 300);
+        this.scene(only, "tavern", this::createTavern, 100, 300);
+        this.scene(only, "tavern_brawl", this::createTavernBrawl, 60, 240);
+        this.scene(only, "country", this::createCountry, 100, 260);
+        this.scene(only, "farm", this::createFarm, 80, 200);
+        this.scene(only, "cavalry", this::createCavalry, 15, 165);
+        this.scene(only, "monsters", this::createMonsters, 50, 200);
+        this.scene(only, "boss", this::createBoss, 20, 260);
+        this.scene(only, "golem", this::createGolem, 60, 240);
+        this.scene(only, "magic", this::createMagic, 60, 240);
+        this.scene(only, "wizards", this::createWizards, 20, 200);
+        this.scene(only, "aftermath", this::createAftermath, 40, 160);
         this.scene(only, "brawl", this::createBrawl, 90, 240);
         this.then(1, Demo::prepare);
         this.scene(only, "crossing", this::createCrossing, 100, 260);
