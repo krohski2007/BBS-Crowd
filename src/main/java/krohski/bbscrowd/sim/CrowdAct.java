@@ -8,8 +8,14 @@ public class CrowdAct implements Act<CrowdInput>
 {
     public final CrowdSimulation simulation;
 
+    public final Residents residents = new Residents();
+
     private final List<ModeLog> logs = new ArrayList<>();
+    private final List<ModeLog> residentLogs = new ArrayList<>();
     private Surroundings surroundings = Surroundings.NONE;
+
+    private record State(List<CrowdAgent> agents, List<CrowdAgent> residents, List<Place> places)
+    {}
 
     public CrowdAct(int id)
     {
@@ -46,6 +52,11 @@ public class CrowdAct implements Act<CrowdInput>
     public ModeLog getLog(int index)
     {
         return this.logs.get(index);
+    }
+
+    public ModeLog getResidentLog(int index)
+    {
+        return this.residentLogs.get(index);
     }
 
     @Override
@@ -86,29 +97,39 @@ public class CrowdAct implements Act<CrowdInput>
     public void start(CrowdInput input, Ground ground)
     {
         this.simulation.start(input, ground);
+        this.residents.agents.clear();
+        this.residents.step(0, input, ground, this.simulation.agents);
     }
 
     @Override
     public void step(int tick, CrowdInput input, Ground ground)
     {
-        this.simulation.step(tick, this.surroundings.isEmpty() ? input : this.complete(input), ground);
+        input = this.surroundings.isEmpty() ? input : this.complete(input);
+
+        this.simulation.step(tick, input, ground);
+
+        if (!input.places.isEmpty() || !this.residents.agents.isEmpty()) this.residents.step(tick, input, ground, this.simulation.agents);
     }
 
     @Override
     public void log(int tick)
     {
-        List<CrowdAgent> agents = this.simulation.agents;
+        log(tick, this.simulation.agents, this.logs);
+        log(tick, this.residents.agents, this.residentLogs);
+    }
 
-        while (this.logs.size() < agents.size())
+    private static void log(int tick, List<CrowdAgent> agents, List<ModeLog> logs)
+    {
+        while (logs.size() < agents.size())
         {
-            this.logs.add(new ModeLog());
+            logs.add(new ModeLog());
         }
 
         for (int i = 0; i < agents.size(); i++)
         {
             CrowdAgent agent = agents.get(i);
 
-            this.logs.get(i).put(tick, agent.mode, agent.stride, agent.mode == CrowdMode.SURRENDER ? Fear.getTake(agent) : -1);
+            logs.get(i).put(tick, agent.mode, agent.stride, agent.mode == CrowdMode.SURRENDER ? Fear.getTake(agent) : -1);
         }
     }
 
@@ -117,20 +138,27 @@ public class CrowdAct implements Act<CrowdInput>
     {
         this.simulation.agents.clear();
         this.logs.clear();
+        this.residents.agents.clear();
+        this.residents.places.clear();
+        this.residentLogs.clear();
         this.surroundings = Surroundings.NONE;
     }
 
     @Override
     public Object save()
     {
-        return copy(this.simulation.agents);
+        return new State(copy(this.simulation.agents), copy(this.residents.agents), List.copyOf(this.residents.places));
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public void restore(Object state)
     {
-        this.simulation.agents = copy((List<CrowdAgent>) state);
+        State last = (State) state;
+
+        this.simulation.agents = copy(last.agents());
+        this.residents.agents = copy(last.residents());
+        this.residents.places.clear();
+        this.residents.places.addAll(last.places());
     }
 
     @SuppressWarnings("unchecked")

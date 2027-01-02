@@ -434,6 +434,42 @@ public class Demo extends Script
         this.add(form, 0D, Town.GROUND, 12D);
     }
 
+    /* Long ago */
+
+    private void createMarket()
+    {
+        CrowdForm form = CrowdPresets.create("market");
+
+        form.count.set(26);
+        form.seed.set(3);
+        this.start("market", 500, look(-1.6, -56.6, Hamlet.Z - 11.5, 0.4, -59.2, Hamlet.Z), look(2, -57.3, Hamlet.Z - 7.4, -1.4, -59.2, Hamlet.Z + 3));
+        this.add(form, 0D, Town.GROUND, Hamlet.Z);
+    }
+
+    private void createStall()
+    {
+        CrowdForm form = CrowdPresets.create("market");
+
+        form.count.set(26);
+        form.seed.set(3);
+        this.start("stall", 500, look(-0.4, -58, Hamlet.Z - 2.6, -5, -59, Hamlet.Z), look(0.2, -58, Hamlet.Z + 1.8, -5, -59, Hamlet.Z + 0.4));
+        this.add(form, 0D, Town.GROUND, Hamlet.Z);
+    }
+
+    private void createTavern()
+    {
+        CrowdForm form = CrowdPresets.create("tavern");
+
+        form.seed.set(4);
+        this.start("tavern", 500, look(Hamlet.TAVERN + 4.8, -57.2, Hamlet.Z - 6, Hamlet.TAVERN - 1.4, -59.4, Hamlet.Z + 1), look(Hamlet.TAVERN + 1, -57.6, Hamlet.Z - 6.4, Hamlet.TAVERN - 1.4, -59.3, Hamlet.Z + 1.4));
+
+        Replay replay = this.add(form, Hamlet.TAVERN, Town.GROUND, Hamlet.Z);
+
+        key(replay, form.toast, 0, false);
+        key(replay, form.toast, 190, true);
+        key(replay, form.toast, 250, false);
+    }
+
     /* Traffic */
 
     private static TrafficForm road(String preset, float... points)
@@ -1259,7 +1295,11 @@ public class Demo extends Script
             BBSSettings.videoPlaySoundAfterExport.set(false);
             System.out.println("[smoke] skins: " + CrowdSkins.count(CrowdVariant.SKINS_WIDE) + " wide, " + CrowdSkins.count(CrowdVariant.SKINS_SLIM) + " slim");
         });
-        this.then(60, () -> new Town(Script::command).build());
+        this.then(60, () ->
+        {
+            new Town(Script::command).build();
+            new Hamlet(Script::command).build();
+        });
         this.then(100, () -> UIScreen.open(BBSModClient.getDashboard()));
         this.then(40, () -> {});
 
@@ -1281,6 +1321,9 @@ public class Demo extends Script
         this.scene(only, "duel", this::createDuel, 40, 180);
         this.scene(only, "shootout", this::createShootout, 60, 240);
         this.scene(only, "village", this::createVillage, 100, 220);
+        this.scene(only, "market", this::createMarket, 120, 300);
+        this.scene(only, "stall", this::createStall, 120, 300);
+        this.scene(only, "tavern", this::createTavern, 100, 300);
         this.scene(only, "brawl", this::createBrawl, 90, 240);
         this.then(1, Demo::prepare);
         this.scene(only, "crossing", this::createCrossing, 100, 260);

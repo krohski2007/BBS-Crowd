@@ -22,6 +22,7 @@ public final class CrowdSimulation
     private static final int SURROUNDING = 6;
     private static final int SHELTERING = 7;
     private static final int AFRAID = 8;
+    private static final int SHOPPING = 9;
 
     private static final double BODY = 0.3D;
     private static final int MODE_HOLD = 6;
@@ -708,6 +709,7 @@ public final class CrowdSimulation
                 agent.doorOut = agent.through = false;
                 agent.goAt = agent.outro = 0;
                 agent.fear = Fear.NONE;
+                agent.shop = agent.shopSince = agent.bought = 0;
                 agent.generation += 1;
                 agent.hiddenUntil = this.tick + (this.input.behavior == CrowdInput.QUEUE ? 4 : (int) agent.random(4D, 50D));
             }
@@ -1690,6 +1692,10 @@ public final class CrowdSimulation
             {
                 /* Out of the rain */
             }
+            else if (!this.input.places.isEmpty() && this.shop(i, agent))
+            {
+                /* How much is that? */
+            }
             else if (!this.input.gather && this.stands(agent) && agent.purpose != GOING_HOME && !this.goHome(i, agent))
             {
                 this.hangOut(i, agent);
@@ -2021,6 +2027,150 @@ public final class CrowdSimulation
         agent.purpose = SHELTERING;
         agent.leaveUntil = this.tick + 200;
         agent.stuck = 0;
+
+        return true;
+    }
+
+    /** Look at what a stall has, and buy something. */
+    private boolean shop(int i, CrowdAgent agent)
+    {
+        if (agent.purpose == SHOPPING)
+        {
+            Place place = agent.shop > this.input.places.size() ? null : this.input.places.get(agent.shop - 1);
+            double[][] front = place == null ? null : place.getFront();
+
+            if (front == null || agent.slot >= front.length || place.people <= 0D || this.input.gather || agent.leaving || agent.shopSince == 0 && (this.tick > agent.leaveUntil || agent.stuck > 20))
+            {
+                this.stopShopping(agent);
+
+                return false;
+            }
+
+            double x = place.globalX(front[agent.slot][0], front[agent.slot][1]);
+            double z = place.globalZ(front[agent.slot][0], front[agent.slot][1]);
+
+            if (agent.shopSince == 0)
+            {
+                if (Math.hypot(x - agent.x, z - agent.z) > 0.2D)
+                {
+                    this.goTo(i, agent, x, z, this.input.walkSpeed, CrowdMode.WALK);
+
+                    return true;
+                }
+
+                agent.shopSince = this.tick;
+                agent.idleUntil = this.tick + 50 + (int) agent.random(0D, 110D);
+            }
+
+            this.face[i] = place.getYaw(0D, 1D);
+            this.wishMode[i] = CrowdMode.BROWSE;
+
+            if (agent.mode == CrowdMode.BUY)
+            {
+                int since = this.tick - agent.modeStart;
+
+                this.wishMode[i] = CrowdMode.BUY;
+
+                if (since >= Residents.HANDED) agent.bought = (place.type + 1) * 16 + place.goods;
+
+                if (since >= Residents.TRADE)
+                {
+                    this.stopShopping(agent);
+
+                    return false;
+                }
+            }
+            else if (this.tick >= agent.idleUntil)
+            {
+                /* One after the other, and some only look */
+                if (agent.bought != 0 || agent.getTrait(66) > 0.85D)
+                {
+                    this.stopShopping(agent);
+
+                    return false;
+                }
+
+                if (this.isNext(agent)) this.wishMode[i] = CrowdMode.BUY;
+            }
+
+            return true;
+        }
+
+        if (this.tick < agent.shopAfter || agent.purpose != 0 && agent.purpose != WANDERING || agent.group != 0 || agent.leaving || agent.fade < 1F || this.input.gather || this.input.behavior != CrowdInput.WALK && this.input.behavior != CrowdInput.WANDER || this.isHurried(agent)) return false;
+
+        boolean first = agent.shopAfter == 0;
+
+        agent.shopAfter = this.tick + 20 + (int) agent.random(0D, 60D);
+
+        /* Not all of them at the very beginning */
+        if (agent.random() > (first ? 0.3D : 0.5D)) return false;
+
+        double best = this.input.behavior == CrowdInput.WALK ? 7D : 14D;
+        int place = -1;
+        int slot = -1;
+
+        for (int p = 0; p < this.input.places.size(); p++)
+        {
+            Place other = this.input.places.get(p);
+            double[][] front = other.getFront();
+
+            if (front.length == 0 || other.people <= 0D || Math.abs(other.y - agent.y) > 2D) continue;
+
+            double distance = Math.hypot(other.x - agent.x, other.z - agent.z) * agent.random(0.6D, 1D);
+
+            if (distance >= best) continue;
+
+            for (int s = 0; s < front.length; s++)
+            {
+                if (this.isTaken(p + 1, s)) continue;
+
+                best = distance;
+                place = p;
+                slot = s;
+
+                break;
+            }
+        }
+
+        if (place < 0) return false;
+
+        agent.purpose = SHOPPING;
+        agent.shop = place + 1;
+        agent.slot = slot;
+        agent.shopSince = 0;
+        agent.leaveUntil = this.tick + 400;
+        agent.stuck = 0;
+        agent.way = null;
+
+        return this.shop(i, agent);
+    }
+
+    private void stopShopping(CrowdAgent agent)
+    {
+        this.backToWork(agent);
+        agent.shop = agent.shopSince = 0;
+        agent.slot = -1;
+        agent.shopAfter = this.tick + 300 + (int) agent.random(0D, 900D);
+        agent.idleUntil = this.tick;
+    }
+
+    private boolean isTaken(int shop, int slot)
+    {
+        for (CrowdAgent other : this.agents)
+        {
+            if (other.hiddenUntil == 0 && other.purpose == SHOPPING && other.shop == shop && other.slot == slot) return true;
+        }
+
+        return false;
+    }
+
+    /** Nobody else is being served. */
+    private boolean isNext(CrowdAgent agent)
+    {
+        for (CrowdAgent other : this.agents)
+        {
+            if (other != agent && other.hiddenUntil == 0 && other.purpose == SHOPPING && other.shop == agent.shop && (other.mode == CrowdMode.BUY || this.wishMode[other.index] == CrowdMode.BUY && other.index < agent.index && other.shopSince != 0)) return false;
+        }
 
         return true;
     }

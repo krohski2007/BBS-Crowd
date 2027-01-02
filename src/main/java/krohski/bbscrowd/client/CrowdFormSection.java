@@ -27,6 +27,7 @@ public class CrowdFormSection extends FormSection
     {
         this.categories.clear();
         this.add("title", "bbscrowd", Icons.USER, CrowdPresets.ALL);
+        this.add("tales", "bbscrowd_tales", Icons.FAVORITE, CrowdPresets.TALES);
         this.add("traffic", "bbscrowd_traffic", Icons.EXCHANGE, CrowdPresets.TRAFFIC);
         this.add("fight", "bbscrowd_fight", Icons.SKULL, CrowdPresets.FIGHTS);
         this.add("chase", "bbscrowd_chase", Icons.FORWARD, CrowdPresets.CHASES);

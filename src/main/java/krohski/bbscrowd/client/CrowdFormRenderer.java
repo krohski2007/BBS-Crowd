@@ -1,6 +1,7 @@
 package krohski.bbscrowd.client;
 
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPlaceForm;
 import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.forms.CrowdVariants;
 import krohski.bbscrowd.sim.Act;
@@ -9,7 +10,9 @@ import krohski.bbscrowd.sim.CrowdAgent;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.CrowdMode;
 import krohski.bbscrowd.sim.ModeLog;
+import krohski.bbscrowd.sim.Place;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
@@ -21,7 +24,9 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Draws the crowd. */
@@ -35,7 +40,11 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
     private int skins = -1;
     private boolean inStep;
     private int items;
+    private int outfit;
     private final Doorways doorways = new Doorways();
+    private final Troupe residents = new Troupe();
+    private final Map<Integer, ModelForm> furniture = new HashMap<>();
+    private final StubEntity stub = new StubEntity();
 
     public CrowdFormRenderer(CrowdForm form)
     {
@@ -81,6 +90,7 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
     protected void resetBodies()
     {
         this.doorways.reset();
+        this.residents.reset();
 
         for (CrowdBody body : this.bodies)
         {
@@ -92,6 +102,7 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
     protected void clearBodies()
     {
         this.bodies.clear();
+        this.residents.clear();
     }
 
     /* People */
@@ -220,6 +231,7 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
             body.update(agent, crowd.getLog(i), frame.tick, speed, frame.world);
             body.place(x, y, z, yaw, Lerps.lerp(agent.prevHeadYaw, agent.headYaw, between), Lerps.lerp(agent.prevHeadPitch, agent.headPitch, between));
 
+            body.trade(agent, frame.getTime());
             body.hold(agent.mode, frame.getTime(), agent.mode == CrowdMode.WATCH, Lerps.lerp(agent.prevCover, agent.cover, between));
             stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
             stack.scale(scale, scale, scale);
@@ -247,6 +259,7 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
         }
 
         this.joints.finish(frame);
+        this.renderPlaces(frame, crowd, smooth, variation);
 
         if (this.form.windows.get() && frame.film && (this.form.night.get() || Sky.isDark(frame, this.form.autoSky.get())))
         {
@@ -260,6 +273,116 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
         }
     }
 
+    /** Stalls and tables, with everyone who belongs to them. */
+    private void renderPlaces(StageFrame frame, CrowdAct crowd, boolean smooth, float variation)
+    {
+        List<Place> places = crowd.residents.places;
+
+        if (places.isEmpty()) return;
+
+        this.residents.render(this, frame, crowd.residents.agents, crowd::getResidentLog, (index, agent) -> this.createResident(crowd.residents.getRole(index), index, People.getGeneration(agent)), variation, smooth, Set.of(), 0);
+
+        if (frame.picking) return;
+
+        Glow glow = new Glow(frame);
+
+        this.stub.setWorld(frame.world);
+
+        for (int i = 0; i < places.size(); i++)
+        {
+            Place place = places.get(i);
+
+            frame.push(place.x, place.y, place.z);
+
+            ModelForm form = place.type == Place.MUSICIAN || !frame.isVisible(4F) ? null : this.furniture.computeIfAbsent(place.type * 16 + place.goods, (key) -> createFurniture(place));
+
+            if (form != null)
+            {
+                frame.stack.push();
+                frame.stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -place.getYaw(0D, -1D)));
+                /* Models are turned around when they are drawn, as forms look along Z */
+                this.renderOne(frame, form, this.stub, frame.getLight(place.x, place.y + 0.6D, place.z), frame.context.overlay, frame.context.color);
+                frame.stack.pop();
+
+                if (!frame.shadowPass && frame.film)
+                {
+                    float time = frame.getTime();
+
+                    if (place.type == Place.CAMPFIRE)
+                    {
+                        frame.stack.translate(0F, 0.15F, 0F);
+                        Flames.addFire(glow, time, i * 7L + 3L, 0.5F, 1F);
+                    }
+                }
+            }
+
+            frame.stack.pop();
+        }
+
+        glow.draw();
+    }
+
+    private static ModelForm createFurniture(Place place)
+    {
+        switch (place.type)
+        {
+            case Place.STALL ->
+            {
+                String[] cloths = {"red", "blue", "green", "yellow", "purple"};
+                ModelForm stall = Weapons.create("props", "stall", "stall_" + cloths[Math.floorMod(place.goods * 2 + 3, cloths.length)]);
+
+                for (int i = 1; i < CrowdPlaceForm.GOODS.length; i++)
+                {
+                    if (i != place.goods) stall.pose.get().getOrCreate("goods_" + CrowdPlaceForm.GOODS[i]).visible = false;
+                }
+
+                return stall;
+            }
+            case Place.BARREL ->
+            {
+                return Weapons.create("props", "barrel_table", "barrel_table");
+            }
+            default ->
+            {
+                String name = CrowdPlaceForm.TYPES[place.type];
+
+                return Weapons.create("props", name, name);
+            }
+        }
+    }
+
+    /** They wear what the crowd wears, as long as that is something that can sit down. */
+    private CrowdBody createResident(Place.Role role, int index, int generation)
+    {
+        long seed = FormFader.createSeed(this.bodySeed, index, 5000 + generation);
+        CrowdVariant variant = pickVariant(this.form.variants, seed, 0);
+        Form dressed = variant == null ? null : dress(variant, seed);
+
+        if (!(dressed instanceof ModelForm))
+        {
+            variant = null;
+            dressed = this.outfit == 1 ? Costumes.createResident(role, seed) : createPerson(seed);
+        }
+
+        CrowdBody body = new CrowdBody(variant, dressed, index, generation, seed, false);
+
+        if (dressed instanceof ModelForm form && CrowdModels.isOwn(form.model.get()))
+        {
+            switch (role)
+            {
+                case SITTER, DRINKER -> Weapons.attach(form, Weapons.create("items", "tankard", "tankard"), "right_arm_item");
+                case MUSICIAN -> Weapons.attach(form, Weapons.create("items", "lute", "lute"), "torso").transform.get().translate.set(0F, -7F / 16F, 2.2F / 16F);
+                default ->
+                {
+                    body.gift = role == Place.Role.KEEPER ? Weapons.create("items", "tankard", "tankard") : Weapons.create("items", "parcel", "parcel");
+                    Weapons.attach(form, body.gift, "right_arm_item");
+                }
+            }
+        }
+
+        return body;
+    }
+
     /* Looks */
 
     private void updateBodies(int count)
@@ -267,14 +390,16 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
         boolean inStep = this.form.behavior.get() == CrowdInput.PARADE;
         int items = Math.round(this.form.items.get() * 1000F) * 2 + this.form.itemStyle.get();
 
-        if (this.revision != this.form.variants.getRevision() || this.bodySeed != this.form.seed.get() || this.skins != CrowdSkins.getRevision() || this.inStep != inStep || this.items != items)
+        if (this.revision != this.form.variants.getRevision() || this.bodySeed != this.form.seed.get() || this.skins != CrowdSkins.getRevision() || this.inStep != inStep || this.items != items || this.outfit != this.form.outfit.get())
         {
             this.revision = this.form.variants.getRevision();
             this.bodySeed = this.form.seed.get();
             this.skins = CrowdSkins.getRevision();
             this.inStep = inStep;
             this.items = items;
+            this.outfit = this.form.outfit.get();
             this.bodies.clear();
+            this.residents.clear();
         }
 
         while (this.bodies.size() < count)
@@ -305,7 +430,7 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
         long seed = FormFader.createSeed(this.bodySeed, index, generation);
         CrowdVariant variant = pickVariant(this.form.variants, seed, 0);
 
-        CrowdBody body = new CrowdBody(variant, variant != null ? dress(variant, seed) : createPerson(seed), index, generation, seed, this.inStep);
+        CrowdBody body = new CrowdBody(variant, variant != null ? dress(variant, seed) : this.outfit == 1 ? Costumes.createFolk(seed) : createPerson(seed), index, generation, seed, this.inStep);
         double carries = random(seed, 11);
         float items = this.form.items.get();
 

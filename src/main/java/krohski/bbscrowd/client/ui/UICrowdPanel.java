@@ -3,6 +3,7 @@ package krohski.bbscrowd.client.ui;
 import krohski.bbscrowd.client.CrowdKeys;
 import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPlaceForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.TrafficForm;
 import krohski.bbscrowd.forms.TrafficSpotForm;
@@ -61,6 +62,8 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
     private final UISection items;
     private final UISection sky;
     private final UICirculate itemStyle;
+    private final UICirculate outfit;
+    private final UIElement toast;
     private final UIElement surround;
     private final UIElement upgrade;
 
@@ -87,6 +90,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.options.add(
             number("count", () -> this.form.count),
             this.behavior,
+            this.outfit,
             seed(() -> this.form.seed),
             this.mingle
         );
@@ -110,6 +114,8 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.items = this.section(CrowdKeys.lang("section.items"), "bbscrowd.items", true);
         this.sky = this.section(CrowdKeys.lang("section.sky"), "bbscrowd.sky", false);
         this.itemStyle = circulate("item_style", (v) -> this.form.itemStyle.set(v), "modern", "old");
+        this.outfit = circulate("crowd_outfit", (v) -> this.form.outfit.set(v), "today", "tales");
+        this.toast = toggle("toast", () -> this.form.toast);
         this.surround = toggle("surround", () -> this.form.surround);
 
         this.items.fields.add(number("items", () -> this.form.items), this.itemStyle);
@@ -188,6 +194,8 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         boolean stands = behavior == CrowdInput.STAND;
         boolean hall = behavior == CrowdInput.HALL;
 
+        this.toast.removeFromParent();
+
         for (UIElement element : List.of(this.run, this.gather, this.panic, this.lines, this.hurry, this.speed, this.talking, this.hall, this.queue, this.parade, this.react, this.coming, this.looks, this.star, this.items, this.sky))
         {
             element.removeFromParent();
@@ -197,6 +205,9 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         if (walks || wanders || stands || hall) this.options.add(this.gather);
 
         this.options.add(this.panic);
+
+        if (this.form.parts.getAllTyped().stream().anyMatch((part) -> part.getForm() instanceof CrowdPlaceForm)) this.options.add(this.toast);
+
         this.updateStar();
         this.options.add(this.star);
 
@@ -321,7 +332,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         else if (value instanceof ValueFloat number) trackpad.limit(number);
     }
 
-    private static final List<Form> BLANK = List.of(new CrowdForm(), new TrafficForm(), new FightForm(), new ChaseForm(), new TrafficSpotForm());
+    private static final List<Form> BLANK = List.of(new CrowdForm(), new TrafficForm(), new FightForm(), new ChaseForm(), new TrafficSpotForm(), new CrowdPlaceForm());
 
     @Override
     protected float getDefaultOptionsWidth()
@@ -339,6 +350,7 @@ public class UICrowdPanel extends UIFormPanel<CrowdForm>
         this.contact.setValue(form.contact.get());
         this.hallSide.setValue(form.hallSide.get());
         this.fadeStyle.setValue(form.fadeStyle.get());
+        this.outfit.setValue(form.outfit.get());
         this.itemStyle.setValue(form.itemStyle.get());
         this.phrases.setText(form.phrases.get());
         this.updateFields();

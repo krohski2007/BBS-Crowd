@@ -92,6 +92,7 @@ public class Troupe
             frame.drawShadow(x, y, z, 0.45F * scale, fade * fade);
             body.update(agent, logs.apply(i), frame.tick, 1F, frame.world);
             body.place(x, y, z, yaw, Lerps.lerp(agent.prevHeadYaw, agent.headYaw, between), Lerps.lerp(agent.prevHeadPitch, agent.headPitch, between));
+            body.trade(agent, frame.getTime());
             body.hold(agent.mode, frame.getTime(), agent.mode == CrowdMode.WATCH, Lerps.lerp(agent.prevCover, agent.cover, between));
             stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
             stack.scale(scale, scale, scale);

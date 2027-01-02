@@ -4,6 +4,8 @@ import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.sim.CrowdAgent;
 import krohski.bbscrowd.sim.CrowdMode;
 import krohski.bbscrowd.sim.ModeLog;
+import krohski.bbscrowd.sim.Place;
+import krohski.bbscrowd.sim.Residents;
 import krohski.bbscrowd.sim.Weapon;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionPlayback;
@@ -66,6 +68,11 @@ public class CrowdBody
     private boolean hasUmbrella;
     private Carried carried;
     private Carried umbrella;
+    private Carried bag;
+
+    /** Something in its hand that it hands over, and only then it can be seen */
+    public ModelForm gift;
+    private int bought;
 
     private int tick = -1;
     private CrowdMode mode;
@@ -121,11 +128,52 @@ public class CrowdBody
             this.hasUmbrella = this.umbrella != null;
         }
 
+        if (this.bag != null && this.bought != 0)
+        {
+            this.bag.update(mode, time, false, 0F);
+            this.bag.show(cover <= 0F);
+        }
+
         /* One hand is all there is: the umbrella comes first */
         if (this.carried != null) this.carried.update(mode, time, films, 0F);
         if (this.umbrella != null && (cover > 0F || this.carried == null)) this.umbrella.update(mode, time, false, cover);
         if (this.umbrella != null && cover <= 0F) this.umbrella.hide();
         if (this.carried != null) this.carried.show(cover <= 0F);
+    }
+
+    /** What comes and goes with what it does: the goods in the hands of those who sell, and of those who have paid. */
+    public void trade(CrowdAgent agent, float time)
+    {
+        if (this.gift != null)
+        {
+            float since = time - agent.modeStart;
+            boolean there = agent.mode == CrowdMode.OFFER && since > 11F && since < Residents.HANDED;
+
+            if (this.gift.visible.get() != there) this.gift.visible.set(there);
+        }
+
+        if (agent.bought == this.bought) return;
+
+        /* One pair of hands is enough for what it had with it */
+        this.bought = agent.bought;
+
+        if (agent.bought == 0)
+        {
+            if (this.bag != null) this.bag.hide();
+
+            return;
+        }
+
+        if (this.carried != null || this.item != null || this.model == null || !(this.form instanceof ModelForm holder)) return;
+        if (this.bag == null) this.bag = Carried.create(holder, this.model, getGoods(agent.bought), 0D);
+        if (this.bag != null) this.bag.show(false);
+    }
+
+    static Carried.Item getGoods(int bought)
+    {
+        int goods = bought & 15;
+
+        return bought >> 4 == Place.BAR + 1 ? Carried.Item.TANKARD : goods <= 3 ? Carried.Item.BASKET : Carried.Item.PARCEL;
     }
 
     private static Field findDuration()

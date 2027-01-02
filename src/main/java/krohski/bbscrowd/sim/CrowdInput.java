@@ -125,4 +125,9 @@ public class CrowdInput extends StageInput
     public final List<Signal> signals = new ArrayList<>();
     /** Places along the routes to stop at: the route, the distance along it, and the chance */
     public final List<double[]> stops = new ArrayList<>();
+
+    /** Stalls and tables, see {@link Residents} */
+    public final List<Place> places = new ArrayList<>();
+    /** Everyone raises their mugs */
+    public boolean toast;
 }

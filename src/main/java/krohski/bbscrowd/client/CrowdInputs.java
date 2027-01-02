@@ -4,6 +4,7 @@ import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdDoorForm;
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPlaceForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.forms.FightForm;
@@ -15,6 +16,7 @@ import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.CrowdPath;
 import krohski.bbscrowd.sim.FightInput;
+import krohski.bbscrowd.sim.Place;
 import krohski.bbscrowd.sim.TrafficInput;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -116,6 +118,16 @@ public class CrowdInputs
             {
                 input.areas.add(createArea(area, part, getMatrix(frame, part, child), x, y, z));
             }
+        }
+
+        input.toast = form.toast.get();
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (!(part.getForm() instanceof CrowdPlaceForm place)) continue;
+
+            input.places.add(createPlace(place, getMatrix(frame, part, place), x, y, z, form.seed.get() + input.places.size()));
+            input.areas.add(input.places.get(input.places.size() - 1).getFootprint());
         }
 
         for (Map.Entry<Integer, List<double[]>> entry : routes.entrySet())
@@ -381,6 +393,19 @@ public class CrowdInputs
             .rotateY((float) Math.toRadians(-replay[3]))
             .mul(part.transform.get().createMatrix())
             .mul(FormUtilsClient.getRenderer(part.getForm()).createTransform().createMatrix());
+    }
+
+    /** They stand upright, so only the turn about the vertical axis counts. */
+    private static Place createPlace(CrowdPlaceForm form, Matrix4f matrix, double x, double y, double z, int index)
+    {
+        double scale = Math.hypot(matrix.m00(), matrix.m02());
+        int goods = form.goods.get() == 0 ? 1 + Math.floorMod(index, Place.GOODS) : form.goods.get();
+
+        return new Place(
+            form.type.get(), goods, form.people.get(),
+            x + matrix.m30(), y + matrix.m31(), z + matrix.m32(),
+            scale <= 1.0E-6D ? 1D : matrix.m00() / scale, scale <= 1.0E-6D ? 0D : matrix.m02() / scale
+        );
     }
 
     private static CrowdArea createArea(CrowdAreaForm area, BodyPart part, Matrix4f matrix, double x, double y, double z)

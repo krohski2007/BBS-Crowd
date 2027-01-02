@@ -4,6 +4,7 @@ import krohski.bbscrowd.BBSCrowd;
 import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPlaceForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.CrowdVariant;
 import krohski.bbscrowd.forms.FightForm;
@@ -14,6 +15,7 @@ import krohski.bbscrowd.forms.TrafficSpotForm;
 import krohski.bbscrowd.sim.CrowdArea;
 import krohski.bbscrowd.sim.CrowdInput;
 import krohski.bbscrowd.sim.FightInput;
+import krohski.bbscrowd.sim.Place;
 import krohski.bbscrowd.sim.TrafficInput;
 import krohski.bbscrowd.sim.Weapon;
 import mchorse.bbs_mod.BBSModClient;
@@ -31,6 +33,7 @@ import java.util.List;
 public class CrowdPresets
 {
     public static final List<String> ALL = List.of("street", "rush", "square", "audience", "hall", "queue", "parade", "escape", "village", "evening", "fans");
+    public static final List<String> TALES = List.of("market", "tavern");
     public static final List<String> TRAFFIC = List.of("road", "jam", "bikes", "highway", "crossroads", "bus_stop", "accident");
     public static final List<String> FIGHTS = List.of("battle", "brawl", "duel", "shootout");
 
@@ -39,6 +42,17 @@ public class CrowdPresets
     public static Form createAny(String id)
     {
         return TRAFFIC.contains(id) ? createTraffic(id) : FIGHTS.contains(id) ? createFight(id) : CHASES.contains(id) ? createChase(id) : create(id);
+    }
+
+    /** In front of a stall, and around it, is where people are. */
+    public static CrowdPlaceForm addPlace(CrowdForm form, int type, float x, float z, float turn)
+    {
+        CrowdPlaceForm place = new CrowdPlaceForm();
+
+        place.type.set(type);
+        CrowdFormSection.addPart(form, place, x, z).transform.get().rotate.y = (float) Math.toRadians(turn);
+
+        return place;
     }
 
     public static TrafficForm createTraffic(String id)
@@ -308,6 +322,43 @@ public class CrowdPresets
                 form.count.set(30);
                 danger.radius.set(12F);
             }
+            case "market" ->
+            {
+                form.behavior.set(CrowdInput.WANDER);
+                form.count.set(22);
+                form.walkSpeed.set(1.6F);
+                form.outfit.set(1);
+                form.items.set(0.2F);
+                form.itemStyle.set(1);
+                form.umbrellas.set(0F);
+                form.leaveChance.set(0.15F);
+
+                /* Two rows with a street in between */
+                for (int i = 0; i < 3; i++)
+                {
+                    addPlace(form, Place.STALL, -4.4F, -4.4F + i * 4.4F, -90F).goods.set(new int[] {1, 2, 3}[i]);
+                    addPlace(form, Place.STALL, 4.4F, -4.4F + i * 4.4F, 90F).goods.set(new int[] {4, 6, 7}[i]);
+                }
+
+                CrowdAreaForm bounds = addArea(form, CrowdArea.BOUNDS, false, 20F, 0F, 0F);
+
+                bounds.sizeX.set(7.2F);
+            }
+            case "tavern" ->
+            {
+                form.behavior.set(CrowdInput.WANDER);
+                form.count.set(4);
+                form.walkSpeed.set(1.5F);
+                form.outfit.set(1);
+                form.umbrellas.set(0F);
+                addPlace(form, Place.BAR, 0F, 5.2F, 0F);
+                addPlace(form, Place.TABLE, -2.6F, 0.6F, 0F);
+                addPlace(form, Place.TABLE, 2.6F, 0.6F, 0F);
+                addPlace(form, Place.TABLE, -2.6F, -3.6F, 0F);
+                addPlace(form, Place.BARREL, 2.4F, -3.4F, 0F);
+                addPlace(form, Place.MUSICIAN, -4.2F, 4.4F, 20F);
+                addArea(form, CrowdArea.BOUNDS, false, 11F, 0F, 0F);
+            }
             case "village" ->
             {
                 form.behavior.set(CrowdInput.WANDER);
@@ -393,7 +444,7 @@ public class CrowdPresets
 
     static String getPicture(CrowdForm form)
     {
-        if (ALL.contains(form.preset.get())) return form.preset.get();
+        if (ALL.contains(form.preset.get()) || TALES.contains(form.preset.get())) return form.preset.get();
 
         return switch (form.behavior.get())
         {

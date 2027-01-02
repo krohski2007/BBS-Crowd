@@ -5,6 +5,7 @@ import krohski.bbscrowd.client.ui.UIChaseForm;
 import krohski.bbscrowd.client.ui.UICrowdAreaForm;
 import krohski.bbscrowd.client.ui.UICrowdDoorForm;
 import krohski.bbscrowd.client.ui.UICrowdForm;
+import krohski.bbscrowd.client.ui.UICrowdPlaceForm;
 import krohski.bbscrowd.client.ui.UICrowdPointForm;
 import krohski.bbscrowd.client.ui.UIFightForm;
 import krohski.bbscrowd.client.ui.UIFightSideForm;
@@ -14,6 +15,7 @@ import krohski.bbscrowd.forms.ChaseForm;
 import krohski.bbscrowd.forms.CrowdAreaForm;
 import krohski.bbscrowd.forms.CrowdDoorForm;
 import krohski.bbscrowd.forms.CrowdForm;
+import krohski.bbscrowd.forms.CrowdPlaceForm;
 import krohski.bbscrowd.forms.CrowdPointForm;
 import krohski.bbscrowd.forms.FightForm;
 import krohski.bbscrowd.forms.FightSideForm;
@@ -55,6 +57,7 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(CrowdPointForm.class, CrowdPointRenderer::new);
         event.register(CrowdAreaForm.class, CrowdAreaRenderer::new);
         event.register(CrowdDoorForm.class, CrowdDoorRenderer::new);
+        event.register(CrowdPlaceForm.class, CrowdPlaceRenderer::new);
         event.register(TrafficForm.class, TrafficFormRenderer::new);
         event.register(FightForm.class, FightFormRenderer::new);
         event.register(FightSideForm.class, FightSideRenderer::new);
@@ -69,6 +72,7 @@ public class BBSCrowdClient implements BBSAddonMod
         event.register(CrowdPointForm.class, UICrowdPointForm::new);
         event.register(CrowdAreaForm.class, UICrowdAreaForm::new);
         event.register(CrowdDoorForm.class, UICrowdDoorForm::new);
+        event.register(CrowdPlaceForm.class, UICrowdPlaceForm::new);
         event.register(TrafficForm.class, UITrafficForm::new);
         event.register(FightForm.class, UIFightForm::new);
         event.register(FightSideForm.class, UIFightSideForm::new);
@@ -101,6 +105,7 @@ public class BBSCrowdClient implements BBSAddonMod
 
         event.register("crowd_density", Icons.EXCHANGE, Colors.CYAN, CrowdKeys.lang("density"));
         event.register("crowd_surrender", Icons.LIKE, Colors.ORANGE, CrowdKeys.lang("surrender"));
+        event.register("crowd_toast", Icons.FAVORITE, Colors.YELLOW, CrowdKeys.lang("toast"));
         event.register("crowd_surround", Icons.FAVORITE, Colors.PINK, CrowdKeys.lang("surround"));
         event.register("crowd_flee", Icons.EXCLAMATION, Colors.ORANGE, CrowdKeys.lang("flee"));
         event.register("crowd_rain", Icons.DROP, Colors.BLUE, CrowdKeys.lang("rain"));

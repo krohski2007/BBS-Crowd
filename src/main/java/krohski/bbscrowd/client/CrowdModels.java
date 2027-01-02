@@ -36,14 +36,17 @@ public class CrowdModels
     private static final String LIGHT_SLIM = "crowd/light/slim";
 
     /** Goes up when the animations change, so that older copies get replaced */
-    private static final int VERSION = 5;
+    private static final int VERSION = 6;
 
     /** Everything else, by the folder it goes into, with the texture it has when nothing else is set */
     private static final Map<String, List<String>> PROPS = Map.of(
         "vehicles", List.of("car:car_red", "taxi", "van:van_white", "truck:truck_white", "bus:bus_teal", "bike:bike_red", "police"),
-        "weapons", List.of("sword", "axe", "hammer", "spear", "shield:shield_red", "bow", "arrow", "pistol", "rifle"),
-        "props", List.of("crate", "crates", "barrel", "sandbags", "stripe", "traffic_light", "bus_stop"),
-        "items", List.of("umbrella:umbrella_red", "phone:phone_black", "coffee", "handbag:handbag_brown", "shopping:shopping_white", "briefcase:briefcase_brown", "torch", "basket")
+        "weapons", List.of("sword", "axe", "hammer", "spear", "shield:shield_red", "bow", "arrow", "pistol", "rifle", "staff:staff_blue", "club"),
+        "props", List.of("crate", "crates", "barrel", "sandbags", "stripe", "traffic_light", "bus_stop", "stall:stall_red", "table", "barrel_table", "bar", "campfire", "stool", "banner:banner_red", "wreck", "embers"),
+        "items", List.of("umbrella:umbrella_red", "phone:phone_black", "coffee", "handbag:handbag_brown", "shopping:shopping_white", "briefcase:briefcase_brown", "torch", "basket", "tankard", "parcel", "bottle:bottle_green", "lute"),
+        "hats", List.of("wizard_hat:wizard_hat_blue", "straw_hat", "cap:cap_green", "crown", "horns", "goblin_ears:goblin_ears_1"),
+        "horses", List.of("horse:horse_brown", "cart", "carriage:carriage_red"),
+        "monsters", List.of("ogre", "golem")
     );
 
     private static boolean ready;

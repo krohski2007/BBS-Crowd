@@ -27,6 +27,9 @@ public class Carried
         BRIEFCASE("briefcase", 0F, 0F, 6F, 4F, 0.72F, false, "briefcase_brown", "briefcase_black"),
         TORCH("torch", 42F, -6F, 8F, 52F, 1F, true, "torch"),
         BASKET("basket", 6F, 6F, 8F, 74F, 1F, true, "basket"),
+        /* What they get at a stall or a bar */
+        TANKARD("tankard", 20F, 10F, 4F, 78F, 1F, true, "tankard"),
+        PARCEL("parcel", 16F, 14F, 4F, 82F, 1F, true, "parcel"),
         UMBRELLA("umbrella", 30F, 12F, 4F, 78F, 1F, true, "umbrella_black", "umbrella_red", "umbrella_blue", "umbrella_teal", "umbrella_yellow", "umbrella_white");
 
         public final String id;
@@ -141,7 +144,7 @@ public class Carried
     {
         return switch (mode)
         {
-            case PANIC, STARTLE, SCARED, BACK_OFF, SURRENDER -> false;
+            case PANIC, STARTLE, SCARED, BACK_OFF, SURRENDER, BUY -> false;
             case REACT, TALK, STROLL -> this.item != Item.PHONE && this.item != Item.COFFEE || mode == CrowdMode.STROLL && this.item == Item.COFFEE;
             case RUN -> this.item != Item.PHONE;
             default -> true;
