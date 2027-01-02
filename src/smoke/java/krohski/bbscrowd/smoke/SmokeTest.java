@@ -426,6 +426,8 @@ public class SmokeTest extends Script
         this.extract("battle", () -> smaller(CrowdPresets.createFight("battle"), 6), 120, 2);
 
         this.extract("chase", () -> CrowdPresets.createChase("chase"), 100, 1002);
+        this.extract("market", () -> smaller(CrowdPresets.create("market"), 10), 160, 3);
+        this.extract("boss", () -> CrowdPresets.createFight("boss"), 120, 1000);
 
         /* The button, and a click */
         this.then(1, () -> this.look(-6, -57, -6, 135F, 16F));
