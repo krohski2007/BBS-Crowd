@@ -94,6 +94,7 @@ public class Costumes
         {
             case SELLER -> roll(seed, 9, 5) < 2 ? create("woman_" + (1 + roll(seed, 2, 4))) : roll(seed, 9, 5) == 2 ? create("peasant_" + (1 + roll(seed, 2, 4)), "straw_hat") : createMerchant(seed);
             case KEEPER -> roll(seed, 9, 2) == 0 ? create("woman_1") : create("peasant_2");
+            case WAITER -> roll(seed, 9, 3) == 0 ? create("peasant_2") : create(roll(seed, 9, 3) == 1 ? "woman_1" : "woman_3");
             case MUSICIAN -> create("bard", "cap", "cap_green");
             default -> createFolk(seed);
         };

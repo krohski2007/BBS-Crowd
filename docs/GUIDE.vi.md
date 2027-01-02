@@ -362,7 +362,7 @@ Mọi thứ của cái thời chưa có điện thoại nằm trong một mục 
 | **Sạp hàng** | Trái cây, bánh mì, cá, vải, gốm, vũ khí hoặc thuốc phép. Người trong đám đông ghé lại, ngó hàng, trả tiền rồi xách đi |
 | **Bàn nhậu** | Sáu người nói chuyện, uống, lâu lâu cụng ly |
 | **Thùng rượu** | Ba người đứng quanh |
-| **Quầy rượu** | Có người đứng quầy bán cho ai ghé |
+| **Quầy rượu** | Có người rót rượu cho ai ghé, rảnh thì lau quầy. *Bồi bàn* lo mấy bàn xung quanh: khách giơ tay gọi, bồi tới ghi món, chờ rót ở quầy rồi bưng khay ra |
 | **Đống lửa trại** | Tám người ngồi quanh lửa |
 | **Nhạc công** | Gảy đàn |
 

@@ -19,7 +19,7 @@ public class Place
     /** What someone is there for */
     public enum Role
     {
-        SITTER, DRINKER, SELLER, KEEPER, MUSICIAN;
+        SITTER, DRINKER, SELLER, KEEPER, MUSICIAN, WAITER;
 
         public boolean isSelling()
         {
@@ -35,7 +35,7 @@ public class Place
         {new Seat(0D, 0.8D, 0D, -1D, 1.95D, 0.85D, Role.SELLER)},
         {table(-0.84D, -1), table(0.84D, 1), table(0D, -1), table(0D, 1), table(0.84D, -1), table(-0.84D, 1)},
         {around(0.5D, 0.94D), around(2.6D, 0.94D), around(4.7D, 0.94D)},
-        {new Seat(0.2D, 0.72D, 0D, -1D, 2.1D, 0.75D, Role.KEEPER), new Seat(-1.25D, -0.82D, 0.25D, 1D, -1.3D, -1.6D, Role.DRINKER), new Seat(1.3D, -0.82D, -0.25D, 1D, 1.3D, -1.6D, Role.DRINKER)},
+        {new Seat(0.2D, 0.72D, 0D, -1D, 2.1D, 0.75D, Role.KEEPER), new Seat(-1.25D, -0.82D, 0.25D, 1D, -1.3D, -1.6D, Role.DRINKER), new Seat(1.3D, -0.82D, -0.25D, 1D, 1.3D, -1.6D, Role.DRINKER), waiter(2.1D, 0.1D), waiter(-2.1D, 0.1D), waiter(2.1D, -0.75D)},
         {log(0, -1), log(2, 1), log(1, -1), log(3, 1), log(0, 1), log(2, -1), log(1, 1), log(3, -1)},
         {new Seat(0D, 0D, 0D, -1D, 0D, 0.8D, Role.MUSICIAN)}
     };
@@ -52,6 +52,8 @@ public class Place
     public double y;
     /** How many of the seats are taken, from 0 to 1 */
     public final double people;
+    /** How many wait on people, for a bar */
+    public int waiters;
     /** The directions of its own X and Z */
     private final double rightX, rightZ, backX, backZ;
 
@@ -72,6 +74,12 @@ public class Place
     private static Seat table(double x, int side)
     {
         return new Seat(x, 0.84D * side, 0D, -side, x, 1.55D * side, Role.SITTER);
+    }
+
+    /** At the end of the counter, where they get what was ordered. */
+    private static Seat waiter(double x, double z)
+    {
+        return new Seat(x, z, -Math.signum(x), 0D, x * 1.15D, z - 0.6D, Role.WAITER);
     }
 
     private static Seat around(double angle, double radius)
@@ -99,6 +107,18 @@ public class Place
     public double[][] getFront()
     {
         return this.type == STALL ? STALL_FRONT : this.type == BAR ? BAR_FRONT : new double[0][];
+    }
+
+    /** Where to stand for somebody who brings something, or null when nobody orders here. */
+    public double[][] getService()
+    {
+        return switch (this.type)
+        {
+            case TABLE -> new double[][] {{1.66D, 0D}, {-1.66D, 0D}};
+            case BARREL -> new double[][] {{0.03D, 1.42D}, {-1.24D, -0.7D}, {1.2D, -0.76D}};
+            case CAMPFIRE -> new double[][] {{0D, 2.12D}, {2.12D, 0D}, {0D, -2.12D}, {-2.12D, 0D}};
+            default -> null;
+        };
     }
 
     public double globalX(double x, double z)

@@ -104,7 +104,10 @@ public class CrowdAnimations
             case HOLD, CUFF -> get(form, variant, animations, CrowdMode.READY, style, pick);
             case HELD, STARTLE, SCARED, GUARD -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
             case SIT_TALK, SIT_DRINK, SIT_TOAST, RIDE, MOUNT, MOUNT_HIT -> get(form, variant, animations, CrowdMode.SIT, style, pick);
-            case SIT, MUG, DRINK, BROWSE, BUY, SELL, OFFER, FROZEN -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
+            case SIT_CALL -> get(form, variant, animations, CrowdMode.SIT, style, pick);
+            case TRAY, TRAY_EMPTY -> get(form, variant, animations, CrowdMode.WALK, style, pick);
+            case CALL -> get(form, variant, animations, CrowdMode.REACT, style, pick);
+            case SIT, TRAY_IDLE, TAKE_ORDER, LOAD, SERVE, POUR, WIPE, MUG, DRINK, BROWSE, BUY, SELL, OFFER, FROZEN -> get(form, variant, animations, CrowdMode.IDLE, style, pick);
             case TOAST, ROAR, STRUM -> get(form, variant, animations, CrowdMode.CHEER, style, pick);
             case HAWK, MUG_TALK -> get(form, variant, animations, CrowdMode.TALK, style, pick);
             case TOSS -> get(form, variant, animations, CrowdMode.ATTACK, style, pick);
@@ -146,7 +149,7 @@ public class CrowdAnimations
             case SCARED -> new String[] {"scared", "afraid", "fear"};
             case GUARD -> new String[] {"guard"};
             case SHOVE, GRAB, GRABBED, THROW, THROWN, HOLD, HELD, HELD_HURT, STARTLE, BACK_OFF, CUFF, CUFFED, LED, ESCORT -> new String[] {mode.id};
-            case SIT_TALK, SIT_DRINK, SIT_TOAST, DRINK, TOAST, SELL, HAWK, OFFER, BUY, BROWSE, STRUM, TOSS, FROZEN, ROAR -> new String[] {mode.id};
+            case SIT_TALK, SIT_DRINK, SIT_TOAST, DRINK, TOAST, SELL, HAWK, OFFER, BUY, BROWSE, STRUM, TRAY_IDLE, TRAY, TRAY_EMPTY, TAKE_ORDER, LOAD, SERVE, POUR, WIPE, SIT_CALL, CALL, TOSS, FROZEN, ROAR -> new String[] {mode.id};
             case SIT -> new String[] {"sit", "sitting"};
             case MUG -> new String[] {"mug"};
             case MUG_TALK -> new String[] {"mug_talk"};

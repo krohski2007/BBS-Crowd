@@ -461,13 +461,13 @@ public class Demo extends Script
         CrowdForm form = CrowdPresets.create("tavern");
 
         form.seed.set(4);
-        this.start("tavern", 500, look(Hamlet.TAVERN + 1.2, -57.4, Hamlet.Z - 2.6, Hamlet.TAVERN - 2.4, -59.2, Hamlet.Z + 0.8), look(Hamlet.TAVERN + 0.2, -57.3, Hamlet.Z - 1.4, Hamlet.TAVERN - 1.2, -59, Hamlet.Z + 3));
+        this.start("tavern", 560, look(Hamlet.TAVERN + 5.8, -57.3, Hamlet.Z - 3.4, Hamlet.TAVERN + 0.4, -59.1, Hamlet.Z + 2.6), look(Hamlet.TAVERN + 4.8, -57.2, Hamlet.Z - 3, Hamlet.TAVERN + 1, -59.1, Hamlet.Z + 2.8));
 
         Replay replay = this.add(form, Hamlet.TAVERN, Town.GROUND, Hamlet.Z);
 
         key(replay, form.toast, 0, false);
-        key(replay, form.toast, 300, true);
-        key(replay, form.toast, 340, false);
+        key(replay, form.toast, 470, true);
+        key(replay, form.toast, 500, false);
     }
 
     private void createTavernBrawl()
@@ -1470,7 +1470,7 @@ public class Demo extends Script
         this.scene(only, "village", this::createVillage, 100, 220);
         this.scene(only, "market", this::createMarket, 120, 300);
         this.scene(only, "stall", this::createStall, 120, 300);
-        this.scene(only, "tavern", this::createTavern, 100, 360);
+        this.scene(only, "tavern", this::createTavern, 20, 540);
         this.scene(only, "tavern_brawl", this::createTavernBrawl, 60, 240);
         this.scene(only, "country", this::createCountry, 100, 260);
         this.scene(only, "farm", this::createFarm, 80, 200);

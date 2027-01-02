@@ -74,6 +74,10 @@ public class CrowdBody
 
     /** Something in its hand that it hands over, and only then it can be seen */
     public ModelForm gift;
+    /** What a keeper wipes the counter with, and the tray and the single mug of a waiter */
+    public ModelForm rag;
+    public ModelForm tray;
+    public ModelForm mug;
     private int bought;
 
     private int tick = -1;
@@ -149,10 +153,13 @@ public class CrowdBody
         if (this.gift != null)
         {
             float since = time - agent.modeStart;
-            boolean there = agent.mode == CrowdMode.OFFER && since > 11F && since < Residents.HANDED;
+            boolean there = agent.mode == CrowdMode.OFFER && since > 11F && since < Residents.HANDED || agent.mode == CrowdMode.POUR && since > 4F;
 
-            if (this.gift.visible.get() != there) this.gift.visible.set(there);
+            show(this.gift, there);
         }
+
+        if (this.rag != null) show(this.rag, agent.mode == CrowdMode.WIPE);
+        if (this.tray != null) this.fillTray(agent, time - agent.modeStart);
 
         if (agent.bought == this.bought) return;
 
@@ -169,6 +176,34 @@ public class CrowdBody
         if (this.carried != null || this.item != null || this.model == null || !(this.form instanceof ModelForm holder)) return;
         if (this.bag == null) this.bag = Carried.create(holder, this.model, getGoods(agent.bought), 0D);
         if (this.bag != null) this.bag.show(false);
+    }
+
+    private static void show(ModelForm form, boolean there)
+    {
+        if (form.visible.get() != there) form.visible.set(there);
+    }
+
+    /** Mug after mug goes onto the tray at the counter, and from there onto the table. */
+    private void fillTray(CrowdAgent agent, float since)
+    {
+        boolean loads = agent.mode == CrowdMode.LOAD;
+        boolean serves = agent.mode == CrowdMode.SERVE;
+        boolean flat = agent.mode == CrowdMode.TRAY || loads || serves;
+        boolean there = flat || agent.mode == CrowdMode.TRAY_IDLE || agent.mode == CrowdMode.TRAY_EMPTY || agent.mode == CrowdMode.TAKE_ORDER || agent.mode == CrowdMode.WALK;
+        boolean held = false;
+
+        show(this.tray, there);
+
+        for (int i = 0; i < 4; i++)
+        {
+            float taken = since - Residents.FIRST_MUG - i * Residents.NEXT_MUG;
+            boolean on = loads ? taken >= 2F : serves ? taken < -1F : agent.mode == CrowdMode.TRAY;
+
+            this.tray.pose.get().getOrCreate("mug_" + (i + 1)).visible = on;
+            held |= (loads || serves) && taken >= (loads ? -2F : -1F) && taken < (loads ? 2F : 3F);
+        }
+
+        show(this.mug, held);
     }
 
     static Carried.Item getGoods(int bought)

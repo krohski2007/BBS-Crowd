@@ -117,6 +117,20 @@ def things():
     m.box("root", (-0.75, 3.6, -0.75), (0.75, 4.5, 0.75), 0xb08a5a)
     m.write({"bottle_green": {"glass": 0x3f7a4c, "label": 0xe8dfc4}, "bottle_brown": {"glass": 0x6e4424, "label": 0xd8b45a}})
 
+    m = Model("tray")
+    # On the palm, with four mugs that come and go
+    plate = lambda f, u, v, w, h, p: 0x8a6239 if f in ("top", "bottom") and (u % 4 or True) and not (u in (0, w - 1) or v in (0, h - 1)) else 0x5d3d20
+    m.box("root", (-7, 1.2, -5), (7, 2.1, 5), plate), m.box("root", (-5, 1.15, -7), (5, 2.05, 7), plate), m.box("root", (-6, 1.25, -6), (6, 2.15, 6), plate)
+    for i, (x, z) in enumerate(((-3, -3), (3, -3), (-3, 3), (3, 3))):
+        b = m.bone("mug_%d" % (i + 1), (x, 2.1, z))
+        m.box(b, (x - 1.5, 2.1, z - 1.5), (x + 1.5, 5.9, z + 1.5), lambda f, u, v, w, h, p: 0xf7f1dc if f == "top" else IRON if v in (1, h - 1) else 0x7f5a34 if u % 2 else 0x65452a)
+        m.box(b, (x - 1.3, 5.8, z - 1.3), (x + 1.3, 6.5, z + 1.3), 0xf7f1dc)
+    m.write({"tray": {}})
+
+    m = Model("rag")
+    m.box("root", (-2.6, -1.4, -2.4), (2.6, -0.6, 2.2), lambda f, u, v, w, h, p: 0xd8d2c4 if (u + v) % 3 else 0xb8b0a0)
+    m.write({"rag": {}})
+
     m = Model("parcel")
     m.box("root", (-3, -2.4, -4.4), (3, 2.4, 1.6), lambda f, u, v, w, h, p: 0x6a4a2c if u == w // 2 or f == "top" and v == h // 2 else mix(rgb(0xc9a777), NIGHT, (u * 7 + v * 5) % 4 * 0.04))
     m.box("root", (-1, 2.4, -2.4), (1, 3.2, -0.4), 0x6a4a2c)

@@ -19,14 +19,19 @@ public class CrowdPlaceForm extends Form
     /** How many of the seats are taken */
     public final ValueFloat people = new ValueFloat("people", 0.85F, 0F, 1F);
 
+    /** Who bring to the tables what was ordered, for a bar */
+    public final ValueInt waiters = new ValueInt("waiters", 1, 0, 3);
+
     public CrowdPlaceForm()
     {
+        this.waiters.invisible();
         this.goods.invisible();
         this.type.invisible();
         this.people.invisible();
         this.add(this.type);
         this.add(this.goods);
         this.add(this.people);
+        this.add(this.waiters);
     }
 
     @Override

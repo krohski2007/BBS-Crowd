@@ -372,8 +372,23 @@ public class CrowdFormRenderer extends StageRenderer<CrowdForm, CrowdInput> impl
             {
                 case SITTER, DRINKER -> Weapons.attach(form, Weapons.create("items", "tankard", "tankard"), "right_arm_item");
                 case MUSICIAN -> Weapons.attach(form, Weapons.create("items", "lute", "lute"), "torso").transform.get().translate.set(0F, -7F / 16F, 2.2F / 16F);
+                case WAITER ->
+                {
+                    body.tray = Weapons.create("items", "tray", "tray");
+                    body.mug = Weapons.create("items", "tankard", "tankard");
+                    body.mug.visible.set(false);
+                    Weapons.attach(form, body.tray, "right_arm_item");
+                    Weapons.attach(form, body.mug, "left_arm_item");
+                }
                 default ->
                 {
+                    if (role == Place.Role.KEEPER)
+                    {
+                        body.rag = Weapons.create("items", "rag", "rag");
+                        body.rag.visible.set(false);
+                        Weapons.attach(form, body.rag, "right_arm_item");
+                    }
+
                     body.gift = role == Place.Role.KEEPER ? Weapons.create("items", "tankard", "tankard") : Weapons.create("items", "parcel", "parcel");
                     Weapons.attach(form, body.gift, "right_arm_item");
                 }

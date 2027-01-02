@@ -407,11 +407,15 @@ public class CrowdInputs
         double scale = Math.hypot(matrix.m00(), matrix.m02());
         int goods = form.goods.get() == 0 ? 1 + Math.floorMod(index, Place.GOODS) : form.goods.get();
 
-        return new Place(
+        Place place = new Place(
             form.type.get(), goods, form.people.get(),
             x + matrix.m30(), y + matrix.m31(), z + matrix.m32(),
             scale <= 1.0E-6D ? 1D : matrix.m00() / scale, scale <= 1.0E-6D ? 0D : matrix.m02() / scale
         );
+
+        place.waiters = form.waiters.get();
+
+        return place;
     }
 
     private static CrowdArea createArea(CrowdAreaForm area, BodyPart part, Matrix4f matrix, double x, double y, double z)

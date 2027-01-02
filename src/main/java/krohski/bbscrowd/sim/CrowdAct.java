@@ -71,12 +71,20 @@ public class CrowdAct implements Act<CrowdInput>
     {
         for (CrowdAgent agent : this.simulation.agents)
         {
-            if (agent.hiddenUntil != 0) continue;
-
-            double speed = Math.hypot(agent.velocityX, agent.velocityZ);
-
-            out.obstacles.add(new Obstacle(agent.x, agent.y, agent.z, speed < 1.0E-4D ? 1D : agent.velocityX / speed, speed < 1.0E-4D ? 0D : agent.velocityZ / speed, 0.3D, 0.3D, speed, false));
+            if (agent.hiddenUntil == 0) out.obstacles.add(toObstacle(agent));
         }
+
+        for (CrowdAgent agent : this.residents.agents)
+        {
+            if (agent.hiddenUntil == 0) out.obstacles.add(toObstacle(agent));
+        }
+    }
+
+    private static Obstacle toObstacle(CrowdAgent agent)
+    {
+        double speed = Math.hypot(agent.velocityX, agent.velocityZ);
+
+        return new Obstacle(agent.x, agent.y, agent.z, speed < 1.0E-4D ? 1D : agent.velocityX / speed, speed < 1.0E-4D ? 0D : agent.velocityZ / speed, 0.3D, 0.3D, speed, false);
     }
 
     @Override
@@ -106,6 +114,11 @@ public class CrowdAct implements Act<CrowdInput>
     public void step(int tick, CrowdInput input, Ground ground)
     {
         input = this.surroundings.isEmpty() ? input : this.complete(input);
+
+        for (CrowdAgent agent : this.residents.agents)
+        {
+            if (agent.hiddenUntil == 0 && agent.mode.moving) input.obstacles.add(toObstacle(agent));
+        }
 
         this.simulation.step(tick, input, ground);
 

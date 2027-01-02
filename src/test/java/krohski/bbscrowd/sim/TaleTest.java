@@ -12,6 +12,7 @@ public class TaleTest
     static void run()
     {
         market();
+        waiters();
         battles();
         mugs();
     }
@@ -126,6 +127,64 @@ public class TaleTest
         timeline.seek(2600, input, Ground.FLAT);
         check(after.equals(describe(act.getAgents()) + describe(act.residents.agents)), "the market is the same after going back");
         System.out.println("market: " + bought + " times something is bought, " + modes);
+    }
+
+    /** Somebody waves, and a while later there are four mugs on the table. */
+    private static void waiters()
+    {
+        IntFunction<CrowdInput> input = (t) ->
+        {
+            CrowdInput tavern = new CrowdInput();
+            Place bar = new Place(Place.BAR, 1, 0.9D, 0D, 0D, 5.2D, 1D, 0D);
+
+            bar.waiters = 2;
+            tavern.behavior = CrowdInput.WANDER;
+            tavern.modern = true;
+            tavern.count = 5;
+            tavern.seed = 9;
+            tavern.walkSpeed = 1.5D;
+            tavern.panic = t >= 2000 && t < 2100;
+            tavern.areas.add(new CrowdArea(CrowdArea.BOUNDS, 0D, 0D, 0D, 5.5D, 5.5D, 1D, 0D, 0D, false));
+            tavern.places.add(bar);
+            tavern.places.add(new Place(Place.TABLE, 1, 0.9D, -2.6D, 0D, 0.6D, 1D, 0D));
+            tavern.places.add(new Place(Place.TABLE, 1, 0.9D, 2.6D, 0D, 0.6D, 1D, 0D));
+            tavern.places.add(new Place(Place.BARREL, 1, 1D, 2.4D, 0D, -3.4D, 1D, 0D));
+
+            for (Place place : tavern.places) tavern.areas.add(place.getFootprint());
+
+            return tavern;
+        };
+        CrowdAct act = CrowdAct.create(1).get(0);
+        Timeline timeline = new Timeline(List.of(act));
+        Map<CrowdMode, Integer> starts = new EnumMap<>(CrowdMode.class);
+
+        for (int t = 0; t <= 5000; t++)
+        {
+            timeline.seek(t, input, Ground.FLAT);
+
+            for (CrowdAgent agent : act.residents.agents)
+            {
+                if (agent.hiddenUntil != 0) continue;
+                if (agent.modeStart == t) starts.merge(agent.mode, 1, Integer::sum);
+                if (act.residents.getRole(agent.index) != Place.Role.WAITER) continue;
+
+                check(t == 0 || Math.hypot(agent.x - agent.prevX, agent.z - agent.prevZ) < 0.35D, "no waiter jumps");
+
+                if (agent.mode == CrowdMode.SERVE || agent.mode == CrowdMode.TAKE_ORDER)
+                {
+                    Place table = act.residents.places.get(agent.shop - 1);
+
+                    check(Math.hypot(agent.x - table.x, agent.z - table.z) < 2.3D, "waiters serve at a table");
+                }
+            }
+        }
+
+        int orders = starts.getOrDefault(CrowdMode.TAKE_ORDER, 0);
+        int served = starts.getOrDefault(CrowdMode.SERVE, 0);
+
+        check(orders >= 8 && served >= 8 && Math.abs(orders - served) <= 3, "what is ordered is brought: " + orders + " and " + served);
+        check(starts.getOrDefault(CrowdMode.POUR, 0) >= served, "and poured before that");
+        System.out.println("waiters: " + orders + " orders, " + starts.get(CrowdMode.POUR) + " times something is poured, " + served + " times it is brought");
     }
 
     private static String describe(List<? extends CrowdAgent> agents)

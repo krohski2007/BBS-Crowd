@@ -448,7 +448,7 @@ public class CrowdPresets
                 form.outfit.set(1);
                 form.umbrellas.set(0F);
                 form.mingle.set(CrowdInput.MINGLE_DODGE);
-                addPlace(form, Place.BAR, 0F, 5.2F, 0F);
+                addPlace(form, Place.BAR, 0F, 5.2F, 0F).waiters.set(2);
                 addPlace(form, Place.TABLE, -2.6F, 0.6F, 0F);
                 addPlace(form, Place.TABLE, 2.6F, 0.6F, 0F);
                 addPlace(form, Place.TABLE, -2.6F, -3.6F, 0F);

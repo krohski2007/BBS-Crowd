@@ -134,6 +134,13 @@ public class CrowdAgent implements Cloneable
     /** What it has got there: the type of the place, counted from 1, and its goods */
     public int bought;
 
+    /* Waiting on people, see Residents */
+    /** What it's at, and since when */
+    public int task;
+    public int taskAt;
+    /** Who has called, or who the keeper is busy with */
+    public int client = -1;
+
     /* Talking: 0 is nobody, otherwise the number of the group */
     public int group;
     public double groupX, groupZ;

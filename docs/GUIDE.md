@@ -362,7 +362,7 @@ Any crowd can have them: open **Routes and areas** and look for *Stalls and tabl
 | **Stall** | Fruit, bread, fish, cloth, pots, weapons or potions. People of the crowd stop by, look, pay and take it with them |
 | **Table** | Six people who talk and drink, and raise their mugs now and then |
 | **Barrel** | Three people stand around it |
-| **Bar** | Somebody serves whoever comes |
+| **Bar** | Somebody pours for whoever comes, and wipes the counter in between. *Waiters* go to the tables around it: guests wave, they take the order, wait for it at the bar, and bring it on a tray |
 | **Campfire** | Eight people around a fire |
 | **Musician** | Plays the lute |
 

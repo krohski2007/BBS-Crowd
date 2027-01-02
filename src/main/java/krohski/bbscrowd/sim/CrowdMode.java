@@ -25,6 +25,10 @@ public enum CrowdMode
     SIT("sit", false), SIT_TALK("sit_talk", false), SIT_DRINK("sit_drink", false, true), SIT_TOAST("sit_toast", false, true), MUG("mug", false), MUG_TALK("mug_talk", false), DRINK("drink", false, true), TOAST("toast", false, true),
     SELL("sell", false), HAWK("hawk", false), OFFER("offer", false, true), BUY("buy", false, true), BROWSE("browse", false), STRUM("strum", false),
 
+    /* Waiting on people */
+    TRAY_IDLE("tray_idle", false), TRAY("tray_walk", true), TRAY_EMPTY("tray_empty", true), TAKE_ORDER("take_order", false, true), LOAD("load", false, true), SERVE("serve", false, true),
+    POUR("pour", false, true), WIPE("wipe", false), SIT_CALL("sit_call", false), CALL("call", false),
+
     /* On a horse, and all the other things that don't happen every day */
     RIDE("ride_horse", false), MOUNT("mount", false), MOUNT_HIT("mount_hit", false, true), TOSS("toss", false, true), FROZEN("frozen", false, true), ROAR("roar", false, true);
 

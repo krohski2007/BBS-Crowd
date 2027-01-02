@@ -15,6 +15,27 @@ public class Residents
     private static final int AWAY = 2;
     private static final int BACK = 3;
     private static final int IN = 4;
+    private static final int WORKING = 5;
+
+    /* What a waiter is at */
+    private static final int FREE = 0;
+    private static final int TO_ORDER = 1;
+    private static final int LISTENING = 2;
+    private static final int WITH_ORDER = 3;
+    private static final int ORDERED = 4;
+    private static final int LOADING = 5;
+    private static final int TO_SERVE = 6;
+    private static final int SERVING = 7;
+    private static final int DONE = 8;
+
+    /* How long that takes. The animations are as long */
+    public static final int ORDER = 50;
+    public static final int POUR = 60;
+    public static final int LOAD = 40;
+    public static final int SERVE = 48;
+    /** When each of the four mugs changes places */
+    public static final int FIRST_MUG = 8;
+    public static final int NEXT_MUG = 8;
 
     public static final int DRINK = 40;
     public static final int TOAST = 50;
@@ -134,6 +155,7 @@ public class Residents
     /** A seat may stay empty, but there is no stall without somebody who sells. */
     private boolean isThere(CrowdAgent agent, Place place, Place.Seat seat)
     {
+        if (seat.role() == Place.Role.WAITER) return place.people > 0D && this.input.density > 0D && agent.index % Place.SEATS - 3 < place.waiters;
         if (seat.role() != Place.Role.SITTER && seat.role() != Place.Role.DRINKER) return place.people > 0D && this.input.density > 0D;
 
         return agent.getTrait(60) < place.people * this.input.density;
@@ -196,7 +218,9 @@ public class Residents
                 agent.hasTarget = true;
                 agent.retarget = this.tick + (int) (agent.getTrait(62) * 14D);
             }
-            else if (agent.purpose == BACK || agent.purpose == IN) agent.purpose = AWAY;
+            else if (agent.purpose == BACK || agent.purpose == IN || agent.purpose == WORKING) agent.purpose = AWAY;
+
+            agent.task = FREE;
         }
         else if (agent.purpose == AWAY || agent.purpose == OUT) agent.purpose = BACK;
         else if (agent.purpose == SEATED) agent.hasTarget = false;
@@ -234,10 +258,14 @@ public class Residents
                     agent.idleUntil = this.tick + 30;
                 }
             }
+            case WORKING -> this.goOn(agent, place, seat, crowd);
             default ->
             {
+                /* The barrels are behind the one who pours */
+                double side = agent.mode == CrowdMode.POUR && this.tick - agent.modeStart < POUR - 10 ? -1D : 1D;
+
                 this.sit(agent, place, seat);
-                this.turn(agent, place.getYaw(seat.faceX(), seat.faceZ()));
+                this.turn(agent, place.getYaw(seat.faceX() * side, seat.faceZ() * side));
 
                 if (agent.fear == Fear.STARTLED) this.setMode(agent, seat.role() == Place.Role.SITTER ? CrowdMode.SIT : CrowdMode.STARTLE);
                 else this.behave(agent, place, seat, crowd);
@@ -369,6 +397,7 @@ public class Residents
         switch (seat.role())
         {
             case SELLER, KEEPER -> this.sell(agent, crowd);
+            case WAITER -> this.wait(agent, place, crowd);
             case MUSICIAN ->
             {
                 this.setMode(agent, CrowdMode.STRUM);
@@ -394,6 +423,35 @@ public class Residents
         }
 
         int first = agent.index - agent.index % Place.SEATS;
+        CrowdAgent waiter = this.getWaiter(first / Place.SEATS);
+
+        if (waiter != null)
+        {
+            boolean mine = waiter.client == agent.index;
+            double yaw = Math.toDegrees(Math.atan2(-(waiter.x - agent.x), waiter.z - agent.z));
+
+            if (waiter.task == TO_ORDER && mine)
+            {
+                /* Over here! */
+                this.setMode(agent, sits ? CrowdMode.SIT_CALL : CrowdMode.CALL);
+                this.look(agent, yaw, 0D);
+
+                return;
+            }
+
+            if (waiter.task == LISTENING || waiter.task == SERVING)
+            {
+                this.setMode(agent, waiter.task == LISTENING && mine ? sits ? CrowdMode.SIT_TALK : CrowdMode.MUG_TALK : idle);
+                this.look(agent, yaw, -6D);
+
+                /* And then they try it */
+                agent.idleUntil = this.tick + (waiter.task == LISTENING ? 20 : 4) + (int) (agent.getTrait(68) * 50D);
+                agent.task = waiter.task == SERVING && this.input.drink > 0D && agent.getTrait(69) < 0.7D ? 1 : 0;
+
+                return;
+            }
+        }
+
         int cheers = this.getToast(first);
 
         if (cheers >= 0 && this.tick >= cheers + (int) (agent.getTrait(64) * 5D) && agent.mode != toast && since > 3)
@@ -409,12 +467,15 @@ public class Residents
         {
             double what = agent.random();
             boolean talks = isTalking(agent.mode);
-            double thirst = this.input.drink * 0.75D;
+            double thirst = agent.task == 1 ? 1D : this.input.drink * 0.75D;
 
             if (agent.mode == toast || agent.mode == sip || agent.mode.moving || !this.isAtTable(agent.mode))
             {
+                /* What just came is for now */
+                if (agent.task != 1 || agent.mode == sip) agent.idleUntil = this.tick + (int) agent.random(10D, 50D);
+                if (agent.mode == sip) agent.task = 0;
+
                 this.setMode(agent, idle);
-                agent.idleUntil = this.tick + (int) agent.random(10D, 50D);
             }
             else if (what < thirst)
             {
@@ -473,7 +534,7 @@ public class Residents
     {
         return switch (mode)
         {
-            case SIT, SIT_TALK, SIT_DRINK, SIT_TOAST, MUG, MUG_TALK, DRINK, TOAST -> true;
+            case SIT, SIT_CALL, CALL, SIT_TALK, SIT_DRINK, SIT_TOAST, MUG, MUG_TALK, DRINK, TOAST -> true;
             default -> false;
         };
     }
@@ -535,16 +596,298 @@ public class Residents
             if (customer == null) customer = other;
         }
 
-        if (agent.mode == CrowdMode.OFFER || !(agent.mode == CrowdMode.SELL || agent.mode == CrowdMode.HAWK) || this.tick >= agent.idleUntil)
+        if (this.getRole(agent.index) == Place.Role.KEEPER && this.pour(agent, customer)) return;
+
+        if (agent.mode == CrowdMode.OFFER || !(agent.mode == CrowdMode.SELL || agent.mode == CrowdMode.HAWK || agent.mode == CrowdMode.WIPE) || this.tick >= agent.idleUntil)
         {
             boolean loud = agent.mode != CrowdMode.HAWK && agent.random() < (customer == null ? this.getRole(agent.index) == Place.Role.KEEPER ? 0.2D : 0.62D : 0.35D);
 
-            this.setMode(agent, loud ? CrowdMode.HAWK : CrowdMode.SELL);
+            boolean wipes = !loud && customer == null && this.getRole(agent.index) == Place.Role.KEEPER && agent.mode != CrowdMode.WIPE && agent.random() < 0.6D;
+
+            this.setMode(agent, loud ? CrowdMode.HAWK : wipes ? CrowdMode.WIPE : CrowdMode.SELL);
             agent.idleUntil = this.tick + (int) agent.random(60D, 160D);
         }
 
         if (customer != null) this.look(agent, Math.toDegrees(Math.atan2(-(customer.x - agent.x), customer.z - agent.z)), 4D);
         else this.look(agent, agent.yaw + Math.sin(this.tick * 0.021D + agent.index * 2D) * 38D, 0D);
+    }
+
+    /** First those who wait for a tray, and then whoever is at the counter. */
+    private boolean pour(CrowdAgent agent, CrowdAgent customer)
+    {
+        int first = agent.index - agent.index % Place.SEATS;
+
+        if (agent.mode == CrowdMode.POUR)
+        {
+            if (this.tick - agent.modeStart < POUR) return true;
+
+            if (agent.client >= 0 && agent.client < this.agents.size() && this.agents.get(agent.client).task == ORDERED) this.begin(this.agents.get(agent.client), LOADING);
+
+            this.setMode(agent, CrowdMode.SELL);
+            agent.idleUntil = this.tick + 40;
+        }
+
+        for (int i = first; i < Math.min(first + Place.SEATS, this.agents.size()); i++)
+        {
+            CrowdAgent waiter = this.agents.get(i);
+
+            if (this.getRole(i) != Place.Role.WAITER || waiter.hiddenUntil != 0 || waiter.task != ORDERED || this.tick < waiter.taskAt + 12) continue;
+
+            agent.client = i;
+            this.setMode(agent, CrowdMode.POUR);
+
+            return true;
+        }
+
+        /* One for each customer. Their numbers start where those of the waiters end */
+        int number = customer == null ? -1 : 100000 + customer.index * 1000 + customer.generation;
+
+        if (customer == null || agent.client == number || customer.bought != 0 || this.tick < customer.shopSince + 14) return false;
+
+        agent.client = number;
+        this.setMode(agent, CrowdMode.POUR);
+
+        return true;
+    }
+
+    /* Waiting on people */
+
+    private void begin(CrowdAgent agent, int task)
+    {
+        agent.task = task;
+        agent.taskAt = this.tick;
+        agent.stuck = 0;
+    }
+
+    /** The one who is on the way to a place or there already. */
+    private CrowdAgent getWaiter(int place)
+    {
+        for (int i = 0; i < this.agents.size(); i++)
+        {
+            CrowdAgent agent = this.agents.get(i);
+
+            if (agent.purpose == WORKING && agent.shop == place + 1 && agent.hiddenUntil == 0 && this.getRole(i) == Place.Role.WAITER && (agent.task == TO_ORDER || agent.task == LISTENING || agent.task == SERVING)) return agent;
+        }
+
+        return null;
+    }
+
+    /** At the end of the counter: until somebody calls, or until the mugs are full. */
+    private void wait(CrowdAgent agent, Place place, List<CrowdAgent> crowd)
+    {
+        if (agent.task == ORDERED)
+        {
+            this.setMode(agent, CrowdMode.TRAY_IDLE);
+            /* At the one who pours */
+            this.look(agent, Math.toDegrees(Math.atan2(-(place.globalX(0.2D, 0.72D) - agent.x), place.globalZ(0.2D, 0.72D) - agent.z)), 4D);
+
+            /* Nobody there to fill them */
+            if (this.tick > agent.taskAt + 500) this.begin(agent, FREE);
+
+            return;
+        }
+
+        if (agent.task == LOADING)
+        {
+            this.setMode(agent, CrowdMode.LOAD);
+            this.look(agent, agent.yaw, 12D);
+
+            if (this.tick - agent.taskAt >= LOAD)
+            {
+                this.begin(agent, TO_SERVE);
+                agent.purpose = WORKING;
+            }
+
+            return;
+        }
+
+        this.setMode(agent, CrowdMode.TRAY_IDLE);
+        this.look(agent, agent.yaw + Math.sin(this.tick * 0.024D + agent.index) * 50D, 0D);
+
+        if (agent.task != FREE) this.begin(agent, FREE);
+        if (agent.taskAt == 0) agent.taskAt = this.tick - 100 + (agent.index % Place.SEATS - 3) * 90;
+        if (this.tick < agent.taskAt + 70 + (int) (agent.getTrait(77) * 50D)) return;
+
+        int last = agent.shop - 1;
+        int best = -1;
+        double score = Double.MAX_VALUE;
+
+        for (int p = 0; p < this.places.size(); p++)
+        {
+            Place other = this.places.get(p);
+            double distance = Math.hypot(other.x - place.x, other.z - place.z);
+
+            if (other.getService() == null || distance > 20D || Math.abs(other.y - place.y) > 2D || this.isWaitedOn(p) || this.pickGuest(p, 0D) < 0) continue;
+
+            double value = agent.random(0D, 6D) + distance * 0.2D + (p == last ? 8D : 0D);
+
+            if (value < score)
+            {
+                score = value;
+                best = p;
+            }
+        }
+
+        if (best < 0)
+        {
+            agent.taskAt = this.tick - 40;
+
+            return;
+        }
+
+        agent.shop = best + 1;
+        agent.client = this.pickGuest(best, agent.random());
+        agent.purpose = WORKING;
+        this.begin(agent, TO_ORDER);
+    }
+
+    private boolean isWaitedOn(int place)
+    {
+        for (CrowdAgent agent : this.agents)
+        {
+            if (agent.task != FREE && agent.shop == place + 1 && agent.hiddenUntil == 0 && this.getRole(agent.index) == Place.Role.WAITER) return true;
+        }
+
+        return false;
+    }
+
+    /** One of those who sit there, or -1. */
+    private int pickGuest(int place, double random)
+    {
+        int count = 0;
+
+        for (int pass = 0; pass < 2; pass++)
+        {
+            int at = (int) (random * count);
+
+            for (int i = place * Place.SEATS; i < Math.min((place + 1) * Place.SEATS, this.agents.size()); i++)
+            {
+                CrowdAgent agent = this.agents.get(i);
+
+                if (agent.hiddenUntil != 0 || agent.purpose != SEATED || agent.fade < 1F) continue;
+
+                if (pass == 0) count += 1;
+                else if (at-- == 0) return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /** Between the counter and the tables. */
+    private void goOn(CrowdAgent agent, Place place, Place.Seat seat, List<CrowdAgent> crowd)
+    {
+        Place target = agent.shop < 1 || agent.shop > this.places.size() ? null : this.places.get(agent.shop - 1);
+
+        if (agent.task == WITH_ORDER || agent.task == DONE || target == null || target.getService() == null || agent.stuck > 50)
+        {
+            /* Back to the counter, and from there on it's the other one's turn */
+            if (agent.task != WITH_ORDER && agent.task != DONE) this.begin(agent, DONE);
+
+            if (this.carry(agent, place.globalX(seat.x(), seat.z()), place.globalZ(seat.x(), seat.z()), CrowdMode.TRAY_EMPTY, crowd) || agent.stuck > 50)
+            {
+                this.begin(agent, agent.task == WITH_ORDER ? ORDERED : FREE);
+                agent.taskAt = this.tick;
+                this.sit(agent, place, seat);
+            }
+
+            return;
+        }
+
+        boolean full = agent.task == TO_SERVE || agent.task == SERVING;
+
+        if (agent.task == TO_ORDER || agent.task == TO_SERVE)
+        {
+            double x = 0D, z = 0D, best = Double.MAX_VALUE;
+
+            /* The side that is closest to the counter */
+            for (double[] spot : target.getService())
+            {
+                double sx = target.globalX(spot[0], spot[1]);
+                double sz = target.globalZ(spot[0], spot[1]);
+                double distance = Math.hypot(sx - place.x, sz - place.z);
+
+                if (distance < best && !Double.isNaN(this.ground.step(sx, target.y, sz)))
+                {
+                    best = distance;
+                    x = sx;
+                    z = sz;
+                }
+            }
+
+            if (best == Double.MAX_VALUE) agent.stuck = 100;
+            else if (this.carry(agent, x, z, full ? CrowdMode.TRAY : CrowdMode.TRAY_EMPTY, crowd)) this.begin(agent, full ? SERVING : LISTENING);
+
+            return;
+        }
+
+        int since = this.tick - agent.taskAt;
+
+        agent.velocityX = agent.velocityZ = 0D;
+        this.turn(agent, Math.toDegrees(Math.atan2(-(target.x - agent.x), target.z - agent.z)));
+        this.setMode(agent, full ? CrowdMode.SERVE : CrowdMode.TAKE_ORDER);
+
+        if (!full && agent.client >= 0 && agent.client < this.agents.size())
+        {
+            CrowdAgent guest = this.agents.get(agent.client);
+
+            this.look(agent, Math.toDegrees(Math.atan2(-(guest.x - agent.x), guest.z - agent.z)), 10D);
+        }
+
+        if (since >= (full ? SERVE : ORDER)) this.begin(agent, full ? DONE : WITH_ORDER);
+    }
+
+    /** Walk there without bumping into anybody, as that would be a mess; returns whether it's there. */
+    private boolean carry(CrowdAgent agent, double x, double z, CrowdMode mode, List<CrowdAgent> crowd)
+    {
+        if (Math.hypot(x - agent.x, z - agent.z) < 0.5D)
+        {
+            this.corner[0] = x;
+            this.corner[1] = z;
+        }
+        else this.wayfinder.steer(agent, this.tick, x, z, this.ground, this::isBlocked, this.corner);
+
+        double dx = this.corner[0] - agent.x;
+        double dz = this.corner[1] - agent.z;
+        double distance = Math.max(1.0E-4D, Math.hypot(dx, dz));
+        double side = 0D;
+
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (CrowdAgent other : pass == 0 ? crowd : this.agents)
+            {
+                if (other == agent || other.hiddenUntil != 0 || pass == 1 && other.purpose == SEATED) continue;
+
+                double ox = other.x - agent.x;
+                double oz = other.z - agent.z;
+                double off = Math.hypot(ox, oz);
+                double front = (ox * dx + oz * dz) / distance;
+
+                if (off > 1.3D || off < 0.01D || front < 0D || Math.abs(other.y - agent.y) > 1.5D) continue;
+
+                double across = (ox * -dz + oz * dx) / distance;
+
+                side += (across > 0D ? -1D : 1D) * (1.3D - off);
+            }
+        }
+
+        if (side != 0D && Math.hypot(x - agent.x, z - agent.z) > 0.5D)
+        {
+            side = Math.max(-0.8D, Math.min(0.8D, side));
+
+            double aroundX = agent.x + dx / distance * 0.6D - dz / distance * side;
+            double aroundZ = agent.z + dz / distance * 0.6D + dx / distance * side;
+
+            if (!this.isBlocked(aroundX, aroundZ))
+            {
+                this.corner[0] = aroundX;
+                this.corner[1] = aroundZ;
+            }
+        }
+
+        this.walk(agent, this.corner[0], this.corner[1], Math.min(this.input.walkSpeed * 1.1D, 2.2D), mode);
+
+        return Math.hypot(x - agent.x, z - agent.z) < 0.08D;
     }
 
     /* Moving */

@@ -558,5 +558,7 @@
     "bbscrowd.mix_carriage.tooltip": "Gặp nhiều hay ít so với loại khác. 0 là không có",
     "bbscrowd.section.extras": "Ngựa, phép thuật, trùm",
     "bbscrowd.drink": "Uống nhiều",
-    "bbscrowd.drink.tooltip": "Uống với cụng ly nhiều cỡ nào so với nói chuyện, từ 0 tới 1. Để 0 thì chỉ ngồi nói chuyện"
+    "bbscrowd.drink.tooltip": "Uống với cụng ly nhiều cỡ nào so với nói chuyện, từ 0 tới 1. Để 0 thì chỉ ngồi nói chuyện",
+    "bbscrowd.waiters": "Bồi bàn",
+    "bbscrowd.waiters.tooltip": "Mấy người tới bàn ghi món rồi bưng rượu ra. Phục vụ mọi bàn quanh quầy"
 }

@@ -35,6 +35,20 @@ def bob(rate, much):
     return idle
 
 
+TRAY_LOW = {**STAND, "rh": (3.6, 15.4, -5.6), "lh": (-3.6, 15.4, -5.6), "w": (84, 0, 0)}
+
+
+def hand_over(take, put, first, base=None):
+    """The left hand brings four mugs from one place to the other, one every 8 ticks."""
+    keys = {}
+
+    for i in range(4):
+        keys[first + i * 8 - (0 if i else 1)] = {**(base or {}), "lh": take, "lean": 12, "twist": 6, "nod": 6}
+        keys[first + i * 8 + 4] = {"lh": put, "lean": 15, "twist": -6, "nod": 9}
+
+    return keys
+
+
 def drink(base, sip):
     return {0: {}, 7: {"rh": (3.4, 22, -8.4), "lean": base["lean"] - 3, "ease": "out"}, 13: {"rh": (1.6, 25.4, -7.2), "w": (22, 0, 0), "nod": -6}, 20: {"rh": (1.5, 26.4, -6.6), "w": (sip, 0, 0), "nod": -20, "lean": base["lean"] - 8}, 28: {"w": (sip + 8, 0, 0), "nod": -23}, 34: {"rh": (2.4, 23, -8), "w": (4, 0, 0), "nod": 0, "lean": base["lean"]}, 40: dict(base)}
 
@@ -73,6 +87,18 @@ ANIMATIONS = {
     "buy": play(50, {**STAND, "rh": (7, 13.5, -2.5)}, {0: {}, 7: {"rh": (3.5, 20, -9), "lean": 8, "ease": "out"}, 14: {}, 20: {"rh": (5, 18, -6)}, 27: {"rh": (3, 21.6, -10), "lean": 12, "twist": -8, "ease": "out"}, 32: {}, 38: {"rh": (4.6, 18, -6), "lean": 3, "twist": 0, "nod": 6}, 44: {"nod": 10, "lean": 7}, 50: {"rh": (4.6, 18, -6), "nod": 0, "lean": 2}}),
     "browse": play(90, {**STAND, "rh": (7, 13.5, -2.5), "lean": 12, "nod": 14}, {0: {}, 18: {"rh": (2, 23.4, -6), "turn": 12, "lean": 7, "ease": "out"}, 42: {"turn": -14, "tilt": 5}, 54: {"rh": (3.6, 19, -10), "lean": 15, "turn": -6, "tilt": 0, "ease": "out"}, 66: {}, 78: {"rh": (7, 13.5, -2.5), "turn": 4}}, True, breathe(2, 0.5)),
     "browse_2": play(80, {**STAND, "rh": (3, 14, 4), "lh": (-3, 14, 4), "r_roll": 12, "l_roll": 12, "lean": 14, "nod": 10}, {0: {}, 26: {"turn": 20}, 52: {"turn": -18, "lean": 18}}, True, breathe(2, 0.5)),
+    # Somebody who brings what was ordered. Each mug goes from one place to the other at its own time
+    "tray_idle": play(80, TRAY_LOW, {0: {}, 24: {"turn": 20, "sway": 2}, 50: {"turn": -18, "sway": -2}}, True, breathe(2, 0.7)),
+    "take_order": play(50, {**STAND, "rh": (7.6, 14, -2), "w": (0, 0, 78)}, {0: {}, 8: {"lean": 14, "nod": -4, "tilt": 6, "lh": (-3.4, 19, -7), "ease": "out"}, 16: {"nod": 10}, 20: {"nod": -4}, 30: {"tilt": -4}, 36: {"nod": 12}, 40: {"nod": -2}, 50: {"lean": 0, "nod": 0, "tilt": 0, "lh": (-7, 13.5, -2.5)}}),
+    "load": play(40, {**STAND, "rh": (6.4, 18.6, -6.4)}, {0: {}, **hand_over((-3, 17, -10.4), (1.6, 20.4, -8), 6), 40: {"lh": (-7, 13.5, -2.5), "rh": (10.6, 24.4, -6.4), "lean": 0, "twist": 0, "nod": 0}}),
+    "serve": play(48, {**STAND, "rh": (10.6, 24.4, -6.4)}, {0: {}, **hand_over((1.8, 21.6, -7.6), (-2.6, 16.8, -10.6), 6, {"rh": (7, 20, -6.4)}), 42: {"lh": (-7, 15, -4), "rh": (7.4, 18, -4), "lean": 15, "nod": 12, "twist": 0}, 48: {"lh": (-7, 13.5, -2.5), "rh": (7.6, 14, -2), "w": (0, 0, 78), "lean": 0, "nod": 0}}),
+    # At the barrel: one hand on the tap, and the mug below it
+    "pour": play(60, {**STALL, "lean": 2, "rh": (5, 16, -6), "lh": (-6, 15, -4)}, {0: {}, 10: {"lean": 30, "nod": -4, "rh": (1.2, 14.6, -9), "lh": (-1.8, 18.4, -9), "l_hip": 30, "l_knee": 44, "r_hip": 16, "r_knee": 44, "ease": "out"}, 14: {"lh": (-1.4, 17, -9.4)}, 30: {"tilt": 5}, 44: {"tilt": -3}, 47: {"lh": (-1.8, 18.4, -9), "tilt": 0}, 60: {"lean": 2, "nod": 0, "rh": (4.6, 18.4, -7), "lh": (-6, 15, -4), "l_hip": 0, "l_knee": 0, "r_hip": 0, "r_knee": 0}}),
+    "wipe": play(36, {**STALL, "lean": 17, "nod": 4}, {0: {"rh": (7.4, 16.4, -7.6), "twist": 8}, 9: {"rh": (3, 16.4, -9.4), "twist": -4}, 18: {"rh": (-1.4, 16.4, -8.2), "twist": -12}, 27: {"rh": (3, 16.4, -6.6), "twist": -2}}, True, breathe(1, 0.3)),
+    # "Over here!"
+    "sit_call": play(36, {**SEAT, "lean": 0, "nod": -6}, {0: {"lh": (-8.4, 29.5, -3.4)}, 9: {"lh": (-5.6, 31, -3.6), "sway": 3}, 18: {"lh": (-8.4, 29.5, -3.4)}, 27: {"lh": (-5.8, 31, -3.6), "sway": 1}}, True, breathe(1, 0.5)),
+    "call": play(36, {**STAND, "lean": -2, "nod": -6}, {0: {"lh": (-8.4, 29.5, -3.4)}, 9: {"lh": (-5.6, 31, -3.6), "sway": 3}, 18: {"lh": (-8.4, 29.5, -3.4)}, 27: {"lh": (-5.8, 31, -3.6), "sway": 1}}, True, breathe(1, 0.5)),
+
     # A lute, which hangs in front of the belly
     "strum": play(32, {"held": 0, "l_leg_out": 5, "r_leg_out": 5, "lh": (-9.5, 20.6, -5.4), "rh": (3.6, 17.2, -5.6), "lean": -2, "tilt": -5}, {0: {}, 3: {"rh": (3.8, 15, -5.6)}, 8: {"rh": (3.6, 17.2, -5.6), "sway": 2}, 11: {"rh": (3.8, 15, -5.6)}, 14: {"rh": (3.6, 17.2, -5.6), "lh": (-8.4, 20, -5.6)}, 17: {"rh": (3.8, 15, -5.6)}, 22: {"rh": (3.6, 17.2, -5.6), "sway": -2, "tilt": 3}, 26: {"rh": (3.8, 15, -5.6)}}, True, breathe(2, 1)),
     "strum_2": play(36, {"held": 0, "l_leg_out": 6, "r_leg_out": 6, "lh": (-9.5, 20.6, -5.4), "rh": (3.6, 17.2, -5.6), "lean": -5, "nod": -10}, {0: {"l_knee": 16, "l_hip": 8}, 4: {"rh": (3.8, 15, -5.6)}, 9: {"rh": (3.6, 17.2, -5.6), "l_knee": 2, "l_hip": 1, "tilt": 8}, 13: {"rh": (3.8, 15, -5.6)}, 18: {"rh": (3.6, 17.2, -5.6), "l_knee": 16, "l_hip": 8, "lh": (-8.2, 20, -5.6)}, 22: {"rh": (3.8, 15, -5.6)}, 27: {"rh": (3.6, 17.2, -5.6), "l_knee": 2, "l_hip": 1, "tilt": -8}, 31: {"rh": (3.8, 15, -5.6)}}, True, breathe(2, 1)),
@@ -114,6 +140,7 @@ ANIMATIONS = {
 }
 
 CARRY = {
+    "tray_walk": {**STAND, "rh": (10.6, 24.4, -6.4), "lh": (-7, 13.5, -2.5), "lean": 1}, "tray_empty": {**STAND, "rh": (7.6, 14, -1.5), "w": (0, 0, 78), "lh": (-7, 13.5, -2.5), "lean": 3},
     "staff_step": {**STAFF, "hips": 8, "twist": 10, "w": (72, 0, 0)}, "staff_charge": {**STAFF, "hips": 0, "twist": 8, "lean": 15, "rh": (7, 18, -4), "w": (40, -10, 0), "lh": (-6, 17.5, -5)},
     "giant_step": {**GIANT, "lean": 15, "rh": (9.6, 14.6, -3.4), "w": (-20, 10, 0)}, "giant_charge": {**GIANT, "lean": 24, "rh": (9.6, 18, -3), "w": (44, 20, 0), "lh": (-9.6, 17, -5)},
     "scared_back": {**STAND, "lean": -5},
