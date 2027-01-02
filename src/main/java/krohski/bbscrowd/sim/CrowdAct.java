@@ -20,6 +20,7 @@ public class CrowdAct implements Act<CrowdInput>
     public CrowdAct(int id)
     {
         this.simulation = new CrowdSimulation(id);
+        this.simulation.served = this.residents::isOpen;
     }
 
     /** Crowds that mind each other, numbered in this order. */

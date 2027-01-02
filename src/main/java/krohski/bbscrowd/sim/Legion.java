@@ -384,6 +384,11 @@ class Legion
 
         if (random < fatal) this.fling(fighter, best, contact, -Math.sin(heading), Math.cos(heading), 1.6D + fighter.gait * 2.5D, 0.45D, true);
         else if (best.until <= contact) this.fight.answer(fighter, best, random < fatal + 0.3D ? CrowdMode.DODGE : best.weapon.canBlock() ? CrowdMode.BLOCK : CrowdMode.HURT, contact, dx / length, dz / length);
+
+        /* Those who have to lose are in for a surprise */
+        double luck = this.fight.getLuck(fighter.side);
+
+        if (luck > 1.05D && fighter.reaction == null && fighter.random() < Math.min(0.65D, (luck - 1D) * 0.3D)) this.fight.answer(best, fighter, CrowdMode.FALL, contact + 1, -dx / length, -dz / length);
     }
 
     /** Those who stand right in the way of a horse. */

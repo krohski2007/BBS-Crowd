@@ -48,6 +48,18 @@ public class Residents
         return place >= this.places.size() || seat >= this.places.get(place).getSeats().length ? null : this.places.get(place).getSeats()[seat];
     }
 
+    /** Whether whoever sells there is where they should be. */
+    public boolean isOpen(int place)
+    {
+        int index = place * Place.SEATS;
+
+        if (index >= this.agents.size()) return false;
+
+        CrowdAgent agent = this.agents.get(index);
+
+        return agent.hiddenUntil == 0 && agent.purpose == SEATED && !agent.hasTarget && agent.fear == Fear.NONE && (agent.mode == CrowdMode.SELL || agent.mode == CrowdMode.HAWK);
+    }
+
     public void step(int tick, CrowdInput input, Ground ground, List<CrowdAgent> crowd)
     {
         this.tick = tick;

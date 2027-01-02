@@ -3,6 +3,7 @@ package krohski.bbscrowd.sim;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /**
  * Moves the NPCs, one tick at a time.
@@ -64,6 +65,9 @@ public final class CrowdSimulation
     private final CrowdHall hall = new CrowdHall();
     private final Wayfinder wayfinder = new Wayfinder();
     private final double[] corner = new double[2];
+
+    /** Whether there is somebody at a place who sells, see {@link Residents} */
+    public IntPredicate served = (place) -> true;
 
     private CrowdInput input;
     private Ground ground;
@@ -2090,7 +2094,7 @@ public final class CrowdSimulation
                     return false;
                 }
 
-                if (this.isNext(agent)) this.wishMode[i] = CrowdMode.BUY;
+                if (this.served.test(agent.shop - 1) && this.isNext(agent)) this.wishMode[i] = CrowdMode.BUY;
             }
 
             return true;
