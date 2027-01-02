@@ -28,7 +28,7 @@
 
 ## Mod này làm gì
 
-BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông, cả con đường đầy xe hay cả trận đánh chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó. Có sẵn 24 mẫu để bắt đầu:
+BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám đông, cả con đường đầy xe hay cả trận đánh chỉ là **một replay** trong film: chọn nó, vẽ đường đi, và người ta bắt đầu sinh hoạt ở đó. Có sẵn 34 mẫu để bắt đầu:
 
 **Đám đông**
 
@@ -69,6 +69,52 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/shootout.png" width="84" alt=""><br><b>Đấu súng</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/chase.png" width="84" alt=""><br><b>Rượt bộ</b></td>
     <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/pursuit.png" width="84" alt=""><br><b>Rượt xe</b></td>
+  </tr>
+</table>
+
+**Thời xưa**
+
+<table>
+  <tr>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/market.png" width="84" alt=""><br><b>Chợ phiên</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/tavern.png" width="84" alt=""><br><b>Quán rượu</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/farm.png" width="84" alt=""><br><b>Động vật nông trại</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/country.png" width="84" alt=""><br><b>Đường làng</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/cavalry.png" width="84" alt=""><br><b>Kỵ binh</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/monsters.png" width="84" alt=""><br><b>Quái vật</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/boss.png" width="84" alt=""><br><b>Trùm khổng lồ</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/magic.png" width="84" alt=""><br><b>Đấu phép</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/tavern_brawl.png" width="84" alt=""><br><b>Đánh lộn quán rượu</b></td>
+    <td align="center"><img src="src/main/resources/assets/bbscrowd/assets/textures/aftermath.png" width="84" alt=""><br><b>Tàn cuộc</b></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/cavalry.webp" alt="Kỵ binh"></td>
+    <td width="50%"><img src="docs/media/boss.webp" alt="Trùm khổng lồ"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Kỵ binh</b><br>Xông thẳng qua đội hình, vòng lại rồi xông tiếp. Ai té thì con ngựa chạy luôn một mình</td>
+    <td align="center"><b>Trùm khổng lồ</b><br>Gầm một tiếng rồi đập một phát là cả đám văng. Ai chưa chết thì lồm cồm bò dậy</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/magic.webp" alt="Phép thuật"></td>
+    <td width="50%"><img src="docs/media/market.webp" alt="Chợ phiên"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Phép thuật</b><br>Cầu lửa, sét, đóng băng, khiên phép, và cứu người ngã đứng dậy</td>
+    <td align="center"><b>Chợ phiên</b><br>Người ta ghé ngó hàng, trả tiền, xách giỏ đi</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/tavern.webp" alt="Quán rượu"></td>
+    <td width="50%"><img src="docs/media/aftermath.webp" alt="Tàn cuộc"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Quán rượu</b><br>Uống, nói chuyện, nghe đàn. Một keyframe là cả quán nâng ly</td>
+    <td align="center"><b>Tàn cuộc</b><br>Vũ khí cắm đất, cờ rách, lửa khói. Keyframe cho hiện dần cũng được</td>
   </tr>
 </table>
 
@@ -164,7 +210,7 @@ BBS Crowd là addon cho [BBS FS](https://github.com/Wemppy4/bbs-fs). Cả đám 
 </table>
 
 - **Mỗi người một vẻ.** NPC mặc skin ngẫu nhiên trong một thư mục: skin mod tự vẽ, file của bạn, hoặc skin mod tải về. Mod tự nhận ra skin nào wide, skin nào slim
-- **Mỗi người một dáng.** 115 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng, đánh nhau một kiểu, và quay đầu về phía người đang nói với mình
+- **Mỗi người một dáng.** 165 animation có khuỷu tay và đầu gối: mỗi người đi, đứng, nói chuyện, phản ứng, đánh nhau một kiểu, và quay đầu về phía người đang nói với mình
 - **Model của bạn** cũng dùng được. NPC mặc được mọi form của BBS, và bạn chọn animation cho nó
 - **Đường cong** đi qua các điểm, di chuyển điểm bằng gizmo hoặc keyframe. Nhiều đường cắt nhau thì NPC rẽ từ đường này sang đường kia
 - **Các vùng** để NPC ở trong, không được vào (ô vuông hoặc vòng tròn, cỡ nào cũng được), tụ tập, nhìn vào, bỏ chạy, hoặc sợ hãi giơ tay. Vùng nào cũng đi theo một replay được
@@ -188,7 +234,7 @@ Cần Minecraft **1.20.1**, Fabric, Fabric API và **BBS FS 2.7**. Không dùng 
 
 ## Bắt đầu nhanh
 
-1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy một mẫu ở mục *Đám đông*, *Xe cộ*, *Đánh nhau* hoặc *Rượt đuổi*
+1. **Thêm một replay** vào film, bấm *Chọn* rồi lấy một mẫu ở mục *Đám đông*, *Thời xưa*, *Xe cộ*, *Đánh nhau* hoặc *Rượt đuổi*
 2. Bấm *Chỉnh sửa* và mở tab **Đường đi và vùng**. Thêm điểm và vùng, rồi bấm vào chúng trong khung xem trước để di chuyển
 3. Muốn đổi người thì mở tab **Model**: bỏ skin vào thư mục, tải skin về, hoặc bấm `+` để dùng model của bạn
 

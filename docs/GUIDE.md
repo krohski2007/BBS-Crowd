@@ -14,7 +14,8 @@
 8. [Chases](#8-chases)
 9. [The main character, rain and night](#9-the-main-character-rain-and-night)
 10. [Take out one NPC](#10-take-out-one-npc)
-11. [When something is off](#when-something-is-off)
+11. [Long ago](#11-long-ago)
+12. [When something is off](#when-something-is-off)
 
 ## 1. Add a crowd
 
@@ -332,6 +333,61 @@ When you want to animate someone in a crowd or in a fight by hand:
 2. Click the one you want. There is a frame around whoever is below the mouse
 
 That one becomes a replay of its own, with keyframes for its way, its head and its animations, and isn't drawn in the group anymore. The others still walk around it. *Bring back NPCs* in the *More* section undoes that.
+
+## 11. Long ago
+
+Everything from before there were phones is in a section of its own, **Long ago**. They are crowds, roads and fights like the others, so all you know already works here, too.
+
+| | | |
+|---|---|---|
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/market.png" width="56" alt=""> | **Market** | Six stalls with people who sell, and a crowd that stops by to buy |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/tavern.png" width="56" alt=""> | **Tavern** | Tables, a bar, a barrel to stand at and somebody who plays the lute |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/farm.png" width="56" alt=""> | **Farm animals** | Chickens, sheep, cows, pigs, a goat, a cat and a dog walk around |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/country.png" width="56" alt=""> | **Country road** | Riders, carts and carriages instead of cars |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/cavalry.png" width="56" alt=""> | **Cavalry** | Knights on horses against knights on foot |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/monsters.png" width="56" alt=""> | **Goblins** | Goblins against knights |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/boss.png" width="56" alt=""> | **Giant** | Twenty knights against something as big as a house |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/magic.png" width="56" alt=""> | **Battle of magic** | Two sides with a few wizards each |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/tavern_brawl.png" width="56" alt=""> | **Tavern brawl** | A brawl in which bottles, mugs and stools fly |
+| <img src="../src/main/resources/assets/bbscrowd/assets/textures/aftermath.png" width="56" alt=""> | **After the battle** | What is left of a battle, without anybody in it |
+
+<img src="media/market.webp" width="640" alt="Market">
+
+### Stalls, tables and campfires
+
+Any crowd can have them: open **Routes and areas** and look for *Stalls and tables*. Whoever sells or sits there comes with it, and isn't part of the *Number of NPCs*. The arrow on the ground is the front.
+
+| | |
+|---|---|
+| **Stall** | Fruit, bread, fish, cloth, pots, weapons or potions. People of the crowd stop by, look, pay and take it with them |
+| **Table** | Six people who talk and drink, and raise their mugs now and then |
+| **Barrel** | Three people stand around it |
+| **Bar** | Somebody serves whoever comes |
+| **Campfire** | Eight people around a fire |
+| **Musician** | Plays the lute |
+
+*Seats taken* says how many of them are there. They run from danger, put their hands up in a fear area, and go back to their seats when it's over. When there is a brawl next to them, they watch. *Cheers!* 🔑 makes everyone raise their mug at the same time.
+
+*Clothes* in the first tab is for the whole crowd: *long ago*, or your skin folder. Models of your own still come first.
+
+### Riders, wizards and giants
+
+They are in the settings of each side of a battle, under *Horses, magic, giants*:
+
+| Setting | |
+|---|---|
+| *On horses* | How many of them charge on horses, from 0 to 1. Spears are good against them |
+| *Wizards* | How many of them use magic, from 0 to 1. They stay in the back, like archers |
+| *Magic* | Everything, or only fire, ice, lightning, or healing and shields |
+| *Giants* | The first ones of this side are as big as a house |
+| *Giant* | Which one: three ogres and three golems |
+| *Clothes* | Villagers, wizards, goblins, orcs and skeletons besides the ones you know |
+
+Who wins is still up to you. A giant on the side that wins can't be beaten, and one on the side that loses falls sooner or later.
+
+### After the battle
+
+*Ruins* 🔑 is in the section *Battle*. At 0 there is nothing, at 1 the whole field is full of it. Keyframes from 0 to 1 let it appear bit by bit while they fight.
 
 ## When something is off
 
